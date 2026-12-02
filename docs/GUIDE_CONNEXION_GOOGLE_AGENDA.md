@@ -50,7 +50,10 @@ Ce guide vous accompagne pas à pas pour connecter votre propre compte **Google 
    - Cliquez sur **Enregistrer et continuer**.
 4. **Champs d'application (Scopes)** :
    - Cliquez sur **Ajouter ou supprimer des champs d'application**.
-   - Cochez le champ : `.../auth/calendar.events` *(Afficher, modifier, partager et supprimer définitivement tous les événements de vos agendas)*.
+   - Cochez uniquement ces champs (principe du moindre privilège) :
+     - `.../auth/calendar.events` *(Afficher et modifier les événements de tous vos agendas)*
+     - `.../auth/calendar.calendarlist.readonly` *(Consulter la liste des agendas Google auxquels vous êtes abonné)*
+     - `.../auth/userinfo.email` et `.../auth/userinfo.profile` *(Afficher le nom et l'e-mail du compte connecté)*
    - Cliquez sur **Mettre à jour**, puis sur **Enregistrer et continuer**.
 5. **Utilisateurs tests (Étape indispensable)** :
    - Cliquez sur **+ Add users** (Ajouter des utilisateurs).

@@ -2,12 +2,15 @@
  * Antigravité - Module Constellation & Mind Map Interactive
  * Vue panoramique unifiée haute performance (Architecture virtualisée + Canvas 2D + Hash Spatial O(N)).
  * Supporte des milliers d'éléments sur plusieurs années à 60 FPS constants :
- * - Arbre décisionnel horizontal & Constellation rayonnante avec gravitation orbitale
+ * - Constellation rayonnante avec gravitation orbitale
  * - Exclusion par défaut des créneaux d'agenda et des projets archivés (opt-in instantané)
  * - Liens tracés sur couche Canvas 2D HD avec frustum culling
  * - Virtualisation DOM incrémentale des nœuds visibles & LOD Canvas au dézoom
  * - Relaxation anti-superposition par grille spatiale O(N)
  */
+
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
 
 const CONSTELLATION_MAX_HTML_NODES = 160;
 const CONSTELLATION_LOD_ZOOM_THRESHOLD = 0.45;
@@ -15,9 +18,9 @@ const CONSTELLATION_VIEWPORT_BUFFER = 200;
 const CONSTELLATION_CELL_SIZE = 78;
 
 const ConstellationManager = {
-  currentMode: 'tree', // 'tree' (Arbre horizontal) ou 'radial' (Constellation rayonnante)
+  currentMode: 'radial', // Constellation rayonnante uniquement
   zoom: 1.0,
-  pan: { x: 120, y: 160 },
+  pan: { x: 300, y: 200 },
   isPanning: false,
   startPan: { x: 0, y: 0 },
   collapsedNodes: new Set(),
@@ -52,6 +55,12 @@ const ConstellationManager = {
     if (this._initialized || typeof document === 'undefined') return;
     this._initialized = true;
 
+    const viewport = document.getElementById('constellation-viewport');
+    if (viewport && viewport.classList) {
+      viewport.classList.add('constellation-mode-radial');
+      viewport.classList.remove('constellation-mode-tree');
+    }
+
     this.bindToolbarEvents();
     this.bindViewportPanZoom();
     this.bindGlobalEvents();
@@ -60,25 +69,7 @@ const ConstellationManager = {
   },
 
   bindToolbarEvents() {
-    // 1. Switch de mode (Arbre décisionnel horizontal vs Constellation rayonnante)
-    const btnTree = document.getElementById('btn-constellation-mode-tree');
-    const btnRadial = document.getElementById('btn-constellation-mode-radial');
-
-    if (btnTree) {
-      btnTree.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.setMode('tree');
-      });
-    }
-
-    if (btnRadial) {
-      btnRadial.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.setMode('radial');
-      });
-    }
-
-    // 2. Filtres rapides par type
+    // 1. Filtres rapides par type
     const filterPills = [
       { id: 'filter-constellation-projects', key: 'projects' },
       { id: 'filter-constellation-tasks', key: 'tasks' },
@@ -333,12 +324,6 @@ const ConstellationManager = {
         } else if (e.key === '0' || e.key.toLowerCase() === 'f') {
           e.preventDefault();
           this.fitAll(true);
-        } else if (e.key === '1') {
-          e.preventDefault();
-          this.setMode('tree');
-        } else if (e.key === '2') {
-          e.preventDefault();
-          this.setMode('radial');
         }
       }
     });
@@ -415,18 +400,13 @@ const ConstellationManager = {
   },
 
   setMode(mode) {
-    if (mode !== 'tree' && mode !== 'radial') return;
-    this.currentMode = mode;
+    if (mode !== 'radial') return;
+    this.currentMode = 'radial';
 
-    const btnTree = document.getElementById('btn-constellation-mode-tree');
-    const btnRadial = document.getElementById('btn-constellation-mode-radial');
     const viewport = document.getElementById('constellation-viewport');
-
-    if (btnTree) btnTree.classList.toggle('active', mode === 'tree');
-    if (btnRadial) btnRadial.classList.toggle('active', mode === 'radial');
     if (viewport && viewport.classList) {
-      viewport.classList.toggle('constellation-mode-radial', mode === 'radial');
-      viewport.classList.toggle('constellation-mode-tree', mode === 'tree');
+      viewport.classList.toggle('constellation-mode-radial', true);
+      viewport.classList.toggle('constellation-mode-tree', false);
     }
 
     this.render();
@@ -470,7 +450,7 @@ const ConstellationManager = {
 
   resetView() {
     this.zoom = 1.0;
-    this.pan = (this.currentMode === 'tree') ? { x: 120, y: 160 } : { x: 300, y: 200 };
+    this.pan = { x: 300, y: 200 };
     this.updateCanvasTransform();
     this.updateZoomLabel();
     this.scheduleViewportDraw();
@@ -572,7 +552,7 @@ const ConstellationManager = {
     if (!btn) return;
     const span = btn.querySelector('span');
     if (span) {
-      span.textContent = this.collapsedNodes.size > 0 ? 'Déplier tout' : 'Replier tout';
+      span.textContent = this.collapsedNodes.size > 0 ? _t('Déplier tout') : _t('Replier tout');
     }
   },
 
@@ -694,18 +674,18 @@ const ConstellationManager = {
     const nodes = [];
     const links = [];
 
-    const isRadial = (this.currentMode === 'radial');
-    const defaultNodeW = isRadial ? 44 : 220;
-    const defaultNodeH = isRadial ? 44 : 62;
-    const rootW = isRadial ? 56 : 220;
-    const rootH = isRadial ? 56 : 64;
+    const isRadial = true;
+    const defaultNodeW = 44;
+    const defaultNodeH = 44;
+    const rootW = 56;
+    const rootH = 56;
 
     // 3. Nœud Hub Central Racine
     nodes.push({
       id: '__root__',
       type: 'root',
       title: 'Antigravité',
-      subtitle: 'Espace unifié & Pôles',
+      subtitle: _t('Espace unifié & Pôles'),
       color: 'var(--accent, #38BDF8)',
       icon: 'orbit',
       width: rootW,
@@ -725,8 +705,8 @@ const ConstellationManager = {
         id: `proj_${p.id}`,
         originalId: p.id,
         type: 'project',
-        title: p.title || 'Projet sans nom',
-        subtitle: `${st.total} tâche${st.total > 1 ? 's' : ''} (${progressPct}%)`,
+        title: p.title || _t('Projet sans nom'),
+        subtitle: `${_tp(st.total, '{count} tâche', '{count} tâches')} (${progressPct}%)`,
         color: p.color || '#6366f1',
         icon: 'folder',
         width: isRadial ? 44 : 230,
@@ -751,8 +731,8 @@ const ConstellationManager = {
         id: '__hub_tasks_free__',
         type: 'hub',
         hubCategory: 'tasks',
-        title: 'Tâches Libres',
-        subtitle: `${freeRootTasksCount.count} tâche${freeRootTasksCount.count > 1 ? 's' : ''}`,
+        title: _t('Tâches Libres'),
+        subtitle: _tp(freeRootTasksCount.count, '{count} tâche', '{count} tâches'),
         color: '#38bdf8',
         icon: 'check-square',
         width: isRadial ? 44 : 200,
@@ -793,8 +773,8 @@ const ConstellationManager = {
         id: `task_${t.id}`,
         originalId: t.id,
         type: 'task',
-        title: t.title || 'Tâche sans titre',
-        subtitle: t.deadline ? `Échéance : ${t.deadline.slice(0, 10)}` : (t.plannedDate ? `Prévu : ${t.plannedDate.slice(0, 10)}` : (isCompleted ? '✓ Achevée' : 'En cours')),
+        title: t.title || _t('Tâche sans titre'),
+        subtitle: t.deadline ? _t('Échéance : {date}', { date: t.deadline.slice(0, 10) }) : (t.plannedDate ? _t('Prévu : {date}', { date: t.plannedDate.slice(0, 10) }) : (isCompleted ? _t('✓ Achevée') : _t('En cours'))),
         color: branchColor,
         completed: isCompleted,
         urgent: isUrgent,
@@ -849,8 +829,8 @@ const ConstellationManager = {
           id: '__hub_events_free__',
           type: 'hub',
           hubCategory: 'events',
-          title: 'Agenda Libre',
-          subtitle: `${freeEvents.length} créneau${freeEvents.length > 1 ? 's' : ''}`,
+          title: _t('Agenda Libre'),
+          subtitle: _tp(freeEvents.length, '{count} créneau', '{count} créneaux'),
           color: '#8b5cf6',
           icon: 'calendar',
           width: isRadial ? 44 : 200,
@@ -881,14 +861,14 @@ const ConstellationManager = {
         }
 
         const dateStr = (e.start && e.start.length >= 10) ? e.start.slice(0, 10) : '';
-        const timeStr = (!e.isAllDay && e.start && e.start.includes('T')) ? e.start.split('T')[1].slice(0, 5) : (e.isAllDay ? 'Journée' : '');
-        const timeBadge = (dateStr || timeStr) ? `${dateStr}${timeStr ? ' ' + timeStr : ''}` : 'Créneau';
+        const timeStr = (!e.isAllDay && e.start && e.start.includes('T')) ? e.start.split('T')[1].slice(0, 5) : (e.isAllDay ? _t('Journée') : '');
+        const timeBadge = (dateStr || timeStr) ? `${dateStr}${timeStr ? ' ' + timeStr : ''}` : _t('Créneau');
 
         nodes.push({
           id: `event_${e.id}`,
           originalId: e.id,
           type: 'event',
-          title: e.title || 'Créneau sans titre',
+          title: e.title || _t('Créneau sans titre'),
           subtitle: timeBadge,
           color: branchColor,
           icon: 'calendar',
@@ -925,12 +905,13 @@ const ConstellationManager = {
 
     foldersMap.forEach((count, folderName) => {
       const hubId = `__hub_notes_folder_${folderName}__`;
+      const displayFolder = (folderName === 'Général' || folderName === 'Bilans') ? _t(folderName) : folderName;
       nodes.push({
         id: hubId,
         type: 'hub',
         hubCategory: 'notes',
-        title: `Notes · ${folderName}`,
-        subtitle: `${count} note${count > 1 ? 's' : ''}`,
+        title: _t('Notes · {folder}', { folder: displayFolder }),
+        subtitle: _tp(count, '{count} note', '{count} notes'),
         color: '#10b981',
         icon: 'folder',
         width: isRadial ? 44 : 200,
@@ -963,16 +944,18 @@ const ConstellationManager = {
       // Tronquer avant le regex HTML pour éviter tout coût O(taille_note) sur de longues notes
       const rawHead = (n.content || '').slice(0, 350);
       const cleanText = rawHead.replace(/<[^>]*>?/g, ' ').replace(/\s+/g, ' ').trim();
-      const snippet = cleanText.length > 40 ? cleanText.slice(0, 40) + '...' : (cleanText || 'Note vide');
+      const snippet = cleanText.length > 40 ? cleanText.slice(0, 40) + '...' : (cleanText || _t('Note vide'));
+      const rawFolder = n.folder || 'Général';
+      const displayNoteFolder = (rawFolder === 'Général' || rawFolder === 'Bilans') ? _t(rawFolder) : rawFolder;
 
       nodes.push({
         id: `note_${n.id}`,
         originalId: n.id,
         type: 'note',
-        title: n.title || 'Note sans titre',
+        title: n.title || _t('Note sans titre'),
         subtitle: snippet,
         color: branchColor,
-        folder: n.folder || 'Général',
+        folder: displayNoteFolder,
         icon: 'file-text',
         width: isRadial ? 44 : 210,
         height: isRadial ? 44 : 58,
@@ -1152,78 +1135,6 @@ const ConstellationManager = {
     }
 
     return false;
-  },
-
-  /**
-   * Calcul des coordonnées (X, Y) en mode Arbre Décisionnel Horizontal O(N)
-   */
-  computeTreeLayout(nodes, links) {
-    if (!nodes || nodes.length === 0) return;
-
-    const childrenByParent = new Map();
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      const p = n.parentId;
-      let list = childrenByParent.get(p);
-      if (!list) {
-        list = [];
-        childrenByParent.set(p, list);
-      }
-      list.push(n);
-    }
-
-    const colWidth = 280;
-    const rowMargin = 22;
-
-    const visitedHeight = new Set();
-    const computeSubtreeHeight = (node) => {
-      if (!node || visitedHeight.has(node.id)) return node ? (node._subtreeHeight || node.height || 64) : 64;
-      visitedHeight.add(node.id);
-      const children = childrenByParent.get(node.id) || [];
-      if (children.length === 0 || this.collapsedNodes.has(node.id)) {
-        node._subtreeHeight = node.height || 64;
-        return node._subtreeHeight;
-      }
-      let totalH = 0;
-      for (let idx = 0; idx < children.length; idx++) {
-        totalH += computeSubtreeHeight(children[idx]);
-        if (idx > 0) totalH += rowMargin;
-      }
-      node._subtreeHeight = Math.max(node.height || 64, totalH);
-      return node._subtreeHeight;
-    };
-
-    const root = nodes.find(n => n.id === '__root__');
-    if (root) computeSubtreeHeight(root);
-
-    const visitedPos = new Set();
-    const positionSubtree = (node, startX, startY) => {
-      if (!node || visitedPos.has(node.id)) return;
-      visitedPos.add(node.id);
-      node.x = startX;
-      const children = (this.collapsedNodes.has(node.id)) ? [] : (childrenByParent.get(node.id) || []);
-
-      if (children.length === 0) {
-        node.y = startY + ((node._subtreeHeight - (node.height || 64)) / 2);
-        return;
-      }
-
-      let currentChildY = startY;
-      for (let idx = 0; idx < children.length; idx++) {
-        if (idx > 0) currentChildY += rowMargin;
-        const c = children[idx];
-        positionSubtree(c, startX + colWidth, currentChildY);
-        currentChildY += c._subtreeHeight;
-      }
-
-      const firstChildY = children[0].y + (children[0].height || 64) / 2;
-      const lastChildY = children[children.length - 1].y + (children[children.length - 1].height || 64) / 2;
-      node.y = Math.round((firstChildY + lastChildY) / 2 - (node.height || 64) / 2);
-    };
-
-    if (root) {
-      positionSubtree(root, 60, 40);
-    }
   },
 
   /**
@@ -1492,7 +1403,6 @@ const ConstellationManager = {
       list.push(n);
     }
 
-    const isTree = (this.currentMode === 'tree');
     const preparedEdges = [];
     for (let i = 0; i < links.length; i++) {
       const link = links[i];
@@ -1500,24 +1410,11 @@ const ConstellationManager = {
       const tgt = this._nodeById.get(link.target);
       if (!src || !tgt) continue;
 
-      let x1, y1, x2, y2, cx1, cx2;
       const isDashed = !!link.dashed;
-      if (isTree && !isDashed) {
-        x1 = src.x + (src.width || 220);
-        y1 = src.y + ((src.height || 64) * 0.5);
-        x2 = tgt.x;
-        y2 = tgt.y + ((tgt.height || 64) * 0.5);
-        const dx = Math.max(40, (x2 - x1) * 0.5);
-        cx1 = x1 + dx;
-        cx2 = x2 - dx;
-      } else {
-        x1 = src.x + ((src.width || (isTree ? 220 : 44)) * 0.5);
-        y1 = src.y + ((src.height || (isTree ? 64 : 44)) * 0.5);
-        x2 = tgt.x + ((tgt.width || (isTree ? 220 : 44)) * 0.5);
-        y2 = tgt.y + ((tgt.height || (isTree ? 64 : 44)) * 0.5);
-        cx1 = x1;
-        cx2 = x2;
-      }
+      const x1 = src.x + ((src.width || 44) * 0.5);
+      const y1 = src.y + ((src.height || 44) * 0.5);
+      const x2 = tgt.x + ((tgt.width || 44) * 0.5);
+      const y2 = tgt.y + ((tgt.height || 44) * 0.5);
 
       preparedEdges.push({
         source: src.id,
@@ -1528,13 +1425,10 @@ const ConstellationManager = {
         y1,
         x2,
         y2,
-        cx1,
-        cx2,
-        minX: Math.min(x1, x2, cx1, cx2),
+        minX: Math.min(x1, x2),
         minY: Math.min(y1, y2),
-        maxX: Math.max(x1, x2, cx1, cx2),
+        maxX: Math.max(x1, x2),
         maxY: Math.max(y1, y2),
-        isTree: isTree && !isDashed,
         dashed: isDashed,
         color: this.resolveCanvasColor(link.color)
       });
@@ -1550,7 +1444,7 @@ const ConstellationManager = {
     const nRev = s.getRevision('notes');
     const trRev = s.getRevision('trash');
     const eRev = this.filters.events ? s.getRevision('events') : 0;
-    return `${pRev}:${tRev}:${nRev}:${trRev}:${eRev}:${this.currentMode}:${!!this.filters.events}:${!!this.filters.hideDone}:${!!this.filters.crossLinks}:${this.collapsedNodes ? this.collapsedNodes.size : 0}`;
+    return `${pRev}:${tRev}:${nRev}:${trRev}:${eRev}:radial:${!!this.filters.events}:${!!this.filters.hideDone}:${!!this.filters.crossLinks}:${this.collapsedNodes ? this.collapsedNodes.size : 0}`;
   },
 
   warmUpTopology() {
@@ -1560,11 +1454,7 @@ const ConstellationManager = {
     }
     const data = this.extractGraphData();
     this._graphData = data;
-    if (this.currentMode === 'tree') {
-      this.computeTreeLayout(data.nodes, data.links);
-    } else {
-      this.computeRadialLayout(data.nodes, data.links);
-    }
+    this.computeRadialLayout(data.nodes, data.links);
     this.prepareGraphCaches(data.nodes, data.links);
     this._warmTopologySig = sig;
     return data;
@@ -1601,6 +1491,12 @@ const ConstellationManager = {
    */
   render() {
     this.init();
+    this.currentMode = 'radial';
+    const viewport = document.getElementById('constellation-viewport');
+    if (viewport && viewport.classList) {
+      viewport.classList.add('constellation-mode-radial');
+      viewport.classList.remove('constellation-mode-tree');
+    }
     this.updateViewportMetrics(true);
 
     const sig = this._getTopologySig();
@@ -1608,11 +1504,7 @@ const ConstellationManager = {
     if (!usePrewarmed) {
       const data = this.extractGraphData();
       this._graphData = data;
-      if (this.currentMode === 'tree') {
-        this.computeTreeLayout(data.nodes, data.links);
-      } else {
-        this.computeRadialLayout(data.nodes, data.links);
-      }
+      this.computeRadialLayout(data.nodes, data.links);
       this.prepareGraphCaches(data.nodes, data.links);
       this._warmTopologySig = sig;
     }
@@ -1784,11 +1676,7 @@ const ConstellationManager = {
       }
       ctx.beginPath();
       ctx.moveTo(e.x1, e.y1);
-      if (e.isTree) {
-        ctx.bezierCurveTo(e.cx1, e.y1, e.cx2, e.y2, e.x2, e.y2);
-      } else {
-        ctx.lineTo(e.x2, e.y2);
-      }
+      ctx.lineTo(e.x2, e.y2);
       ctx.stroke();
       if (e.dashed && typeof ctx.setLineDash === 'function') {
         ctx.setLineDash([]);
@@ -1797,13 +1685,12 @@ const ConstellationManager = {
 
     // Dessiner les nœuds en mode LOD Canvas (au dézoom ou au-delà du budget DOM)
     if (canvasLodNodes && canvasLodNodes.length > 0) {
-      const isRadial = (this.currentMode === 'radial');
       const isLight = (typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-theme') === 'light');
 
       for (let i = 0; i < canvasLodNodes.length; i++) {
         const n = canvasLodNodes[i];
-        const w = n.width || (isRadial ? 44 : 220);
-        const h = n.height || (isRadial ? 44 : 62);
+        const w = n.width || 44;
+        const h = n.height || 44;
         const color = n._resolvedColor || '#38BDF8';
 
         let alpha = n.completed ? 0.55 : 0.95;
@@ -1812,40 +1699,23 @@ const ConstellationManager = {
 
         ctx.globalAlpha = alpha;
 
-        if (isRadial || zoom < 0.38) {
-          const cx = n.x + w * 0.5;
-          const cy = n.y + h * 0.5;
-          const radius = isRadial ? w * 0.46 : 16;
+        const cx = n.x + w * 0.5;
+        const cy = n.y + h * 0.5;
+        const radius = w * 0.46;
 
-          ctx.fillStyle = isLight ? 'rgba(255,255,255,0.96)' : 'rgba(20, 28, 44, 0.96)';
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-          ctx.fill();
+        ctx.fillStyle = isLight ? 'rgba(255,255,255,0.96)' : 'rgba(20, 28, 44, 0.96)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
 
-          ctx.lineWidth = n.urgent ? 3 : 2.2;
-          ctx.strokeStyle = n.urgent ? '#ef4444' : color;
-          ctx.stroke();
+        ctx.lineWidth = n.urgent ? 3 : 2.2;
+        ctx.strokeStyle = n.urgent ? '#ef4444' : color;
+        ctx.stroke();
 
-          ctx.fillStyle = n.completed ? '#10b981' : color;
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius * 0.34, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = isLight ? 'rgba(255,255,255,0.94)' : 'rgba(20, 28, 44, 0.94)';
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(n.x, n.y, w, h, 8);
-          } else {
-            ctx.rect(n.x, n.y, w, h);
-          }
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = color;
-          ctx.fillRect(n.x, n.y + 4, 4, h - 8);
-        }
+        ctx.fillStyle = n.completed ? '#10b981' : color;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.34, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -1871,7 +1741,7 @@ const ConstellationManager = {
 
     // 2. Mettre à jour les classes visuelles des nœuds déjà montés & créer uniquement les nouveaux entrants
     const fragment = (typeof document.createDocumentFragment === 'function') ? document.createDocumentFragment() : null;
-    const isRadial = (this.currentMode === 'radial');
+    const isRadial = true;
     const highlighted = this._highlightedIds;
     const searchMatches = this._searchMatchIds;
 
@@ -1942,9 +1812,9 @@ const ConstellationManager = {
     if (isProject && n.totalTasks > 0) {
       badgeHtml = `<span class="constellation-node-pill" style="color: ${color}; background-color: ${color}1c; border-color: ${color}40;">${n.progress}%</span>`;
     } else if (isTask && n.urgent) {
-      badgeHtml = '<span class="constellation-node-pill pill-urgent">Urgent</span>';
+      badgeHtml = `<span class="constellation-node-pill pill-urgent">${this.escapeHtml(_t('Urgent'))}</span>`;
     } else if (isTask && n.completed) {
-      badgeHtml = '<span class="constellation-node-pill pill-done">Fait</span>';
+      badgeHtml = `<span class="constellation-node-pill pill-done">${this.escapeHtml(_t('Fait'))}</span>`;
     } else if (isNote && n.folder) {
       badgeHtml = `<span class="constellation-node-pill">${this.escapeHtml(n.folder)}</span>`;
     }
@@ -1952,8 +1822,8 @@ const ConstellationManager = {
     let foldBtnHtml = '';
     if (n._hasChildren && !isRoot) {
       const symbol = n._isCollapsed ? `+${n._childrenCount}` : '−';
-      const foldTitle = n._isCollapsed ? 'Déplier la branche' : 'Replier la branche';
-      foldBtnHtml = `<button type="button" class="constellation-fold-btn ${n._isCollapsed ? 'collapsed' : ''}" data-node-id="${this.escapeHtml(n.id)}" title="${foldTitle}">${symbol}</button>`;
+      const foldTitle = n._isCollapsed ? _t('Déplier la branche') : _t('Replier la branche');
+      foldBtnHtml = `<button type="button" class="constellation-fold-btn ${n._isCollapsed ? 'collapsed' : ''}" data-node-id="${this.escapeHtml(n.id)}" title="${this.escapeHtml(foldTitle)}">${symbol}</button>`;
     }
 
     const el = document.createElement('div');
@@ -1998,25 +1868,18 @@ const ConstellationManager = {
     const zoom = this.zoom || 1;
     const worldX = (clientX - m.left - Math.round(this.pan.x)) / zoom;
     const worldY = (clientY - m.top - Math.round(this.pan.y)) / zoom;
-    const isRadial = (this.currentMode === 'radial');
     const pad = Math.max(4, 6 / zoom);
 
     for (let i = this._canvasLodNodes.length - 1; i >= 0; i--) {
       const n = this._canvasLodNodes[i];
-      const w = n.width || (isRadial ? 44 : 220);
-      const h = n.height || (isRadial ? 44 : 62);
-      if (isRadial || zoom < 0.38) {
-        const cx = n.x + w * 0.5;
-        const cy = n.y + h * 0.5;
-        const r = (isRadial ? w * 0.46 : 16) + pad;
-        const dx = worldX - cx;
-        const dy = worldY - cy;
-        if (dx * dx + dy * dy <= r * r) return n;
-      } else {
-        if (worldX >= n.x - pad && worldX <= n.x + w + pad && worldY >= n.y - pad && worldY <= n.y + h + pad) {
-          return n;
-        }
-      }
+      const w = n.width || 44;
+      const h = n.height || 44;
+      const cx = n.x + w * 0.5;
+      const cy = n.y + h * 0.5;
+      const r = (w * 0.46) + pad;
+      const dx = worldX - cx;
+      const dy = worldY - cy;
+      if (dx * dx + dy * dy <= r * r) return n;
     }
     return null;
   },
@@ -2323,13 +2186,13 @@ const ConstellationManager = {
     if (!menu || !headerEl || !itemsEl) return;
 
     const color = this._safeColor(node.color, '#38bdf8');
-    let typeLabel = 'Élément';
-    if (node.type === 'project') typeLabel = 'Projet';
-    else if (node.type === 'task') typeLabel = 'Tâche';
-    else if (node.type === 'event') typeLabel = 'Créneau Agenda';
-    else if (node.type === 'note') typeLabel = 'Note';
-    else if (node.type === 'hub') typeLabel = 'Pôle de regroupement';
-    else if (node.type === 'root') typeLabel = 'Noyau racine';
+    let typeLabel = _t('Élément');
+    if (node.type === 'project') typeLabel = _t('Projet');
+    else if (node.type === 'task') typeLabel = _t('Tâche');
+    else if (node.type === 'event') typeLabel = _t('Créneau Agenda');
+    else if (node.type === 'note') typeLabel = _t('Note');
+    else if (node.type === 'hub') typeLabel = _t('Pôle de regroupement');
+    else if (node.type === 'root') typeLabel = _t('Noyau racine');
 
     headerEl.innerHTML = `
       <div class="context-menu-header-icon" style="color: ${color}; background-color: ${color}20;">
@@ -2337,7 +2200,7 @@ const ConstellationManager = {
       </div>
       <div class="context-menu-header-text">
         <div class="context-menu-header-title">${this.escapeHtml(node.title)}</div>
-        <div class="context-menu-header-type">${typeLabel}</div>
+        <div class="context-menu-header-type">${this.escapeHtml(typeLabel)}</div>
       </div>
     `;
 
@@ -2349,80 +2212,80 @@ const ConstellationManager = {
       itemsHtml += `
         <div class="context-menu-item" data-cm-action="open-task" data-target-id="${safeOrigId}">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
-          <span>Ouvrir la fiche de la tâche</span>
+          <span>${this.escapeHtml(_t('Ouvrir la fiche de la tâche'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="toggle-task" data-target-id="${safeOrigId}">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <span>${node.completed ? 'Marquer comme non terminée' : 'Marquer comme terminée'}</span>
+          <span>${this.escapeHtml(node.completed ? _t('Marquer comme non terminée') : _t('Marquer comme terminée'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="start-focus-task" data-target-id="${safeOrigId}">
           <span class="item-icon">🎯</span>
-          <span>Lancer une session Focus</span>
+          <span>${this.escapeHtml(_t('Lancer une session Focus'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="nav-tasks">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-          <span>Aller à l'onglet Tâches</span>
+          <span>${this.escapeHtml(_t("Aller à l'onglet Tâches"))}</span>
         </div>
       `;
     } else if (node.type === 'project' && node.originalId) {
       itemsHtml += `
         <div class="context-menu-item" data-cm-action="open-project" data-target-id="${safeOrigId}">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
-          <span>Ouvrir les détails du projet</span>
+          <span>${this.escapeHtml(_t('Ouvrir les détails du projet'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="create-task-for-project" data-target-id="${safeOrigId}">
           <span class="item-icon">+</span>
-          <span>Ajouter une tâche au projet</span>
+          <span>${this.escapeHtml(_t('Ajouter une tâche au projet'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="create-note-for-project" data-target-id="${safeOrigId}">
           <span class="item-icon">📝</span>
-          <span>Ajouter une note au projet</span>
+          <span>${this.escapeHtml(_t('Ajouter une note au projet'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="create-event-for-project" data-target-id="${safeOrigId}">
           <span class="item-icon">📅</span>
-          <span>Planifier un créneau agenda</span>
+          <span>${this.escapeHtml(_t('Planifier un créneau agenda'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="start-focus-project" data-target-id="${safeOrigId}">
           <span class="item-icon">🎯</span>
-          <span>Lancer une session Focus</span>
+          <span>${this.escapeHtml(_t('Lancer une session Focus'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="nav-projects">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
-          <span>Aller à l'onglet Projets</span>
+          <span>${this.escapeHtml(_t("Aller à l'onglet Projets"))}</span>
         </div>
       `;
     } else if (node.type === 'event' && node.originalId) {
       itemsHtml += `
         <div class="context-menu-item" data-cm-action="open-event" data-target-id="${safeOrigId}">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-          <span>Ouvrir le créneau dans l'agenda</span>
+          <span>${this.escapeHtml(_t("Ouvrir le créneau dans l'agenda"))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="start-focus-event" data-target-id="${safeOrigId}">
           <span class="item-icon">🎯</span>
-          <span>Lancer une session Focus</span>
+          <span>${this.escapeHtml(_t('Lancer une session Focus'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="nav-agenda">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></span>
-          <span>Aller à l'onglet Agenda</span>
+          <span>${this.escapeHtml(_t("Aller à l'onglet Agenda"))}</span>
         </div>
       `;
     } else if (node.type === 'note' && node.originalId) {
       itemsHtml += `
         <div class="context-menu-item" data-cm-action="open-note" data-target-id="${safeOrigId}">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
-          <span>Ouvrir dans l'éditeur de notes</span>
+          <span>${this.escapeHtml(_t("Ouvrir dans l'éditeur de notes"))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="create-task-from-note" data-target-id="${safeOrigId}">
           <span class="item-icon">✅</span>
-          <span>Créer une tâche depuis cette note</span>
+          <span>${this.escapeHtml(_t('Créer une tâche depuis cette note'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="start-focus-note" data-target-id="${safeOrigId}">
           <span class="item-icon">🎯</span>
-          <span>Lancer une session Focus</span>
+          <span>${this.escapeHtml(_t('Lancer une session Focus'))}</span>
         </div>
         <div class="context-menu-item" data-cm-action="nav-notes">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
-          <span>Aller à l'onglet Notes</span>
+          <span>${this.escapeHtml(_t("Aller à l'onglet Notes"))}</span>
         </div>
       `;
     }
@@ -2431,7 +2294,7 @@ const ConstellationManager = {
       itemsHtml += `
         <div class="context-menu-item" data-cm-action="toggle-fold" data-target-id="${safeNodeId}">
           <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="12" x2="16" y2="12"/><line x1="12" y1="8" x2="12" y2="16"/></svg></span>
-          <span>${node._isCollapsed ? 'Déplier la branche' : 'Replier la branche'}</span>
+          <span>${this.escapeHtml(node._isCollapsed ? _t('Déplier la branche') : _t('Replier la branche'))}</span>
         </div>
       `;
     }
@@ -2439,7 +2302,7 @@ const ConstellationManager = {
     itemsHtml += `
       <div class="context-menu-item" data-cm-action="center-node" data-target-id="${safeNodeId}">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg></span>
-        <span>Cadrer sur cet élément</span>
+        <span>${this.escapeHtml(_t('Cadrer sur cet élément'))}</span>
       </div>
     `;
 
@@ -2493,7 +2356,7 @@ const ConstellationManager = {
               const projectsList = (typeof StorageManager !== 'undefined' && typeof StorageManager.getProjects === 'function') ? StorageManager.getProjects() : [];
               const targetProj = projectsList.find(pr => pr && pr.id === targetId);
               AgendaManager.openEventModal(null, {
-                title: targetProj ? targetProj.title : 'Créneau projet',
+                title: targetProj ? targetProj.title : _t('Créneau projet'),
                 projectId: targetId,
                 color: (targetProj && targetProj.color) || '#8b5cf6'
               });
@@ -2580,35 +2443,35 @@ const ConstellationManager = {
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17L12 5L19 15Z"/><circle cx="12" cy="5" r="2.5" fill="currentColor"/><circle cx="5" cy="17" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/></svg>
       </div>
       <div class="context-menu-header-text">
-        <div class="context-menu-header-title">Espace Constellation</div>
-        <div class="context-menu-header-type">Tableau panoramique</div>
+        <div class="context-menu-header-title">${this.escapeHtml(_t('Espace Constellation'))}</div>
+        <div class="context-menu-header-type">${this.escapeHtml(_t('Tableau panoramique'))}</div>
       </div>
     `;
 
     itemsEl.innerHTML = `
       <div class="context-menu-item" onclick="ConstellationManager.hideContextMenu(); if (typeof TasksManager !== 'undefined' && typeof TasksManager.openTaskModal === 'function') TasksManager.openTaskModal();">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
-        <span>Nouvelle tâche</span>
+        <span>${this.escapeHtml(_t('Nouvelle tâche'))}</span>
       </div>
       <div class="context-menu-item" onclick="ConstellationManager.hideContextMenu(); if (typeof ProjectsManager !== 'undefined' && typeof ProjectsManager.openProjectModal === 'function') ProjectsManager.openProjectModal();">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
-        <span>Nouveau projet</span>
+        <span>${this.escapeHtml(_t('Nouveau projet'))}</span>
       </div>
       <div class="context-menu-item" onclick="ConstellationManager.hideContextMenu(); if (typeof AgendaManager !== 'undefined' && typeof AgendaManager.openEventModal === 'function') AgendaManager.openEventModal();">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-        <span>Nouveau créneau agenda</span>
+        <span>${this.escapeHtml(_t('Nouveau créneau agenda'))}</span>
       </div>
       <div class="context-menu-item" onclick="ConstellationManager.hideContextMenu(); if (typeof NotesManager !== 'undefined' && typeof NotesManager.createNote === 'function') NotesManager.createNote(); if (typeof App !== 'undefined') App.navigate('notes');">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
-        <span>Nouvelle note</span>
+        <span>${this.escapeHtml(_t('Nouvelle note'))}</span>
       </div>
       <div class="context-menu-item" onclick="ConstellationManager.hideContextMenu(); ConstellationManager.fitAll(true);">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></span>
-        <span>Cadrer tout</span>
+        <span>${this.escapeHtml(_t('Cadrer tout'))}</span>
       </div>
       <div class="context-menu-item" onclick="ConstellationManager.hideContextMenu(); ConstellationManager.resetView();">
         <span class="item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
-        <span>Réinitialiser la vue</span>
+        <span>${this.escapeHtml(_t('Réinitialiser la vue'))}</span>
       </div>
     `;
 
@@ -2680,12 +2543,12 @@ const ConstellationManager = {
     if (!card) return;
 
     const color = this._safeColor(node.color, '#38bdf8');
-    let typeLabel = 'Élément';
-    if (node.type === 'project') typeLabel = 'Projet';
-    else if (node.type === 'task') typeLabel = 'Tâche';
-    else if (node.type === 'event') typeLabel = 'Créneau Agenda';
-    else if (node.type === 'note') typeLabel = 'Note';
-    else if (node.type === 'hub') typeLabel = 'Pôle';
+    let typeLabel = _t('Élément');
+    if (node.type === 'project') typeLabel = _t('Projet');
+    else if (node.type === 'task') typeLabel = _t('Tâche');
+    else if (node.type === 'event') typeLabel = _t('Créneau Agenda');
+    else if (node.type === 'note') typeLabel = _t('Note');
+    else if (node.type === 'hub') typeLabel = _t('Pôle');
     else if (node.type === 'root') typeLabel = 'Antigravité';
 
     let extraBodyHtml = '';
@@ -2693,7 +2556,7 @@ const ConstellationManager = {
       extraBodyHtml = `
         <div class="constellation-hover-progress">
           <div style="display:flex; justify-content:space-between; font-size:0.7rem; margin-bottom:3px;">
-            <span>Progression</span>
+            <span>${this.escapeHtml(_t('Progression'))}</span>
             <span style="font-weight:600; color:${color};">${node.progress}%</span>
           </div>
           <div class="constellation-hover-progress-bar">
@@ -2718,8 +2581,8 @@ const ConstellationManager = {
         ${extraBodyHtml}
       </div>
       <div class="constellation-hover-footer">
-        <span>Clic gauche : Ouvrir</span>
-        <span>Clic droit : Options</span>
+        <span>${this.escapeHtml(_t('Clic gauche : Ouvrir'))}</span>
+        <span>${this.escapeHtml(_t('Clic droit : Options'))}</span>
       </div>
     `;
 
@@ -2878,13 +2741,13 @@ const ConstellationManager = {
     const badge = document.getElementById('constellation-stats-badge');
     if (badge && counts) {
       const parts = [
-        `${counts.projects} projet${counts.projects > 1 ? 's' : ''}`,
-        `${counts.tasks} tâche${counts.tasks > 1 ? 's' : ''}`
+        _tp(counts.projects, '{count} projet', '{count} projets'),
+        _tp(counts.tasks, '{count} tâche', '{count} tâches')
       ];
       if (this.filters.events || counts.events > 0) {
-        parts.push(`${counts.events} créneau${counts.events > 1 ? 'x' : ''}`);
+        parts.push(_tp(counts.events, '{count} créneau', '{count} créneaux'));
       }
-      parts.push(`${counts.notes} note${counts.notes > 1 ? 's' : ''}`);
+      parts.push(_tp(counts.notes, '{count} note', '{count} notes'));
       badge.textContent = parts.join(' · ');
     }
   },

@@ -2,6 +2,10 @@
  * Antigravité - Module de Gestion des Paramètres et de l'Apparence
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const SettingsManager = {
   initialized: false,
   currentTab: 'customization',
@@ -26,7 +30,9 @@ const SettingsManager = {
     const rev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function')
       ? StorageManager.getRevision('settings')
       : -1;
-    if (rev !== -1 && this._lastRenderedRev === rev) {
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    const cacheSig = `${rev}:${lang}`;
+    if (rev !== -1 && this._lastRenderedRev === cacheSig) {
       if (this.currentTab === 'serious') this.refreshSeriousTabLiveData();
       return;
     }
@@ -135,6 +141,14 @@ const SettingsManager = {
         if (tabBtn && tabBtn.dataset.settingsTab) {
           e.preventDefault();
           this.switchTab(tabBtn.dataset.settingsTab);
+          return;
+        }
+
+        // 0. Langue de l'application
+        const langCard = e.target.closest('.language-option-card');
+        if (langCard && langCard.dataset.langVal) {
+          e.preventDefault();
+          this.setLanguage(langCard.dataset.langVal);
           return;
         }
 
@@ -250,12 +264,17 @@ const SettingsManager = {
 
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
             const labels = {
-              '60m': '1 heure avant',
-              '30m': '30 minutes avant',
-              'now': 'À l\'heure précise'
+              '60m': _t('1 heure avant'),
+              '30m': _t('30 minutes avant'),
+              'now': _t("À l'heure précise")
             };
             const isActive = currentStages.includes(stage);
-            App.showToast(`Rappel ${labels[stage] || stage} ${isActive ? 'activé' : 'désactivé'}`, 'info');
+            App.showToast(
+              isActive
+                ? _t('Rappel {label} activé', { label: labels[stage] || stage })
+                : _t('Rappel {label} désactivé', { label: labels[stage] || stage }),
+              'info'
+            );
           }
           return;
         }
@@ -267,7 +286,7 @@ const SettingsManager = {
           if (typeof AgendaNotificationManager !== 'undefined' && typeof AgendaNotificationManager.testNotification === 'function') {
             AgendaNotificationManager.testNotification('30m');
           } else if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast("🔔 Antigravité • Exemple de notification test !", "info");
+            App.showToast(_t("🔔 Antigravité • Exemple de notification test !"), "info");
           }
           return;
         }
@@ -284,12 +303,12 @@ const SettingsManager = {
           }
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
             const soundNames = {
-              zen: 'Tintement Zen',
-              chime: 'Carillon Mélodieux',
-              pop: 'Goutte d\'eau',
-              none: 'Silencieux (aucun son)'
+              zen: _t('Tintement Zen'),
+              chime: _t('Carillon Mélodieux'),
+              pop: _t("Goutte d'eau"),
+              none: _t('Silencieux (aucun son)')
             };
-            App.showToast(`Écoute : ${soundNames[soundType] || soundType}`, 'info');
+            App.showToast(_t('Écoute : {name}', { name: soundNames[soundType] || soundType }), 'info');
           }
           return;
         }
@@ -300,7 +319,7 @@ const SettingsManager = {
           e.preventDefault();
           const label = demoBtn.textContent.trim();
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast(`Aperçu : bouton "${label}"`, 'info');
+            App.showToast(_t('Aperçu : bouton "{label}"', { label }), 'info');
           }
           return;
         }
@@ -365,11 +384,11 @@ const SettingsManager = {
             : dataUrl;
           this.updateSetting('backgroundImage', bgValue || dataUrl);
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast("Image de fond d'écran appliquée", "success");
+            App.showToast(_t("Image de fond d'écran appliquée"), "success");
           }
         } catch (err) {
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast("Impossible de charger l'image : " + err.message, "error");
+            App.showToast(_t("Impossible de charger l'image : {error}", { error: err.message }), "error");
           }
         } finally {
           fileInput.value = '';
@@ -441,7 +460,7 @@ const SettingsManager = {
       }
       this.updateGreetingPreview();
       if (!silentToast && typeof App !== 'undefined' && typeof App.showToast === 'function') {
-        App.showToast(val ? `Prénom enregistré : ${val}` : "Prénom réinitialisé", "success");
+        App.showToast(val ? _t("Prénom enregistré : {name}", { name: val }) : _t("Prénom réinitialisé"), "success");
       }
     };
     if (btnSaveUserName) {
@@ -496,7 +515,7 @@ const SettingsManager = {
       }
       this.updateGreetingPreview();
       if (!silentToast && typeof App !== 'undefined' && typeof App.showToast === 'function') {
-        App.showToast("Phrase personnalisée enregistrée", "success");
+        App.showToast(_t("Phrase personnalisée enregistrée"), "success");
       }
     };
     if (btnSaveCustomPhrase) {
@@ -598,7 +617,14 @@ const SettingsManager = {
           App.applySidebarTabsVisibility(currentSettings);
         }
         if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-          App.showToast(`Onglet « ${tabName} » ${e.target.checked ? 'activé' : 'masqué'}`, 'info');
+          const movedCard = document.querySelector(`.sidebar-tab-toggle-card[data-tab-name="${tabName}"]`);
+          const tabLabel = movedCard?.querySelector('.tab-toggle-name')?.textContent?.trim() || tabName;
+          App.showToast(
+            e.target.checked
+              ? _t('Onglet « {name} » activé', { name: tabLabel })
+              : _t('Onglet « {name} » masqué', { name: tabLabel }),
+            'info'
+          );
         }
       });
     });
@@ -724,8 +750,8 @@ const SettingsManager = {
         if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
           App.showToast(
             e.target.checked
-              ? "Mode compatibilité GPU activé (appliqué complètement au prochain redémarrage)"
-              : "Accélération matérielle GPU standard restaurée (au prochain redémarrage)",
+              ? _t("Mode compatibilité GPU activé (appliqué complètement au prochain redémarrage)")
+              : _t("Accélération matérielle GPU standard restaurée (au prochain redémarrage)"),
             'info'
           );
         }
@@ -814,26 +840,31 @@ const SettingsManager = {
     const inputCustomPhrase = document.getElementById('input-custom-phrase');
 
     const name = inputUserName ? inputUserName.value.trim() : '';
-    const namePart = name ? ` ${name}` : '';
     const h = new Date().getHours();
-    let greetText = `Bonjour${namePart} ! Passez une excellente journée !`;
+    let greetText = name
+      ? _t('Bonjour {name} ! Passez une excellente journée !', { name })
+      : _t('Bonjour ! Passez une excellente journée !');
     if (h >= 18 || h < 5) {
-      greetText = `Bonsoir${namePart} ! Passez une excellente soirée !`;
+      greetText = name
+        ? _t('Bonsoir {name} ! Passez une excellente soirée !', { name })
+        : _t('Bonsoir ! Passez une excellente soirée !');
     } else if (h >= 12 && h < 14) {
-      greetText = `Bonjour${namePart} ! Bon appétit et très belle journée !`;
+      greetText = name
+        ? _t('Bonjour {name} ! Bon appétit et très belle journée !', { name })
+        : _t('Bonjour ! Bon appétit et très belle journée !');
     }
     if (previewGreeting) previewGreeting.textContent = greetText;
 
     const mood = selectMood ? selectMood.value : 'mixed';
-    let phraseText = "Ne remettez pas à demain ce que vous pouvez faire... après un bon café ☕.";
+    let phraseText = _t("Ne remettez pas à demain ce que vous pouvez faire... après un bon café ☕.");
     if (mood === 'custom') {
       phraseText = (inputCustomPhrase && inputCustomPhrase.value.trim()) 
         ? inputCustomPhrase.value.trim() 
-        : "Votre phrase personnalisée s'affichera ici...";
+        : _t("Votre phrase personnalisée s'affichera ici...");
     } else if (mood === 'warm') {
-      phraseText = "J'espère que vous passez une excellente journée.";
+      phraseText = _t("J'espère que vous passez une excellente journée.");
     } else if (mood === 'witty') {
-      phraseText = "Vos tâches n'ont qu'à bien se tenir : vous êtes aux commandes aujourd'hui.";
+      phraseText = _t("Vos tâches n'ont qu'à bien se tenir : vous êtes aux commandes aujourd'hui.");
     }
     if (previewPhrase) previewPhrase.textContent = phraseText;
   },
@@ -880,7 +911,7 @@ const SettingsManager = {
             App.triggerHapticFeedback();
           }
           if (typeof App.showToast === 'function') {
-            App.showToast("Disposition d'origine du volet latéral rétablie", "info");
+            App.showToast(_t("Disposition d'origine du volet latéral rétablie"), "info");
           }
         }
       });
@@ -983,7 +1014,7 @@ const SettingsManager = {
           }
           if (typeof App.showToast === 'function') {
             const movedName = draggedCard.querySelector('.tab-toggle-name')?.textContent || draggedCard.dataset.tabName;
-            App.showToast(`Disposition du volet mise à jour (${movedName})`, 'info');
+            App.showToast(_t('Disposition du volet mise à jour ({name})', { name: movedName }), 'info');
           }
         }
       });
@@ -1016,20 +1047,106 @@ const SettingsManager = {
           const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
           resolve(dataUrl);
         };
-        img.onerror = () => reject(new Error("Format d'image non reconnu ou corrompu"));
+        img.onerror = () => reject(new Error(_t("Format d'image non reconnu ou corrompu")));
         img.src = e.target.result;
       };
-      reader.onerror = () => reject(new Error("Erreur de lecture du fichier"));
+      reader.onerror = () => reject(new Error(_t("Erreur de lecture du fichier")));
       reader.readAsDataURL(file);
     });
+  },
+
+  setLanguage(lang) {
+    const normalized = (typeof I18nManager !== 'undefined' && typeof I18nManager.normalizeLanguage === 'function')
+      ? I18nManager.normalizeLanguage(lang)
+      : (['fr', 'en', 'de', 'es'].includes(String(lang).toLowerCase()) ? String(lang).toLowerCase() : 'fr');
+
+    const settings = StorageManager.getSettings();
+    settings.language = normalized;
+    StorageManager.saveSettings(settings);
+
+    if (typeof I18nManager !== 'undefined') {
+      if (typeof I18nManager.setLanguage === 'function') I18nManager.setLanguage(normalized);
+      if (typeof I18nManager.applyToDom === 'function' && typeof document !== 'undefined') {
+        I18nManager.applyToDom(document.body, normalized);
+      }
+    }
+
+    if (typeof App !== 'undefined') {
+      if (typeof App.applyAppearanceSettings === 'function') App.applyAppearanceSettings(settings);
+      if (typeof App.initSidebarState === 'function') App.initSidebarState();
+      if (typeof App.updateThemeButtonLabel === 'function') App.updateThemeButtonLabel(settings.theme || 'dark');
+      if (typeof App.updateLiveClockNow === 'function') App.updateLiveClockNow();
+      if (typeof App.updateDashboardQuote === 'function') App.updateDashboardQuote(false);
+      if (typeof App.updateDashboard === 'function') App.updateDashboard(true);
+      if (typeof App.updateSidebarDayProgress === 'function') App.updateSidebarDayProgress();
+      if (typeof App.initSplashScreen === 'function' && !App._splashHidden) App.initSplashScreen();
+      // Rafraîchir le titre d'en-tête pour l'écran actif
+      if (typeof document !== 'undefined') {
+        const titleEl = document.getElementById('current-screen-title');
+        const screenTitles = {
+          home: _t('Tableau de bord'),
+          tasks: _t('Gestionnaire de tâches'),
+          projects: _t('Gestion des projets'),
+          agenda: _t('Agenda hebdomadaire'),
+          notes: _t('Notes personnelles'),
+          constellation: _t('Constellation & Mind Map'),
+          focus: _t('Mode Focus & Pomodoro'),
+          music: _t('Espace Musique & Ambiance'),
+          debrief: _t('Bilan & Débriefing'),
+          trash: _t('Corbeille'),
+          backups: _t('Sauvegardes locales'),
+          settings: _t('Paramètres & Apparence')
+        };
+        if (titleEl && App.currentScreen) {
+          titleEl.textContent = screenTitles[App.currentScreen] || _t('Antigravité');
+        }
+      }
+    }
+
+    if (typeof TasksManager !== 'undefined' && typeof TasksManager.render === 'function') TasksManager.render();
+    if (typeof ProjectsManager !== 'undefined' && typeof ProjectsManager.render === 'function') ProjectsManager.render();
+    if (typeof AgendaManager !== 'undefined' && typeof AgendaManager.render === 'function') AgendaManager.render();
+    if (typeof NotesManager !== 'undefined' && typeof NotesManager.render === 'function') NotesManager.render();
+    if (typeof ConstellationManager !== 'undefined' && typeof ConstellationManager.render === 'function') {
+      try { ConstellationManager.render(); } catch (_) {}
+    }
+    if (typeof TrashManager !== 'undefined' && typeof TrashManager.render === 'function') TrashManager.render();
+    if (typeof BackupManager !== 'undefined' && typeof BackupManager.render === 'function') BackupManager.render();
+    if (typeof FocusManager !== 'undefined' && typeof FocusManager.render === 'function') FocusManager.render();
+    if (typeof MusicManager !== 'undefined' && typeof MusicManager.render === 'function') MusicManager.render();
+    if (typeof DebriefManager !== 'undefined' && typeof DebriefManager.render === 'function') DebriefManager.render();
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncAll === 'function') DateTimePickerManager.syncAll();
+    if (typeof GoogleSyncManager !== 'undefined' && typeof GoogleSyncManager.refreshStatus === 'function') GoogleSyncManager.refreshStatus();
+    if (typeof UpdateManager !== 'undefined' && typeof UpdateManager.render === 'function') UpdateManager.render();
+
+    this.render();
+    this.refreshDesktopPrefsUI();
+    this.refreshCacheStats(false);
+    this.refreshDiagnostics(false);
+
+    if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
+      const langMeta = (typeof I18nManager !== 'undefined' && I18nManager.getLanguageMeta)
+        ? I18nManager.getLanguageMeta(normalized)
+        : { nativeName: normalized };
+      App.showToast(_t('Langue appliquée : {name}', { name: langMeta.nativeName }), 'info');
+    }
   },
 
   // Rendu de l'écran des paramètres d'apparence
   render() {
     if (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') {
-      this._lastRenderedRev = StorageManager.getRevision('settings');
+      const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+      this._lastRenderedRev = `${StorageManager.getRevision('settings')}:${lang}`;
     }
     const settings = StorageManager.getSettings();
+
+    // 0. Langue active
+    const activeLang = (typeof I18nManager !== 'undefined' && typeof I18nManager.normalizeLanguage === 'function')
+      ? I18nManager.normalizeLanguage(settings.language || 'fr')
+      : (settings.language || 'fr');
+    document.querySelectorAll('.language-option-card').forEach(card => {
+      card.classList.toggle('active', card.dataset.langVal === activeLang);
+    });
 
     // 1. Thème
     document.querySelectorAll('.theme-option-card').forEach(card => {
@@ -1334,37 +1451,38 @@ const SettingsManager = {
 
     if (!silent && typeof App !== 'undefined' && typeof App.showToast === 'function') {
       const labels = {
-        theme: 'Thème appliqué',
-        accentColor: 'Couleur d\'accentuation mise à jour',
-        density: 'Densité mise à jour',
-        fontSize: 'Taille du texte ajustée',
-        borderRadius: 'Style des angles appliqué',
-        backgroundImage: 'Fond d\'écran mis à jour',
-        backgroundOpacity: 'Opacité ajustée',
-        backgroundBlur: 'Flou d\'arrière-plan ajusté',
-        agendaNotificationStages: 'Moments des rappels mis à jour',
-        fontFamily: 'Police d\'écriture appliquée',
-        glassStyle: 'Translucidité des panneaux mise à jour',
-        notificationSound: 'Tonalité de rappel enregistrée',
-        notificationVolume: 'Volume sonore ajusté',
-        userName: 'Prénom enregistré',
-        greetingMood: 'Tonalité des salutations mise à jour',
-        customGreetingPhrase: 'Phrase personnalisée enregistrée',
-        sidebarDayProgressEnabled: 'Affichage de la progression mis à jour',
-        sidebarMiniPlayerEnabled: 'Affichage du mini-lecteur mis à jour',
+        language: _t("Langue de l'application mise à jour"),
+        theme: _t('Thème appliqué'),
+        accentColor: _t("Couleur d'accentuation mise à jour"),
+        density: _t('Densité mise à jour'),
+        fontSize: _t('Taille du texte ajustée'),
+        borderRadius: _t('Style des angles appliqué'),
+        backgroundImage: _t("Fond d'écran mis à jour"),
+        backgroundOpacity: _t('Opacité ajustée'),
+        backgroundBlur: _t("Flou d'arrière-plan ajusté"),
+        agendaNotificationStages: _t('Moments des rappels mis à jour'),
+        fontFamily: _t("Police d'écriture appliquée"),
+        glassStyle: _t('Translucidité des panneaux mise à jour'),
+        notificationSound: _t('Tonalité de rappel enregistrée'),
+        notificationVolume: _t('Volume sonore ajusté'),
+        userName: _t('Prénom enregistré'),
+        greetingMood: _t('Tonalité des salutations mise à jour'),
+        customGreetingPhrase: _t('Phrase personnalisée enregistrée'),
+        sidebarDayProgressEnabled: _t('Affichage de la progression mis à jour'),
+        sidebarMiniPlayerEnabled: _t('Affichage du mini-lecteur mis à jour'),
         performanceMode: value === 'potato'
-          ? 'Mode économie extrême activé : priorité absolue à la fluidité'
-          : (value === 'economy' ? 'Mode Économie activé' : 'Mode Normal restauré'),
-        launchOnStartup: value ? 'Démarrage Windows activé' : 'Démarrage Windows désactivé',
-        runInBackgroundOnClose: value ? 'Veille en arrière-plan activée à la fermeture' : 'Fermeture complète activée',
-        autoBackupFrequencyHours: value === 0 ? 'Sauvegardes automatiques désactivées (manuel uniquement)' : `Fréquence de sauvegarde fixée à ${value} h`,
-        backupRetentionCount: `Conservation limitée aux ${value} dernières sauvegardes`,
-        backupDirectory: value ? 'Dossier de sauvegarde personnalisé enregistré' : 'Dossier de sauvegarde par défaut rétabli',
-        disableAnimations: value ? 'Animations désactivées' : 'Animations réactivées',
-        disablePreviews: value ? 'Aperçus dynamiques désactivés' : 'Aperçus dynamiques réactivés',
-        disableHoverEffects: value ? 'Effets de survol désactivés' : 'Effets de survol réactivés'
+          ? _t('Mode économie extrême activé : priorité absolue à la fluidité')
+          : (value === 'economy' ? _t('Mode Économie activé') : _t('Mode Normal restauré')),
+        launchOnStartup: value ? _t('Démarrage Windows activé') : _t('Démarrage Windows désactivé'),
+        runInBackgroundOnClose: value ? _t('Veille en arrière-plan activée à la fermeture') : _t('Fermeture complète activée'),
+        autoBackupFrequencyHours: value === 0 ? _t('Sauvegardes automatiques désactivées (manuel uniquement)') : _t('Fréquence de sauvegarde fixée à {hours} h', { hours: value }),
+        backupRetentionCount: _t('Conservation limitée aux {count} dernières sauvegardes', { count: value }),
+        backupDirectory: value ? _t('Dossier de sauvegarde personnalisé enregistré') : _t('Dossier de sauvegarde par défaut rétabli'),
+        disableAnimations: value ? _t('Animations désactivées') : _t('Animations réactivées'),
+        disablePreviews: value ? _t('Aperçus dynamiques désactivés') : _t('Aperçus dynamiques réactivés'),
+        disableHoverEffects: value ? _t('Effets de survol désactivés') : _t('Effets de survol réactivés')
       };
-      App.showToast(labels[key] || "Paramètre mis à jour", "info");
+      App.showToast(labels[key] || _t("Paramètre mis à jour"), "info");
     }
   },
 
@@ -1373,18 +1491,21 @@ const SettingsManager = {
     let shouldReset = true;
     if (typeof App !== 'undefined' && typeof App.confirm === 'function') {
       shouldReset = await App.confirm({
-        title: "Rétablir l'apparence par défaut",
-        message: "Rétablir les paramètres d'apparence par défaut d'Antigravité ?\n(Vos données de tâches, notes et projets restent intactes).",
-        confirmText: "Rétablir l'apparence",
+        title: _t("Rétablir l'apparence par défaut"),
+        message: _t("Rétablir les paramètres d'apparence par défaut d'Antigravité ?\n(Vos données de tâches, notes et projets restent intactes)."),
+        confirmText: _t("Rétablir l'apparence"),
         danger: false,
         icon: "🎨"
       });
     } else if (typeof confirm === 'function') {
-      shouldReset = confirm("Rétablir les paramètres d'apparence par défaut d'Antigravité ?");
+      shouldReset = confirm(_t("Rétablir les paramètres d'apparence par défaut d'Antigravité ?"));
     }
     if (!shouldReset) return;
 
-    const defaults = Object.assign({}, StorageManager.DEFAULT_SETTINGS);
+    const current = StorageManager.getSettings();
+    const defaults = Object.assign({}, StorageManager.DEFAULT_SETTINGS, {
+      language: (current && current.language) || 'fr'
+    });
     StorageManager.saveSettings(defaults);
 
     if (typeof App !== 'undefined' && typeof App.applyAppearanceSettings === 'function') {
@@ -1394,7 +1515,7 @@ const SettingsManager = {
     this.render();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Paramètres d'apparence réinitialisés", "success");
+      App.showToast(_t("Paramètres d'apparence réinitialisés"), "success");
     }
   },
 
@@ -1474,9 +1595,9 @@ const SettingsManager = {
 
   formatBytes(bytes) {
     const val = Math.max(0, Number(bytes) || 0);
-    if (val < 1024) return `${val} o`;
-    if (val < 1024 * 1024) return `${(val / 1024).toFixed(1)} Ko`;
-    return `${(val / (1024 * 1024)).toFixed(2)} Mo`;
+    if (val < 1024) return `${val} ${_t('o')}`;
+    if (val < 1024 * 1024) return `${(val / 1024).toFixed(1)} ${_t('Ko')}`;
+    return `${(val / (1024 * 1024)).toFixed(2)} ${_t('Mo')}`;
   },
 
   refreshSeriousTabLiveData() {
@@ -1509,12 +1630,12 @@ const SettingsManager = {
           }
           if (startupNote) {
             if (!prefs.startupSupported) {
-              startupNote.textContent = "Cette option est réservée aux ordinateurs sous Windows.";
+              startupNote.textContent = _t("Cette option est réservée aux ordinateurs sous Windows.");
               if (chkStartup) chkStartup.disabled = true;
             } else if (!prefs.isPackaged) {
-              startupNote.textContent = "Mode développement détecté : le raccourci pointe vers cette session locale (en version installée, il pointera directement vers Antigravité).";
+              startupNote.textContent = _t("Mode développement détecté : le raccourci pointe vers cette session locale (en version installée, il pointera directement vers Antigravité).");
             } else {
-              startupNote.textContent = "Démarre Antigravité avec la fenêtre ouverte normalement à l'ouverture de session Windows (dossier Démarrage et registre).";
+              startupNote.textContent = _t("Démarre Antigravité avec la fenêtre ouverte normalement à l'ouverture de session Windows (dossier Démarrage et registre).");
             }
           }
           if (pathEl && prefs.activeBackupDir) {
@@ -1522,7 +1643,7 @@ const SettingsManager = {
           }
           if (badgeEl) {
             const isCustom = !!(prefs.backupDirectory && prefs.activeBackupDir !== prefs.defaultBackupDir);
-            badgeEl.textContent = isCustom ? 'Personnalisé' : 'Usine';
+            badgeEl.textContent = isCustom ? _t('Personnalisé') : _t('Usine');
             badgeEl.style.backgroundColor = isCustom ? 'rgba(56, 189, 248, 0.14)' : 'rgba(16, 185, 129, 0.14)';
             badgeEl.style.color = isCustom ? 'var(--accent)' : '#10b981';
           }
@@ -1531,8 +1652,8 @@ const SettingsManager = {
         console.warn('[Settings] Impossible de lire les préférences bureau:', err);
       }
     } else {
-      if (pathEl) pathEl.textContent = "Mode navigateur autonome (métadonnées locales)";
-      if (startupNote) startupNote.textContent = "Disponible dans l'application bureau Windows.";
+      if (pathEl) pathEl.textContent = _t("Mode navigateur autonome (métadonnées locales)");
+      if (startupNote) startupNote.textContent = _t("Disponible dans l'application bureau Windows.");
     }
   },
 
@@ -1548,7 +1669,7 @@ const SettingsManager = {
           if (chkStartup) chkStartup.checked = false;
           this.updateSetting('launchOnStartup', false, true);
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast("Impossible d'activer le démarrage automatique Windows (vérifiez les autorisations).", "error");
+            App.showToast(_t("Impossible d'activer le démarrage automatique Windows (vérifiez les autorisations)."), "error");
           }
           return;
         }
@@ -1561,7 +1682,7 @@ const SettingsManager = {
           if (chkStartup) chkStartup.checked = false;
           this.updateSetting('launchOnStartup', false, true);
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast("Erreur lors de la configuration du démarrage automatique Windows.", "error");
+            App.showToast(_t("Erreur lors de la configuration du démarrage automatique Windows."), "error");
           }
           return;
         }
@@ -1585,8 +1706,8 @@ const SettingsManager = {
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
       App.showToast(
         clamped === 0
-          ? "Sauvegardes automatiques désactivées (mode manuel uniquement)"
-          : `Fréquence des sauvegardes automatiques réglée sur ${clamped} h`,
+          ? _t("Sauvegardes automatiques désactivées (mode manuel uniquement)")
+          : _t("Fréquence des sauvegardes automatiques réglée sur {hours} h", { hours: clamped }),
         clamped === 0 ? "warning" : "info"
       );
     }
@@ -1613,9 +1734,9 @@ const SettingsManager = {
       let ok = true;
       if (typeof App !== 'undefined' && typeof App.confirm === 'function') {
         ok = await App.confirm({
-          title: 'Réduire le nombre de sauvegardes conservées',
-          message: `Vous avez actuellement ${existingCount} sauvegardes. Passer la limite à ${limit} supprimera définitivement les ${excess} plus ancienne(s) sur votre disque.\n\nContinuer ?`,
-          confirmText: `Supprimer les ${excess} plus ancienne(s)`,
+          title: _t('Réduire le nombre de sauvegardes conservées'),
+          message: _t("Vous avez actuellement {existingCount} sauvegardes. Passer la limite à {limit} supprimera définitivement les {excess} plus ancienne(s) sur votre disque.\n\nContinuer ?", { existingCount, limit, excess }),
+          confirmText: _t('Supprimer les {count} plus ancienne(s)', { count: excess }),
           danger: true,
           icon: '🗑️'
         });
@@ -1639,8 +1760,8 @@ const SettingsManager = {
 
     this.render();
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      const suffix = removedDisk > 0 ? ` (${removedDisk} ancienne(s) purgée(s) sur disque)` : '';
-      App.showToast(`Rétention réglée sur ${limit} sauvegarde(s)${suffix}`, "success");
+      const suffix = removedDisk > 0 ? ' ' + _tp(removedDisk, '({count} ancienne purgée sur disque)', '({count} anciennes purgées sur disque)') : '';
+      App.showToast(_tp(limit, 'Rétention réglée sur {count} sauvegarde{suffix}', 'Rétention réglée sur {count} sauvegardes{suffix}', { suffix }), "success");
     }
   },
 
@@ -1648,7 +1769,7 @@ const SettingsManager = {
     const api = (typeof window !== 'undefined' && window.AntigraviteAPI) ? window.AntigraviteAPI : null;
     if (!api || typeof api.selectBackupDirectory !== 'function') {
       if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-        App.showToast("Le choix de dossier physique nécessite l'application bureau.", "warning");
+        App.showToast(_t("Le choix de dossier physique nécessite l'application bureau."), "warning");
       }
       return;
     }
@@ -1666,9 +1787,9 @@ const SettingsManager = {
       let shouldCopy = false;
       if (typeof App !== 'undefined' && typeof App.confirm === 'function') {
         shouldCopy = await App.confirm({
-          title: 'Copier les sauvegardes existantes ?',
-          message: `Nouveau dossier sélectionné :\n${res.activeDir}\n\nSouhaitez-vous y copier vos sauvegardes déjà présentes dans l'ancien dossier ? (Les originaux restent intacts par sécurité.)`,
-          confirmText: 'Copier les sauvegardes',
+          title: _t('Copier les sauvegardes existantes ?'),
+          message: _t("Nouveau dossier sélectionné :\n{dir}\n\nSouhaitez-vous y copier vos sauvegardes déjà présentes dans l'ancien dossier ? (Les originaux restent intacts par sécurité.)", { dir: res.activeDir }),
+          confirmText: _t('Copier les sauvegardes'),
           danger: false,
           icon: '📁'
         });
@@ -1676,14 +1797,15 @@ const SettingsManager = {
       if (shouldCopy) {
         const copyRes = await api.copyBackupsToDirectory(res.previousDir, res.activeDir);
         if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-          App.showToast(`${copyRes.copied || 0} sauvegarde(s) copiée(s) vers le nouveau dossier.`, "success");
+          const copiedCount = copyRes.copied || 0;
+          App.showToast(_tp(copiedCount, "{count} sauvegarde copiée vers le nouveau dossier.", "{count} sauvegardes copiées vers le nouveau dossier."), "success");
         }
         return;
       }
     }
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Emplacement des sauvegardes mis à jour", "success");
+      App.showToast(_t("Emplacement des sauvegardes mis à jour"), "success");
     }
   },
 
@@ -1729,7 +1851,7 @@ const SettingsManager = {
     }
 
     if (showToast && typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Mesures du cache actualisées", "info");
+      App.showToast(_t("Mesures du cache actualisées"), "info");
     }
   },
 
@@ -1737,9 +1859,9 @@ const SettingsManager = {
     let ok = true;
     if (typeof App !== 'undefined' && typeof App.confirm === 'function') {
       ok = await App.confirm({
-        title: 'Vider le cache d\'Antigravité',
-        message: "Supprimer les fichiers temporaires (cache HTTP, shaders et cache mémoire) ?\n\nVos tâches, projets, événements d'agenda, notes et sauvegardes restent 100 % préservés.",
-        confirmText: 'Vider le cache',
+        title: _t("Vider le cache d'Antigravité"),
+        message: _t("Supprimer les fichiers temporaires (cache HTTP, shaders et cache mémoire) ?\n\nVos tâches, projets, événements d'agenda, notes et sauvegardes restent 100 % préservés."),
+        confirmText: _t('Vider le cache'),
         danger: false,
         icon: '🧹'
       });
@@ -1767,7 +1889,7 @@ const SettingsManager = {
 
     await this.refreshCacheStats(false);
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Cache vidé proprement (${this.formatBytes(freedBytes)} libérés). Données intactes !`, "success");
+      App.showToast(_t("Cache vidé proprement ({freed} libérés). Données intactes !", { freed: this.formatBytes(freedBytes) }), "success");
     }
   },
 
@@ -1785,19 +1907,19 @@ const SettingsManager = {
 
     const domNodes = document.querySelectorAll('*').length;
     const initMs = (typeof App !== 'undefined' && App._initDurationMs !== undefined) ? `${App._initDurationMs} ms` : '—';
-    if (domEl) domEl.textContent = `${domNodes} nœuds`;
+    if (domEl) domEl.textContent = _tp(domNodes, '{count} nœud', '{count} nœuds');
 
     const st = (typeof StorageManager !== 'undefined' && typeof StorageManager.getStorageStats === 'function')
       ? StorageManager.getStorageStats()
       : null;
     if (dataEl && st && st.counts) {
       const c = st.counts;
-      dataEl.textContent = `${c.tasks} tâches • ${c.events} créneaux • ${c.notes} notes (init ${initMs})`;
+      dataEl.textContent = _t('{tasks} tâches • {events} créneaux • {notes} notes (init {initMs})', { tasks: c.tasks, events: c.events, notes: c.notes, initMs });
     }
 
     if (heapEl && typeof performance !== 'undefined' && performance.memory) {
       const usedMb = (performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1);
-      heapEl.textContent = `JS Heap : ${usedMb} Mo`;
+      heapEl.textContent = `JS Heap : ${usedMb} ${_t('Mo')}`;
     }
 
     const api = (typeof window !== 'undefined' && window.AntigraviteAPI) ? window.AntigraviteAPI : null;
@@ -1805,37 +1927,37 @@ const SettingsManager = {
       try {
         const diag = await api.system.getPerfDiagnostics();
         if (diag) {
-          if (ramEl) ramEl.textContent = `${diag.totalRamMb} Mo`;
+          if (ramEl) ramEl.textContent = `${diag.totalRamMb} ${_t('Mo')}`;
           if (cpuEl) cpuEl.textContent = `${diag.totalCpuPct}%`;
           if (uptimeEl) {
             const mins = Math.floor((diag.uptimeSec || 0) / 60);
             const secs = (diag.uptimeSec || 0) % 60;
-            uptimeEl.textContent = `Actif depuis ${mins}m ${secs}s`;
+            uptimeEl.textContent = _t('Actif depuis {mins}m {secs}s', { mins, secs });
           }
-          if (procEl) procEl.textContent = `${diag.processCount} processus`;
-          if (gpuEl) gpuEl.textContent = `GPU : ${diag.gpuCompositing || 'inconnu'}`;
+          if (procEl) procEl.textContent = _t('{count} processus', { count: diag.processCount });
+          if (gpuEl) gpuEl.textContent = _t('GPU : {status}', { status: diag.gpuCompositing || _t('inconnu') });
           if (breakdownEl && Array.isArray(diag.processes)) {
-            breakdownEl.textContent = 'Détail processus : ' + diag.processes
-              .map(p => `${p.type} (${p.workingSetMb} Mo, ${p.cpuPct}% CPU)`)
+            breakdownEl.textContent = _t('Détail processus : ') + diag.processes
+              .map(p => `${p.type} (${p.workingSetMb} ${_t('Mo')}, ${p.cpuPct}% CPU)`)
               .join(' • ');
           }
         }
       } catch (err) {
-        if (ramEl) ramEl.textContent = 'Erreur';
+        if (ramEl) ramEl.textContent = _t('Erreur');
         console.warn('[Diagnostics] Erreur lecture métriques Electron:', err);
       }
     } else {
       if (ramEl) ramEl.textContent = (typeof performance !== 'undefined' && performance.memory)
-        ? `${(performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1)} Mo`
-        : 'N/D (web)';
-      if (cpuEl) cpuEl.textContent = 'N/D (web)';
-      if (procEl) procEl.textContent = 'Navigateur';
-      if (gpuEl) gpuEl.textContent = `Mode : ${(StorageManager.getSettings().performanceMode || 'normal')}`;
-      if (breakdownEl) breakdownEl.textContent = 'Les métriques multi-processus complètes sont disponibles dans Antigravité Desktop.';
+        ? `${(performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1)} ${_t('Mo')}`
+        : _t('N/D (web)');
+      if (cpuEl) cpuEl.textContent = _t('N/D (web)');
+      if (procEl) procEl.textContent = _t('Navigateur');
+      if (gpuEl) gpuEl.textContent = _t('Mode : {mode}', { mode: (StorageManager.getSettings().performanceMode || 'normal') });
+      if (breakdownEl) breakdownEl.textContent = _t('Les métriques multi-processus complètes sont disponibles dans Antigravité Desktop.');
     }
 
     if (showToast && typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Diagnostic actualisé", "info");
+      App.showToast(_t("Diagnostic actualisé"), "info");
     }
   },
 
@@ -1843,14 +1965,14 @@ const SettingsManager = {
     let ok = true;
     if (typeof App !== 'undefined' && typeof App.confirm === 'function') {
       ok = await App.confirm({
-        title: "Retour aux réglages d'origine",
-        message: "Rétablir uniquement les réglages de l'onglet « Système & Performances » à leur comportement d'origine (Mode Normal, veille en arrière-plan, sauvegardes 24 h / 20 versions, dossier par défaut, animations/aperçus/survols actifs) ?\n\nVos tâches, projets, agenda, notes, sauvegardes et votre personnalisation visuelle restent intacts.",
-        confirmText: "Rétablir les réglages",
+        title: _t("Retour aux réglages d'origine"),
+        message: _t("Rétablir uniquement les réglages de l'onglet « Système & Performances » à leur comportement d'origine (Mode Normal, veille en arrière-plan, sauvegardes 24 h / 20 versions, dossier par défaut, animations/aperçus/survols actifs) ?\n\nVos tâches, projets, agenda, notes, sauvegardes et votre personnalisation visuelle restent intacts."),
+        confirmText: _t("Rétablir les réglages"),
         danger: true,
         icon: "↺"
       });
     } else if (typeof confirm === 'function') {
-      ok = confirm("Rétablir les réglages système à leur valeur d'origine ?");
+      ok = confirm(_t("Rétablir les réglages système à leur valeur d'origine ?"));
     }
     if (!ok) return;
 
@@ -1873,7 +1995,7 @@ const SettingsManager = {
     this.refreshSeriousTabLiveData();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Réglages système rétablis aux valeurs d'origine", "success");
+      App.showToast(_t("Réglages système rétablis aux valeurs d'origine"), "success");
     }
   },
 
@@ -1883,21 +2005,21 @@ const SettingsManager = {
     if (!previewEl) return;
 
     const accentNames = {
-      blue: 'Bleu Ciel',
-      emerald: 'Émeraude',
-      purple: 'Violet Astral',
-      amber: 'Ambre Chaud',
-      rose: 'Rose Framboise',
-      cyan: 'Cyan Glacier',
-      orange: 'Orange Solaire',
-      mint: 'Menthe Douce',
-      indigo: 'Indigo Profond'
+      blue: _t('Bleu Ciel'),
+      emerald: _t('Émeraude'),
+      purple: _t('Violet Astral'),
+      amber: _t('Ambre Chaud'),
+      rose: _t('Rose Framboise'),
+      cyan: _t('Cyan Glacier'),
+      orange: _t('Orange Solaire'),
+      mint: _t('Menthe Douce'),
+      indigo: _t('Indigo Profond')
     };
 
     const themeNames = {
-      dark: 'Sombre Élégant',
-      oled: 'Sombre Profond (OLED)',
-      light: 'Clair Épuré'
+      dark: _t('Sombre Élégant'),
+      oled: _t('Sombre Profond (OLED)'),
+      light: _t('Clair Épuré')
     };
 
     const isHexAccent = typeof settings.accentColor === 'string' && settings.accentColor.startsWith('#');
@@ -1910,7 +2032,12 @@ const SettingsManager = {
 
     const descEl = document.getElementById('preview-summary-desc');
     if (descEl) {
-      descEl.textContent = `Thème : ${themeNames[settings.theme] || settings.theme} • Accent : ${accentDisplayName} • Densité : ${settings.density === 'compact' ? 'Compacte' : 'Confortable'} • Texte : ${settings.fontSize === 'small' ? 'Compact (90%)' : settings.fontSize === 'large' ? 'Grand (110%)' : 'Normal (100%)'}`;
+      descEl.textContent = _t('Thème : {theme} • Accent : {accent} • Densité : {density} • Texte : {size}', {
+        theme: themeNames[settings.theme] || settings.theme,
+        accent: accentDisplayName,
+        density: settings.density === 'compact' ? _t('Compacte') : _t('Confortable'),
+        size: settings.fontSize === 'small' ? _t('Compact (90%)') : settings.fontSize === 'large' ? _t('Grand (110%)') : _t('Normal (100%)')
+      });
     }
   },
 
@@ -1970,17 +2097,17 @@ const SettingsManager = {
         if (!hex.startsWith('#') && hex.length > 0) hex = '#' + hex;
         if (!/^#[0-9A-F]{6}$/i.test(hex)) {
           if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-            App.showToast("Format de couleur invalide (ex: #38BDF8)", "warning");
+            App.showToast(_t("Format de couleur invalide (ex: #38BDF8)"), "warning");
           }
           return;
         }
 
-        const name = (nameInput && nameInput.value.trim()) || ('Teinte ' + hex);
+        const name = (nameInput && nameInput.value.trim()) || _t('Teinte {hex}', { hex });
         this.addCustomAccentColor(hex, name, this.editingCustomAccentId);
         this.editingCustomAccentId = null;
         if (nameInput) nameInput.value = '';
         const btnText = btnSave.querySelector('span');
-        if (btnText) btnText.textContent = 'Enregistrer';
+        if (btnText) btnText.textContent = _t('Enregistrer');
       });
     }
 
@@ -2073,11 +2200,11 @@ const SettingsManager = {
       app.openColorPicker({
         targetElement: targetElement,
         initialColor: currentColor,
-        title: customId ? 'Modifier la teinte' : 'Couleur personnalisée',
-        applyLabel: customId ? 'Mettre à jour' : 'Enregistrer',
+        title: customId ? _t('Modifier la teinte') : _t('Couleur personnalisée'),
+        applyLabel: customId ? _t('Mettre à jour') : _t('Enregistrer'),
         showNameInput: true,
         initialName: currentName,
-        namePlaceholder: 'Nom de la teinte',
+        namePlaceholder: _t('Nom de la teinte'),
         onColorChange: (val) => {
           const mainHexInput = (typeof document !== 'undefined') ? document.getElementById('accent-color-hex-input') : null;
           const mainPreview = (typeof document !== 'undefined') ? document.getElementById('custom-accent-picker-preview') : null;
@@ -2165,14 +2292,14 @@ const SettingsManager = {
       const btnSave = document.getElementById('btn-save-custom-accent');
       if (btnSave) {
         const btnText = btnSave.querySelector('span');
-        if (btnText) btnText.textContent = 'Enregistrer';
+        if (btnText) btnText.textContent = _t('Enregistrer');
       }
     }
 
     this.render();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Teinte "${name || cleanHex}" enregistrée`, 'success');
+      App.showToast(_t('Teinte "{name}" enregistrée', { name: name || cleanHex }), 'success');
     }
   },
 
@@ -2203,14 +2330,14 @@ const SettingsManager = {
       const btnSave = document.getElementById('btn-save-custom-accent');
       if (btnSave) {
         const btnText = btnSave.querySelector('span');
-        if (btnText) btnText.textContent = 'Enregistrer';
+        if (btnText) btnText.textContent = _t('Enregistrer');
       }
     }
 
     this.render();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Teinte "${found.name || cleanHex}" mise à jour`, 'success');
+      App.showToast(_t('Teinte "{name}" mise à jour', { name: found.name || cleanHex }), 'success');
     }
   },
 
@@ -2237,7 +2364,7 @@ const SettingsManager = {
     this.render();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Teinte "${removed.name || removed.hex}" supprimée`, 'info');
+      App.showToast(_t('Teinte "{name}" supprimée', { name: removed.name || removed.hex }), 'info');
     }
   },
 
@@ -2293,10 +2420,10 @@ const SettingsManager = {
           <span class="bubble-dot"></span>
           <span class="bubble-label">${safeName}</span>
           <span class="bubble-check">✓</span>
-          <button type="button" class="bubble-edit-btn" data-custom-id="${safeId}" title="Modifier cette teinte" aria-label="Modifier">
+          <button type="button" class="bubble-edit-btn" data-custom-id="${safeId}" title="${this._esc(_t('Modifier cette teinte'))}" aria-label="${this._esc(_t('Modifier'))}">
             <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
           </button>
-          <button type="button" class="bubble-delete-btn" title="Supprimer cette teinte" aria-label="Supprimer">
+          <button type="button" class="bubble-delete-btn" title="${this._esc(_t('Supprimer cette teinte'))}" aria-label="${this._esc(_t('Supprimer'))}">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
@@ -2455,7 +2582,7 @@ const SettingsManager = {
     }
 
     const nameInput = document.getElementById('studio-wallpaper-name-input');
-    if (nameInput) nameInput.value = cfg.name || 'Ambiance Personnalisée';
+    if (nameInput) nameInput.value = (cfg.name === 'Ambiance Nébuleuse') ? _t('Ambiance Nébuleuse') : (cfg.name || _t('Ambiance Personnalisée'));
   },
 
   generateStudioCss(cfg) {
@@ -2606,19 +2733,19 @@ const SettingsManager = {
     }
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Aperçu en plein écran appliqué", "info");
+      App.showToast(_t("Aperçu en plein écran appliqué"), "info");
     }
   },
 
   applyStudioPalette(presetKey) {
     const PALETTES = {
-      cosmos: { base: '#070b14', c1: '#6366f1', c2: '#38bdf8', c3: '#ec4899', name: 'Cosmos' },
-      aurora: { base: '#031713', c1: '#10b981', c2: '#06b6d4', c3: '#84cc16', name: 'Boréale' },
-      sunset: { base: '#120914', c1: '#f59e0b', c2: '#ef4444', c3: '#8b5cf6', name: 'Crépuscule' },
-      ocean: { base: '#040d1a', c1: '#3b82f6', c2: '#06b6d4', c3: '#6366f1', name: 'Abysses' },
-      cyber: { base: '#10051a', c1: '#a855f7', c2: '#ec4899', c3: '#38bdf8', name: 'Cyberpunk' },
-      obsidian: { base: '#0b0f17', c1: '#94a3b8', c2: '#64748b', c3: '#475569', name: 'Anthracite' },
-      anthracite: { base: '#0b0f17', c1: '#94a3b8', c2: '#64748b', c3: '#475569', name: 'Anthracite' }
+      cosmos: { base: '#070b14', c1: '#6366f1', c2: '#38bdf8', c3: '#ec4899', name: _t('Cosmos') },
+      aurora: { base: '#031713', c1: '#10b981', c2: '#06b6d4', c3: '#84cc16', name: _t('Boréale') },
+      sunset: { base: '#120914', c1: '#f59e0b', c2: '#ef4444', c3: '#8b5cf6', name: _t('Crépuscule') },
+      ocean: { base: '#040d1a', c1: '#3b82f6', c2: '#06b6d4', c3: '#6366f1', name: _t('Abysses') },
+      cyber: { base: '#10051a', c1: '#a855f7', c2: '#ec4899', c3: '#38bdf8', name: _t('Cyberpunk') },
+      obsidian: { base: '#0b0f17', c1: '#94a3b8', c2: '#64748b', c3: '#475569', name: _t('Anthracite') },
+      anthracite: { base: '#0b0f17', c1: '#94a3b8', c2: '#64748b', c3: '#475569', name: _t('Anthracite') }
     };
 
     const p = PALETTES[presetKey];
@@ -2637,7 +2764,7 @@ const SettingsManager = {
     this.updateStudioPreview();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Harmonie "${p.name}" appliquée`, 'info');
+      App.showToast(_t('Harmonie "{name}" appliquée', { name: p.name }), 'info');
     }
   },
 
@@ -2650,7 +2777,7 @@ const SettingsManager = {
     this.updateStudioPreview();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Teintes 1 et 2 inversées", "info");
+      App.showToast(_t("Teintes 1 et 2 inversées"), "info");
     }
   },
 
@@ -2677,7 +2804,7 @@ const SettingsManager = {
     this.updateStudioPreview();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast("Harmonie aléatoire générée", "info");
+      App.showToast(_t("Harmonie aléatoire générée"), "info");
     }
   },
 
@@ -2699,15 +2826,15 @@ const SettingsManager = {
     });
 
     const typeNames = {
-      mesh: 'Ambiance Nébuleuse',
-      linear: 'Dégradé Linéaire',
-      radial: 'Aura Radiale',
-      aurora: 'Aurore Boréale',
-      waves: 'Ondes Sonores',
-      particles: 'Poussière Stellaire',
-      dots: 'Dots Matrix',
-      grid: 'Grille Blueprint',
-      stripes: 'Lignes Fines'
+      mesh: _t('Ambiance Nébuleuse'),
+      linear: _t('Dégradé Linéaire'),
+      radial: _t('Aura Radiale'),
+      aurora: _t('Aurore Boréale'),
+      waves: _t('Ondes Sonores'),
+      particles: _t('Poussière Stellaire'),
+      dots: _t('Dots Matrix'),
+      grid: _t('Grille Blueprint'),
+      stripes: _t('Lignes Fines')
     };
 
     modal.querySelectorAll('.studio-type-btn').forEach(btn => {
@@ -2719,7 +2846,7 @@ const SettingsManager = {
 
         const nameInput = document.getElementById('studio-wallpaper-name-input');
         if (nameInput && Object.values(typeNames).includes(nameInput.value.trim())) {
-          nameInput.value = typeNames[type] || 'Ambiance Personnalisée';
+          nameInput.value = typeNames[type] || _t('Ambiance Personnalisée');
           this.studioConfig.name = nameInput.value;
         }
 
@@ -2947,7 +3074,7 @@ const SettingsManager = {
 
   saveStudioWallpaper() {
     const nameInput = document.getElementById('studio-wallpaper-name-input');
-    const name = (nameInput && nameInput.value.trim()) || 'Ambiance Personnalisée';
+    const name = (nameInput && nameInput.value.trim()) || _t('Ambiance Personnalisée');
     const gen = this.generateStudioCss(this.studioConfig);
     const editingId = this.studioConfig.editingId;
     const wpId = editingId || ('cwp_' + Date.now());
@@ -3001,7 +3128,12 @@ const SettingsManager = {
     this.render();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Fond d'écran "${name}" ${editingId ? 'mis à jour' : 'enregistré et appliqué'} !`, 'success');
+      App.showToast(
+        editingId
+          ? _t('Fond d\'écran "{name}" mis à jour !', { name })
+          : _t('Fond d\'écran "{name}" enregistré et appliqué !', { name }),
+        'success'
+      );
     }
   },
 
@@ -3023,7 +3155,7 @@ const SettingsManager = {
       intensity: wp.intensity !== undefined ? wp.intensity : 80,
       blur: wp.blur || 0,
       vignette: wp.vignette === true,
-      name: wp.name || 'Ambiance Personnalisée',
+      name: wp.name || _t('Ambiance Personnalisée'),
       createdAt: wp.createdAt,
       editingId: wp.id
     };
@@ -3031,7 +3163,7 @@ const SettingsManager = {
     this.openWallpaperStudioModal();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Modification du fond "${wp.name}"`, 'info');
+      App.showToast(_t('Modification du fond "{name}"', { name: wp.name }), 'info');
     }
   },
 
@@ -3058,7 +3190,7 @@ const SettingsManager = {
     this.render();
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Fond d'écran "${removed.name}" supprimé`, 'info');
+      App.showToast(_t('Fond d\'écran "{name}" supprimé', { name: removed.name }), 'info');
     }
   },
 
@@ -3082,7 +3214,7 @@ const SettingsManager = {
     grid.innerHTML = list.map(w => {
       const isActive = settings.backgroundImage === w.id;
       const safeId = this._esc(w && w.id);
-      const safeName = this._esc((w && w.name) || 'Fond personnalisé');
+      const safeName = this._esc((w && w.name) || _t('Fond personnalisé'));
       const safeCss = this._safeCssBgValue(w && w.css);
       const safeSize = this._safeCssBgValue((w && w.patternSize) || 'cover');
       const safeRepeat = this._safeCssBgValue((w && w.patternRepeat) || 'no-repeat');
@@ -3090,10 +3222,10 @@ const SettingsManager = {
         <div class="wallpaper-card is-custom ${isActive ? 'active' : ''}" data-wallpaper="${safeId}" data-custom-wp-id="${safeId}" title="${safeName}">
           <div class="wallpaper-thumb" style="background: ${safeCss}; background-size: ${safeSize}; background-repeat: ${safeRepeat}; background-position: center;"></div>
           <span class="wallpaper-name">${safeName}</span>
-          <button type="button" class="wallpaper-delete-btn" title="Supprimer ce fond d'écran" aria-label="Supprimer">
+          <button type="button" class="wallpaper-delete-btn" title="${_t("Supprimer ce fond d'écran")}" aria-label="${_t('Supprimer')}">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
-          <button type="button" class="wallpaper-edit-btn" title="Modifier ce fond d'écran dans le studio" aria-label="Modifier">
+          <button type="button" class="wallpaper-edit-btn" title="${this._esc(_t("Modifier ce fond d'écran dans le studio"))}" aria-label="${this._esc(_t('Modifier'))}">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
           </button>
         </div>
@@ -3185,8 +3317,8 @@ const UpdateManager = {
         if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
           App.showToast(
             enabled
-              ? "Vérification automatique des mises à jour activée au lancement"
-              : "Vérification automatique désactivée : Antigravité démarre 100 % hors ligne",
+              ? _t("Vérification automatique des mises à jour activée au lancement")
+              : _t("Vérification automatique désactivée : Antigravité démarre 100 % hors ligne"),
             "info"
           );
         }
@@ -3315,7 +3447,7 @@ const UpdateManager = {
       }
     } catch (err) {
       this.status = 'error';
-      this.lastError = err ? err.message : 'Erreur inconnue';
+      this.lastError = err ? err.message : _t('Erreur inconnue');
     } finally {
       this.isBusy = false;
       this.render();
@@ -3343,7 +3475,7 @@ const UpdateManager = {
     if (!updaterApi) {
       this.isBusy = false;
       this.status = 'error';
-      this.lastError = "API de mise à jour indisponible.";
+      this.lastError = _t("API de mise à jour indisponible.");
       this.render();
       return;
     }
@@ -3352,7 +3484,7 @@ const UpdateManager = {
       await updaterApi.downloadUpdate();
     } catch (err) {
       this.status = 'error';
-      this.lastError = err ? err.message : 'Erreur inconnue';
+      this.lastError = err ? err.message : _t('Erreur inconnue');
     } finally {
       this.isBusy = false;
       this.render();
@@ -3368,14 +3500,14 @@ const UpdateManager = {
     try {
       if (typeof window === 'undefined') return;
       const versionStr = this.updateInfo?.version ? ` (v${this.updateInfo.version})` : '';
-      const message = `La mise à jour${versionStr} a été téléchargée avec succès !\n\nSouhaitez-vous redémarrer Antigravité maintenant pour l'installer en toute discrétion en arrière-plan, ou préférez-vous continuer à travailler ?`;
+      const message = _t("La mise à jour{version} a été téléchargée avec succès !\n\nSouhaitez-vous redémarrer Antigravité maintenant pour l'installer en toute discrétion en arrière-plan, ou préférez-vous continuer à travailler ?", { version: versionStr });
 
       if (window.App && typeof window.App.confirm === 'function') {
         const shouldRestart = await window.App.confirm({
-          title: "Mise à jour prête à installer",
+          title: _t("Mise à jour prête à installer"),
           message,
-          confirmText: "Redémarrer maintenant",
-          cancelText: "Continuer à travailler",
+          confirmText: _t("Redémarrer maintenant"),
+          cancelText: _t("Continuer à travailler"),
           danger: false,
           icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
         });
@@ -3384,7 +3516,7 @@ const UpdateManager = {
           this.installUpdate();
         } else {
           if (window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Mise à jour prête. Vous pouvez redémarrer à tout moment depuis les Paramètres.", "info", 6000);
+            window.App.showToast(_t("Mise à jour prête. Vous pouvez redémarrer à tout moment depuis les Paramètres."), "info", 6000);
           }
         }
       }
@@ -3407,16 +3539,16 @@ const UpdateManager = {
       if (typeof document !== 'undefined') {
         const desc = document.getElementById('updater-status-desc');
         const btnInstall = document.getElementById('btn-install-update');
-        if (desc) desc.textContent = "Installation silencieuse en arrière-plan et redémarrage automatique en cours...";
+        if (desc) desc.textContent = _t("Installation silencieuse en arrière-plan et redémarrage automatique en cours...");
         if (btnInstall) {
           btnInstall.disabled = true;
-          btnInstall.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="spin-icon"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span>Redémarrage en cours...</span>';
+          btnInstall.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="spin-icon"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span>${_t('Redémarrage en cours...')}</span>`;
         }
       }
       await updaterApi.installUpdate();
     } catch (err) {
       this.status = 'error';
-      this.lastError = err ? err.message : 'Erreur inconnue';
+      this.lastError = err ? err.message : _t('Erreur inconnue');
       this.isBusy = false;
       this.render();
     }
@@ -3476,43 +3608,43 @@ const UpdateManager = {
     switch (this.status) {
       case 'checking':
         if (icon) icon.innerHTML = hourglassSvg;
-        title.textContent = 'Recherche en cours...';
-        desc.textContent = 'Vérification des versions disponibles sur GitHub Releases...';
+        title.textContent = _t('Recherche en cours...');
+        desc.textContent = _t('Vérification des versions disponibles sur GitHub Releases...');
         if (chip) chip.classList.add('status-configured');
         if (dot) dot.style.backgroundColor = '#f59e0b';
 
         btnCheck.disabled = true;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Recherche en cours...';
+        if (btnCheckText) btnCheckText.textContent = _t('Recherche en cours...');
         if (btnCheckIcon) btnCheckIcon.innerHTML = hourglassSvg;
         break;
 
       case 'available':
         if (!availableVersion || !this.isNewerVersion(availableVersion, this.currentVersion)) {
           if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>';
-          title.textContent = 'Aucune mise à jour disponible';
-          desc.textContent = `Votre application est à jour (la version ${this.currentVersion} est la plus récente).`;
+          title.textContent = _t('Aucune mise à jour disponible');
+          desc.textContent = _t('Votre application est à jour (la version {version} est la plus récente).', { version: this.currentVersion });
           if (chip) chip.classList.add('status-connected');
           if (dot) dot.style.backgroundColor = '#10b981';
 
           btnCheck.disabled = false;
           btnCheck.style.display = 'inline-flex';
-          if (btnCheckText) btnCheckText.textContent = 'Rechercher une mise à jour';
+          if (btnCheckText) btnCheckText.textContent = _t('Rechercher une mise à jour');
           if (btnCheckIcon) btnCheckIcon.innerHTML = refreshSvg;
           break;
         }
 
         if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
         title.textContent = availableVersion
-          ? `Nouvelle version disponible : v${availableVersion}`
-          : 'Nouvelle version disponible !';
-        desc.textContent = 'Une mise à jour est prête à être téléchargée. Vous pouvez lancer le téléchargement dès maintenant.';
+          ? _t('Nouvelle version disponible : v{version}', { version: availableVersion })
+          : _t('Nouvelle version disponible !');
+        desc.textContent = _t('Une mise à jour est prête à être téléchargée. Vous pouvez lancer le téléchargement dès maintenant.');
         if (chip) chip.classList.add('status-configured');
         if (dot) dot.style.backgroundColor = '#f59e0b';
 
         btnCheck.disabled = this.isBusy;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Vérifier à nouveau';
+        if (btnCheckText) btnCheckText.textContent = _t('Vérifier à nouveau');
         if (btnCheckIcon) btnCheckIcon.innerHTML = refreshSvg;
 
         if (btnDownload) {
@@ -3520,8 +3652,8 @@ const UpdateManager = {
           btnDownload.disabled = this.isBusy;
           if (btnDownloadText) {
             btnDownloadText.textContent = availableVersion
-              ? `Télécharger la version ${availableVersion}`
-              : 'Télécharger la mise à jour';
+              ? _t('Télécharger la version {version}', { version: availableVersion })
+              : _t('Télécharger la mise à jour');
           }
         }
         break;
@@ -3532,34 +3664,34 @@ const UpdateManager = {
           : 0;
 
         if (icon) icon.innerHTML = downloadSvg;
-        title.textContent = 'Téléchargement en cours...';
-        desc.textContent = `Téléchargement du paquet de mise à jour (${percentNum}%). Veuillez patienter...`;
+        title.textContent = _t('Téléchargement en cours...');
+        desc.textContent = _t('Téléchargement du paquet de mise à jour ({pct}%). Veuillez patienter...', { pct: percentNum });
         if (chip) chip.classList.add('status-configured');
         if (dot) dot.style.backgroundColor = '#f59e0b';
 
         btnCheck.disabled = true;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Téléchargement...';
+        if (btnCheckText) btnCheckText.textContent = _t('Téléchargement...');
         if (btnCheckIcon) btnCheckIcon.innerHTML = downloadSvg;
 
         if (btnDownload) {
           btnDownload.style.display = 'inline-flex';
           btnDownload.disabled = true;
-          if (btnDownloadText) btnDownloadText.textContent = `Téléchargement (${percentNum} %)`;
+          if (btnDownloadText) btnDownloadText.textContent = _t('Téléchargement ({pct} %)', { pct: percentNum });
         }
 
         if (progressContainer) {
           progressContainer.style.display = 'block';
           if (progressBar) progressBar.style.width = `${percentNum}%`;
           if (progressPercent) progressPercent.textContent = `${percentNum} %`;
-          if (progressLabel) progressLabel.textContent = `Téléchargement du paquet v${availableVersion || ''}...`;
+          if (progressLabel) progressLabel.textContent = _t('Téléchargement du paquet v{version}...', { version: availableVersion || '' });
         }
         break;
 
       case 'downloaded':
         if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-        title.textContent = 'Téléchargement terminé !';
-        desc.textContent = 'La mise à jour a été téléchargée avec succès. Vous pouvez redémarrer pour l\'installer en arrière-plan, ou continuer à travailler normalement.';
+        title.textContent = _t('Téléchargement terminé !');
+        desc.textContent = _t("La mise à jour a été téléchargée avec succès. Vous pouvez redémarrer pour l'installer en arrière-plan, ou continuer à travailler normalement.");
         if (chip) chip.classList.add('status-connected');
         if (dot) dot.style.backgroundColor = '#10b981';
 
@@ -3567,62 +3699,62 @@ const UpdateManager = {
         if (btnInstall) {
           btnInstall.style.display = 'inline-flex';
           btnInstall.disabled = this.isBusy;
-          btnInstall.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Redémarrer et installer</span>';
+          btnInstall.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>${_t('Redémarrer et installer')}</span>`;
         }
         break;
 
       case 'not-available':
         if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>';
-        title.textContent = 'Aucune mise à jour disponible';
-        desc.textContent = `Votre application est à jour (la version ${this.currentVersion} est la plus récente).`;
+        title.textContent = _t('Aucune mise à jour disponible');
+        desc.textContent = _t('Votre application est à jour (la version {version} est la plus récente).', { version: this.currentVersion });
         if (chip) chip.classList.add('status-connected');
         if (dot) dot.style.backgroundColor = '#10b981';
 
         btnCheck.disabled = false;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Rechercher une mise à jour';
+        if (btnCheckText) btnCheckText.textContent = _t('Rechercher une mise à jour');
         if (btnCheckIcon) btnCheckIcon.innerHTML = refreshSvg;
         break;
 
       case 'dev-mode':
         if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>';
-        title.textContent = 'Mode développement';
-        desc.textContent = 'L\'application s\'exécute en mode développement (non empaquetée). La recherche automatique de mises à jour est désactivée.';
+        title.textContent = _t('Mode développement');
+        desc.textContent = _t("L'application s'exécute en mode développement (non empaquetée). La recherche automatique de mises à jour est désactivée.");
         if (chip) chip.classList.add('status-disconnected');
         if (dot) dot.style.backgroundColor = '#94a3b8';
 
         btnCheck.disabled = false;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Rechercher une mise à jour';
+        if (btnCheckText) btnCheckText.textContent = _t('Rechercher une mise à jour');
         if (btnCheckIcon) btnCheckIcon.innerHTML = refreshSvg;
         break;
 
       case 'error':
         if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
-        title.textContent = 'Erreur lors de la mise à jour';
+        title.textContent = _t('Erreur lors de la mise à jour');
         desc.textContent = this.lastError
-          ? `Détail : ${this.lastError}`
-          : 'Impossible de contacter le serveur de mise à jour. Vérifiez votre connexion Internet.';
+          ? _t('Détail : {error}', { error: this.lastError })
+          : _t('Impossible de contacter le serveur de mise à jour. Vérifiez votre connexion Internet.');
         if (chip) chip.classList.add('status-disconnected');
         if (dot) dot.style.backgroundColor = '#ef4444';
 
         btnCheck.disabled = false;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Réessayer';
+        if (btnCheckText) btnCheckText.textContent = _t('Réessayer');
         if (btnCheckIcon) btnCheckIcon.innerHTML = refreshSvg;
         break;
 
       case 'idle':
       default:
         if (icon) icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>';
-        title.textContent = 'Prêt à vérifier';
-        desc.textContent = 'Cliquez sur le bouton pour rechercher une nouvelle version sur GitHub Releases.';
+        title.textContent = _t('Prêt à vérifier');
+        desc.textContent = _t('Cliquez sur le bouton pour rechercher une nouvelle version sur GitHub Releases.');
         if (chip) chip.classList.add('status-disconnected');
         if (dot) dot.style.backgroundColor = '#94a3b8';
 
         btnCheck.disabled = false;
         btnCheck.style.display = 'inline-flex';
-        if (btnCheckText) btnCheckText.textContent = 'Rechercher une mise à jour';
+        if (btnCheckText) btnCheckText.textContent = _t('Rechercher une mise à jour');
         if (btnCheckIcon) btnCheckIcon.innerHTML = refreshSvg;
         break;
     }

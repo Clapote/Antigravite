@@ -7,6 +7,15 @@
 
 const googleAuth = require('./google-auth-service');
 
+let i18n = null;
+try { i18n = require('../js/i18n.js'); } catch (_) {}
+
+function _t(s, v, lang) {
+  if (i18n && typeof i18n.t === 'function') return i18n.t(s, v, lang);
+  if (!v || typeof s !== 'string') return s;
+  return s.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _);
+}
+
 // Table de correspondance des 11 couleurs officielles de Google Calendar
 const GOOGLE_COLORS = {
   '1': '#7986cb',  // Lavande
@@ -23,6 +32,10 @@ const GOOGLE_COLORS = {
 };
 
 class GoogleCalendarService {
+  setLanguage(lang) {
+    this.language = i18n ? i18n.normalizeLanguage(lang) : (lang || 'fr');
+  }
+
   _timeoutSignal(ms = 15000) {
     return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
       ? AbortSignal.timeout(ms)
@@ -93,7 +106,7 @@ class GoogleCalendarService {
 
       if (!res.ok) {
         const errText = await res.text();
-        throw new Error(`Erreur récupération événements Google (${res.status}) : ${errText}`);
+        throw new Error(_t("Erreur récupération événements Google ({status}) : {errText}", { status: res.status, errText }, this.language));
       }
 
       const json = await res.json();
@@ -159,7 +172,7 @@ class GoogleCalendarService {
 
     if (!res.ok) {
       const errText = await res.text();
-      const err = new Error(`Échec création Google Agenda (${res.status}) : ${errText}`);
+      const err = new Error(_t("Échec création Google Agenda ({status}) : {errText}", { status: res.status, errText }, this.language));
       err.status = res.status;
       throw err;
     }
@@ -179,7 +192,7 @@ class GoogleCalendarService {
 
   async updateEvent(googleId, updatedData, calendarId = null, expectedEtag = null) {
     if (!googleId) {
-      throw new Error("Identifiant Google Calendar (googleId) requis pour la mise à jour.");
+      throw new Error(_t("Identifiant Google Calendar (googleId) requis pour la mise à jour.", null, this.language));
     }
 
     const accessToken = await googleAuth.getValidAccessToken();
@@ -206,7 +219,7 @@ class GoogleCalendarService {
     });
 
     if (res.status === 412) {
-      const conflictErr = new Error("[CONFLICT] Conflit de modification : l'événement a été modifié directement sur Google Agenda.");
+      const conflictErr = new Error(_t("[CONFLICT] Conflit de modification : l'événement a été modifié directement sur Google Agenda.", null, this.language));
       conflictErr.code = 'CONFLICT';
       conflictErr.status = 412;
       throw conflictErr;
@@ -214,7 +227,7 @@ class GoogleCalendarService {
 
     if (!res.ok) {
       const errText = await res.text();
-      const err = new Error(`Échec mise à jour Google Agenda (${res.status}) : ${errText}`);
+      const err = new Error(_t("Échec mise à jour Google Agenda ({status}) : {errText}", { status: res.status, errText }, this.language));
       err.status = res.status;
       throw err;
     }
@@ -233,7 +246,7 @@ class GoogleCalendarService {
 
   async deleteEvent(googleId, calendarId = null) {
     if (!googleId) {
-      throw new Error("Identifiant Google Calendar (googleId) requis pour la suppression.");
+      throw new Error(_t("Identifiant Google Calendar (googleId) requis pour la suppression.", null, this.language));
     }
 
     const accessToken = await googleAuth.getValidAccessToken();
@@ -260,7 +273,7 @@ class GoogleCalendarService {
     }
 
     const errText = await res.text();
-    const err = new Error(`Échec suppression Google Agenda (${res.status}) : ${errText}`);
+    const err = new Error(_t("Échec suppression Google Agenda ({status}) : {errText}", { status: res.status, errText }, this.language));
     err.status = res.status;
     throw err;
   }
@@ -284,7 +297,7 @@ class GoogleCalendarService {
   buildGooglePayload(data) {
     const titleTrimmed = data.title && typeof data.title === 'string' ? data.title.trim() : '';
     const payload = {
-      summary: titleTrimmed || '(Sans titre)',
+      summary: titleTrimmed || _t('(Sans titre)', null, this.language),
       description: data.description || '',
       location: data.location || ''
     };
@@ -351,7 +364,7 @@ class GoogleCalendarService {
       googleId: gEvt.id,
       googleCalendarId: calendarId,
       googleEtag: gEvt.etag || null,
-      title: gEvt.summary || '(Sans titre)',
+      title: gEvt.summary || _t('(Sans titre)', null, this.language),
       description: gEvt.description || '',
       location: gEvt.location || '',
       start: startIso,

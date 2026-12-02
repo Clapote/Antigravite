@@ -7,6 +7,10 @@
  * - Phase 3 : Rendu complet des événements Google Agenda synchronisés avec badge visuel distinctif.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const AgendaManager = {
   currentWeekStart: null,
   currentView: 'week', // 'day', 'week', 'month'
@@ -280,7 +284,7 @@ const AgendaManager = {
           window.GoogleSyncManager.syncCalendarNow(false);
         } else {
           if (window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Service Google non connecté ou indisponible", "info");
+            window.App.showToast(_t("Service Google non connecté ou indisponible"), "info");
           }
         }
       });
@@ -628,7 +632,7 @@ const AgendaManager = {
       this.syncEventDateToTask(newEvent.taskId, newEvent.start.slice(0, 10), startTime);
     }
 
-    if (window.App) window.App.showToast("Créneau ajouté dans l'agenda", "success");
+    if (window.App) window.App.showToast(_t("Créneau ajouté dans l'agenda"), "success");
     return newEvent;
   },
 
@@ -721,7 +725,7 @@ const AgendaManager = {
       this.syncEventDateToTask(evt.taskId, evt.start.slice(0, 10), startTime);
     }
 
-    if (window.App) window.App.showToast("Créneau mis à jour", "info");
+    if (window.App) window.App.showToast(_t("Créneau mis à jour"), "info");
     return true;
   },
 
@@ -732,8 +736,10 @@ const AgendaManager = {
     const target = events.find(e => e.id === id);
     if (!target) return;
 
+    const eventSnapshot = target.source !== 'google' ? JSON.parse(JSON.stringify(target)) : null;
     const hadTask = !!target.taskId;
     const prevTaskId = target.taskId || null;
+    const detachedNoteIds = [];
     const filtered = events.filter(e => e.id !== id);
     this.saveAll(filtered);
 
@@ -755,6 +761,7 @@ const AgendaManager = {
         let notesChanged = false;
         notes.forEach(n => {
           if (n.linkedEventId === id) {
+            detachedNoteIds.push(n.id);
             n.linkedEventId = null;
             n.updatedAt = new Date().toISOString();
             notesChanged = true;
@@ -775,12 +782,64 @@ const AgendaManager = {
       }
     }
 
+    const undoOpts = eventSnapshot
+      ? {
+          actionLabel: _t('Annuler'),
+          onAction: () => {
+            this._restoreDeletedLocalEvent(eventSnapshot, detachedNoteIds);
+          }
+        }
+      : {};
+
     // Notification claire rassurant l'utilisateur
     if (hadTask) {
-      if (window.App) window.App.showToast("Créneau supprimé. La tâche associée reste intacte.", "info");
+      if (window.App) window.App.showToast(_t("Créneau supprimé. La tâche associée reste intacte."), "info", undoOpts);
     } else {
-      if (window.App) window.App.showToast("Événement supprimé", "info");
+      if (window.App) window.App.showToast(_t("Événement supprimé"), "info", undoOpts);
     }
+  },
+
+  _restoreDeletedLocalEvent(eventSnapshot, detachedNoteIds = []) {
+    if (!eventSnapshot || !eventSnapshot.id) return false;
+    const events = this.getAll();
+    if (events.some(e => e && e.id === eventSnapshot.id)) return false;
+
+    events.push(eventSnapshot);
+    this.saveAll(events);
+
+    if (Array.isArray(detachedNoteIds) && detachedNoteIds.length > 0 && typeof StorageManager !== 'undefined' && typeof StorageManager.getNotes === 'function') {
+      try {
+        const notes = StorageManager.getNotes();
+        const idSet = new Set(detachedNoteIds);
+        let changed = false;
+        notes.forEach(n => {
+          if (n && idSet.has(n.id) && !n.linkedEventId) {
+            n.linkedEventId = eventSnapshot.id;
+            n.updatedAt = new Date().toISOString();
+            changed = true;
+          }
+        });
+        if (changed && typeof StorageManager.saveNotes === 'function') {
+          StorageManager.saveNotes(notes);
+          if (typeof window !== 'undefined' && window.NotesManager && typeof window.NotesManager.render === 'function') {
+            window.NotesManager.render();
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (eventSnapshot.taskId && eventSnapshot.start) {
+      const startDateStr = eventSnapshot.start.slice(0, 10);
+      const startTimeStr = (!eventSnapshot.isAllDay && eventSnapshot.start.length >= 16)
+        ? eventSnapshot.start.slice(11, 16)
+        : null;
+      this.syncEventDateToTask(eventSnapshot.taskId, startDateStr, startTimeStr);
+    }
+
+    if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
+      window.App.showToast(_t("Créneau restauré"), "success");
+    }
+    return true;
   },
 
   // Calcul des 7 jours de la semaine courante (commence TOUJOURS par lundi et finit par dimanche)
@@ -1124,14 +1183,15 @@ const AgendaManager = {
         }
         const linkedNote = (e.noteId ? noteById.get(e.noteId) : null) || (noteByEventId ? noteByEventId.get(e.id) : null);
         const startTimeStr = e.start && e.start.length >= 16 ? e.start.slice(11, 16) : '';
-        const titleSafe = this.escapeHtml(e.title || '(Sans titre)');
+        const titleSafe = this.escapeHtml(e.title || _t('(Sans titre)'));
+        const monthPillTitle = `${titleSafe} (${e.isAllDay ? this.escapeHtml(_t('Journée entière')) : startTimeStr})${linkedTask ? ' ' + this.escapeHtml(_t('[Lié à tâche: {title}{done}]', { title: linkedTask.task.title, done: isTaskCompleted ? _t(' (Terminée ✓)') : '' })) : ''}${linkedNote ? ' ' + this.escapeHtml(_t('[Note: {title}]', { title: linkedNote.title })) : ''}`;
         pillsHtml += `
           <div class="month-event-pill ${isTaskCompleted ? 'task-completed-pill' : ''} ${e.isAllDay ? 'allday-month-pill' : ''}" 
                style="background: ${eventColor};" 
                data-event-id="${e.id}"
                onclick="event.stopPropagation(); AgendaManager.openEventModal('${e.id}');"
-               title="${titleSafe} (${e.isAllDay ? 'Journée entière' : startTimeStr})${linkedTask ? ' [Lié à tâche: ' + this.escapeHtml(linkedTask.task.title) + (isTaskCompleted ? ' (Terminée ✓)' : '') + ']' : ''}${linkedNote ? ' [Note: ' + this.escapeHtml(linkedNote.title) + ']' : ''}">
-            ${isTaskCompleted ? '<span style="color:#4ade80; display:inline-flex; align-items:center; margin-right:3px;" title="Tâche terminée">' + this.getSvgIcon('check', 10) + '</span>' : ''}${e.isAllDay ? '<span style="display:inline-flex; align-items:center; margin-right:2px;" title="Journée entière">' + this.getSvgIcon('sun', 10) + '</span>' : ''}${(e.recurrence && e.recurrence !== 'none') ? '<span style="display:inline-flex; align-items:center; margin-right:2px;" title="Événement récurrent">' + this.getSvgIcon('repeat', 10) + '</span>' : ''}${linkedNote ? '<span title="Note liée : ' + this.escapeHtml(linkedNote.title) + '" style="display:inline-flex; align-items:center; margin-right:2px;">' + this.getSvgIcon('note', 10) + '</span>' : ''}${titleSafe}
+               title="${monthPillTitle}">
+            ${isTaskCompleted ? '<span style="color:#4ade80; display:inline-flex; align-items:center; margin-right:3px;" title="' + this.escapeHtml(_t('Tâche terminée')) + '">' + this.getSvgIcon('check', 10) + '</span>' : ''}${e.isAllDay ? '<span style="display:inline-flex; align-items:center; margin-right:2px;" title="' + this.escapeHtml(_t('Journée entière')) + '">' + this.getSvgIcon('sun', 10) + '</span>' : ''}${(e.recurrence && e.recurrence !== 'none') ? '<span style="display:inline-flex; align-items:center; margin-right:2px;" title="' + this.escapeHtml(_t('Événement récurrent')) + '">' + this.getSvgIcon('repeat', 10) + '</span>' : ''}${linkedNote ? '<span title="' + this.escapeHtml(_t('Note liée : {title}', { title: linkedNote.title })) + '" style="display:inline-flex; align-items:center; margin-right:2px;">' + this.getSvgIcon('note', 10) + '</span>' : ''}${titleSafe}
           </div>
         `;
       });
@@ -1142,7 +1202,7 @@ const AgendaManager = {
              onclick="AgendaManager.openEventModal(null, { start: '${dateIso}T09:00', end: '${dateIso}T10:00' });">
           <div class="month-day-header clickable-day" 
                onclick="event.stopPropagation(); AgendaManager.zoomToDay('${dateIso}');" 
-               title="Zoomer sur cette journée (${dateIso})">
+               title="${this.escapeHtml(_t('Zoomer sur cette journée ({date})', { date: dateIso }))}">
             <span class="month-day-number">${cell.dayNum}</span>
           </div>
           <div class="month-day-events" style="display:flex; flex-direction:column; gap:2px; overflow-y:auto; max-height:85px;">
@@ -1161,7 +1221,8 @@ const AgendaManager = {
     const nRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('notes') : -1;
     const pRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('projects') : -1;
     const wTs = this.currentWeekStart ? this.currentWeekStart.getTime() : 0;
-    return `${eRev}:${tRev}:${nRev}:${pRev}:${this.currentView}:${wTs}:${this.slotHeight || 50}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    return `${lang}:${eRev}:${tRev}:${nRev}:${pRev}:${this.currentView}:${wTs}:${this.slotHeight || 50}`;
   },
 
   renderIfNeeded() {
@@ -1190,6 +1251,19 @@ const AgendaManager = {
     if (!weekdaysEl || !bodyEl) return;
     if (!this.currentWeekStart) this.initWeek();
     this._lastRenderedSig = this._getRenderSig();
+
+    const jumpInput = (typeof document !== 'undefined') ? document.getElementById('agenda-jump-date') : null;
+    if (jumpInput) {
+      const jumpTarget = (this.currentView === 'day' && this.activeDateStr)
+        ? this.activeDateStr
+        : this.formatDateIso(this.currentWeekStart);
+      if (jumpTarget && jumpInput.value !== jumpTarget) {
+        jumpInput.value = jumpTarget;
+      }
+      if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncElement === 'function') {
+        DateTimePickerManager.syncElement('agenda-jump-date');
+      }
+    }
 
     const allEvents = this.getAll();
     const tasks = StorageManager.getTasks();
@@ -1223,7 +1297,7 @@ const AgendaManager = {
       if (monthViewContainer) monthViewContainer.style.display = 'flex';
 
       const monthDate = new Date(this.currentWeekStart);
-      const monthTitle = monthDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      const monthTitle = monthDate.toLocaleDateString(_tl(), { month: 'long', year: 'numeric' });
       if (labelEl) labelEl.textContent = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
       this.renderMonthView(allEvents, taskMap, noteById, noteByEventId, projectMap);
@@ -1253,7 +1327,7 @@ const AgendaManager = {
     if (this.currentView === 'day') {
       const singleDay = new Date(this.currentWeekStart);
       days = [singleDay];
-      const dayTitle = singleDay.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const dayTitle = singleDay.toLocaleDateString(_tl(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       if (labelEl) labelEl.textContent = dayTitle.charAt(0).toUpperCase() + dayTitle.slice(1);
 
       weekdaysEl.style.gridTemplateColumns = '55px 1fr';
@@ -1263,8 +1337,8 @@ const AgendaManager = {
     } else {
       days = this.getWeekDays();
       const options = { day: 'numeric', month: 'short' };
-      const firstDayStr = days[0].toLocaleDateString('fr-FR', options);
-      const lastDayStr = days[6].toLocaleDateString('fr-FR', { ...options, year: 'numeric' });
+      const firstDayStr = days[0].toLocaleDateString(_tl(), options);
+      const lastDayStr = days[6].toLocaleDateString(_tl(), { ...options, year: 'numeric' });
       if (labelEl) labelEl.textContent = `${firstDayStr} - ${lastDayStr}`;
 
       weekdaysEl.style.gridTemplateColumns = '55px repeat(7, minmax(0, 1fr))';
@@ -1274,7 +1348,7 @@ const AgendaManager = {
     }
 
     // 1. En-têtes des jours
-    const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const dayNames = [_t('Lun'), _t('Mar'), _t('Mer'), _t('Jeu'), _t('Ven'), _t('Sam'), _t('Dim')];
     let weekdaysHtml = `<div class="weekday-header" style="border-right: 1px solid var(--border-color);"></div>`;
     days.forEach((d) => {
       const iso = this.formatDateIso(d);
@@ -1283,7 +1357,7 @@ const AgendaManager = {
       const isClickable = this.currentView !== 'day';
       weekdaysHtml += `
         <div class="weekday-header ${isToday ? 'today' : ''} ${isClickable ? 'clickable-day' : ''}"
-             ${isClickable ? `onclick="AgendaManager.zoomToDay('${iso}')" title="Zoomer sur cette journée (${iso})"` : ''}>
+             ${isClickable ? `onclick="AgendaManager.zoomToDay('${iso}')" title="${this.escapeHtml(_t('Zoomer sur cette journée ({date})', { date: iso }))}"` : ''}>
           <span class="weekday-name">${dayNames[dayIdx]}</span>
           <span class="weekday-num">${d.getDate()}</span>
         </div>
@@ -1346,7 +1420,7 @@ const AgendaManager = {
           const dayAllDayEvents = rangeEvents.filter(e => !!e.isAllDay && this.isEventOnDate(e, dateStr));
           const isToday = (dateStr === todayStr);
 
-          alldayHtml += `<div class="calendar-allday-cell ${isToday ? 'today' : ''}" data-date="${dateStr}" onclick="AgendaManager.openEventModal(null, { start: '${dateStr}', end: '${dateStr}', isAllDay: true })" title="Cliquer pour ajouter un événement journée entière le ${dateStr}">`;
+          alldayHtml += `<div class="calendar-allday-cell ${isToday ? 'today' : ''}" data-date="${dateStr}" onclick="AgendaManager.openEventModal(null, { start: '${dateStr}', end: '${dateStr}', isAllDay: true })" title="${this.escapeHtml(_t('Cliquer pour ajouter un événement journée entière le {date}', { date: dateStr }))}">`;
 
           dayAllDayEvents.forEach(e => {
             const isGoogle = e.source === 'google';
@@ -1365,18 +1439,19 @@ const AgendaManager = {
               eventColor = isGoogle ? '#2563eb' : '#7c3aed';
             }
 
+            const alldayTitle = `${this.escapeHtml(e.title || _t('(Sans titre)'))} (${this.escapeHtml(_t('Journée entière'))}${isMultiDay ? ' • ' + this.escapeHtml(_t('du {start} au {end}', { start: startDay, end: endDay })) : ''})${linkedTask ? ' ' + this.escapeHtml(_t('[Lié à: {title}{done}]', { title: linkedTask.task.title, done: isTaskCompleted ? _t(' (Terminée ✓)') : '' })) : ''}${linkedNote ? ' ' + this.escapeHtml(_t('[Note: {title}]', { title: linkedNote.title })) : ''}`;
             alldayHtml += `
               <div class="allday-event-pill ${isGoogle ? 'google' : 'antigravite'} ${isTaskCompleted ? 'task-completed-pill' : ''}"
                    data-event-id="${e.id}"
                    style="background: linear-gradient(135deg, ${eventColor} 0%, ${eventColor}dd 100%) !important; border-left: 4px solid #ffffff !important;"
                    onclick="event.stopPropagation(); AgendaManager.openEventModal('${e.id}');"
                    oncontextmenu="AgendaManager.showEventContextMenu(event.clientX, event.clientY, '${e.id}'); event.preventDefault(); event.stopPropagation();"
-                   title="${this.escapeHtml(e.title || '(Sans titre)')} (Journée entière${isMultiDay ? ' • du ' + startDay + ' au ' + endDay : ''})${linkedTask ? ' [Lié à: ' + this.escapeHtml(linkedTask.task.title) + (isTaskCompleted ? ' (Terminée ✓)' : '') + ']' : ''}${linkedNote ? ' [Note: ' + this.escapeHtml(linkedNote.title) + ']' : ''}">
-                <span class="allday-pill-tag">${this.getSvgIcon('sun', 11)} 24h</span>
-                <span class="allday-pill-title">${(e.recurrence && e.recurrence !== 'none') ? '<span style="display:inline-flex; align-items:center; margin-right:3px;">' + this.getSvgIcon('repeat', 11) + '</span>' : ''}${this.escapeHtml(e.title || '(Sans titre)')}</span>
+                   title="${alldayTitle}">
+                <span class="allday-pill-tag">${this.getSvgIcon('sun', 11)} ${_t('24h')}</span>
+                <span class="allday-pill-title">${(e.recurrence && e.recurrence !== 'none') ? '<span style="display:inline-flex; align-items:center; margin-right:3px;">' + this.getSvgIcon('repeat', 11) + '</span>' : ''}${this.escapeHtml(e.title || _t('(Sans titre)'))}</span>
                 <span class="allday-pill-badges">
-                  ${isTaskCompleted ? '<span style="color:#4ade80; display:inline-flex; align-items:center;" title="Tâche terminée">' + this.getSvgIcon('check', 11) + '</span>' : (linkedTask ? '<span title="Lié à tâche : ' + this.escapeHtml(linkedTask.task.title) + '" style="display:inline-flex; align-items:center;">' + this.getSvgIcon('pin', 11) + '</span>' : '')}
-                  ${linkedNote ? '<span title="Note liée : ' + this.escapeHtml(linkedNote.title) + '" style="display:inline-flex; align-items:center;">' + this.getSvgIcon('note', 11) + '</span>' : ''}
+                  ${isTaskCompleted ? '<span style="color:#4ade80; display:inline-flex; align-items:center;" title="' + this.escapeHtml(_t('Tâche terminée')) + '">' + this.getSvgIcon('check', 11) + '</span>' : (linkedTask ? '<span title="' + this.escapeHtml(_t('Lié à tâche : {title}', { title: linkedTask.task.title })) + '" style="display:inline-flex; align-items:center;">' + this.getSvgIcon('pin', 11) + '</span>' : '')}
+                  ${linkedNote ? '<span title="' + this.escapeHtml(_t('Note liée : {title}', { title: linkedNote.title })) + '" style="display:inline-flex; align-items:center;">' + this.getSvgIcon('note', 11) + '</span>' : ''}
                   ${isGoogle ? '<span class="event-origin-tag google" style="font-size:0.55rem; padding:0 3px;">G</span>' : ''}
                 </span>
               </div>
@@ -1428,15 +1503,17 @@ const AgendaManager = {
 
         let timeDisplay = '';
         if (e.isAllDay) {
-          timeDisplay = isMultiDay ? 'Journée (multi-j)' : 'Journée entière';
+          timeDisplay = isMultiDay ? _t('Journée (multi-j)') : _t('Journée entière');
         } else if (isMultiDay) {
           if (dateStr === startDay) {
             timeDisplay = `${startTimeStr} ➔`;
           } else if (dateStr === endDay) {
             const isNightEnd = !e.isAllDay && endTimeStr && endTimeStr < '07:00';
-            timeDisplay = isNightEnd ? `➔ Fin ${endTimeStr} (Nuit)` : `➔ ${endTimeStr}`;
+            timeDisplay = isNightEnd
+              ? (_tl().startsWith('fr') ? `➔ Fin ${endTimeStr} (Nuit)` : _t('➔ Fin {time} (Nuit)', { time: endTimeStr }))
+              : `➔ ${endTimeStr}`;
           } else {
-            timeDisplay = 'Journée continue';
+            timeDisplay = _t('Journée continue');
           }
         } else {
           timeDisplay = `${startTimeStr} - ${endTimeStr}`;
@@ -1459,43 +1536,45 @@ const AgendaManager = {
           eventColor = isGoogle ? '#2563eb' : '#7c3aed';
         }
 
+        const evtTooltip = `${this.escapeHtml(e.title)} (${this.escapeHtml(isNightEnd ? _t('Finie à {time} du matin (nuit)', { time: endTimeStr }) : timeDisplay)}${isMultiDay ? ' • ' + this.escapeHtml(_t('du {start} au {end}', { start: startDay, end: endDay })) : ''})${isGoogle ? ' [Google Agenda]' : ' [Antigravité]'}${linkedTask ? ' ' + this.escapeHtml(_t('[Lié à tâche: {title}{done}]', { title: linkedTask.task.title, done: isTaskCompleted ? _t(' (Terminée ✓)') : '' })) : ''}${linkedNote ? ' ' + this.escapeHtml(_t('[Note: {title}]', { title: linkedNote.title })) : ''}`;
+
         bodyHtml += `
           <div class="calendar-event ${isGoogle ? 'google-event' : 'antigravite-event'} ${isCompact ? 'compact' : ''} ${isOneHour ? 'slot-1h' : ''} ${isNightEnd ? 'night-spillover-event' : ''} ${isTaskCompleted ? 'task-completed-event' : ''}" 
                data-event-id="${e.id}"
                style="top: ${top}px; height: ${height}px; left: ${leftPct}%; width: ${widthPct}%; background: linear-gradient(135deg, ${eventColor} 0%, ${eventColor}ee 100%) !important; border: 1px solid rgba(255, 255, 255, 0.25) !important; border-left: 4px ${isNightEnd ? 'dashed' : 'solid'} rgba(255, 255, 255, 0.9) !important; color: #ffffff !important; box-shadow: 0 2px 6px rgba(0,0,0,0.35);"
                onmousedown="AgendaManager.onEventMouseDown(event, '${e.id}')"
                onclick="AgendaManager.onEventClick(event, '${e.id}')"
-               title="${this.escapeHtml(e.title)} (${isNightEnd ? 'Finie à ' + endTimeStr + ' du matin (nuit)' : timeDisplay}${isMultiDay ? ' • du ' + startDay + ' au ' + endDay : ''})${isGoogle ? ' [Google Agenda]' : ' [Antigravité]'}${linkedTask ? ' [Lié à tâche: ' + this.escapeHtml(linkedTask.task.title) + (isTaskCompleted ? ' (Terminée ✓)' : '') + ']' : ''}${linkedNote ? ' [Note: ' + this.escapeHtml(linkedNote.title) + ']' : ''}">
+               title="${evtTooltip}">
             
-            <div class="event-resize-handle handle-top" data-action="resize-top" title="Ajuster l'heure de début"></div>
+            <div class="event-resize-handle handle-top" data-action="resize-top" title="${this.escapeHtml(_t("Ajuster l'heure de début"))}"></div>
 
             ${isCompact ? `
               <div class="event-compact-row">
                 ${isGoogle ? '<span class="event-origin-tag google" style="font-size:0.55rem; padding:0 3px;">G</span>' : ''}
-                ${isTaskCompleted ? '<span style="color:#4ade80; display:inline-flex; align-items:center; margin-right:3px;" title="Tâche liée terminée">' + this.getSvgIcon('check', 11) + '</span>' : ''}
-                ${linkedNote ? '<span style="display:inline-flex; align-items:center; margin-right:2px;" title="Note liée : ' + this.escapeHtml(linkedNote.title) + '">' + this.getSvgIcon('note', 11) + '</span>' : ''}
-                <span class="event-title compact" style="color:#ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.85);">${(e.recurrence && e.recurrence !== 'none') ? '<span class="event-recurrence-pill" style="display:inline-flex; align-items:center; margin-right:2px;">' + this.getSvgIcon('repeat', 10) + '</span>' : ''}${this.escapeHtml(e.title || '(Sans titre)')}</span>
-                <span class="event-time-compact" style="color: rgba(255,255,255,0.95); margin-left: auto;">${e.isAllDay ? 'Jour' : (isMultiDay && dateStr !== startDay ? (isNightEnd ? '➔ ' + endTimeStr + ' (Nuit)' : '➔ ' + endTimeStr) : startTimeStr)}</span>
+                ${isTaskCompleted ? '<span style="color:#4ade80; display:inline-flex; align-items:center; margin-right:3px;" title="' + this.escapeHtml(_t('Tâche liée terminée')) + '">' + this.getSvgIcon('check', 11) + '</span>' : ''}
+                ${linkedNote ? '<span style="display:inline-flex; align-items:center; margin-right:2px;" title="' + this.escapeHtml(_t('Note liée : {title}', { title: linkedNote.title })) + '">' + this.getSvgIcon('note', 11) + '</span>' : ''}
+                <span class="event-title compact" style="color:#ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.85);">${(e.recurrence && e.recurrence !== 'none') ? '<span class="event-recurrence-pill" style="display:inline-flex; align-items:center; margin-right:2px;">' + this.getSvgIcon('repeat', 10) + '</span>' : ''}${this.escapeHtml(e.title || _t('(Sans titre)'))}</span>
+                <span class="event-time-compact" style="color: rgba(255,255,255,0.95); margin-left: auto;">${e.isAllDay ? this.escapeHtml(_t('Jour')) : (isMultiDay && dateStr !== startDay ? (isNightEnd ? '➔ ' + endTimeStr + ' ' + this.escapeHtml(_t('(Nuit)')) : '➔ ' + endTimeStr) : startTimeStr)}</span>
               </div>
             ` : isOneHour ? `
               ${(isGoogle || isTaskCompleted || (e.syncStatus && e.syncStatus.startsWith('pending'))) ? `
                 <div class="event-header-row slot-1h-header">
                   ${isGoogle ? (e.syncStatus && e.syncStatus.startsWith('pending')
-                    ? '<span class="event-origin-tag slot-1h-tag" style="background:rgba(245,158,11,0.35); color:#fbbf24;">⏳ Sync</span>'
+                    ? '<span class="event-origin-tag slot-1h-tag" style="background:rgba(245,158,11,0.35); color:#fbbf24;">⏳ ' + this.escapeHtml(_t('Sync')) + '</span>'
                     : '<span class="event-origin-tag google slot-1h-tag">G</span>') : ''}
-                  ${isTaskCompleted ? '<span class="event-done-pill slot-1h-done" style="font-size:0.6rem; background:rgba(34,197,94,0.35); border:1px solid rgba(74,222,128,0.6); color:#86efac; border-radius:999px; padding:1px 5px; font-weight:600; display:inline-flex; align-items:center; gap:2px;">' + this.getSvgIcon('check', 9) + ' Fait</span>' : ''}
+                  ${isTaskCompleted ? '<span class="event-done-pill slot-1h-done" style="font-size:0.6rem; background:rgba(34,197,94,0.35); border:1px solid rgba(74,222,128,0.6); color:#86efac; border-radius:999px; padding:1px 5px; font-weight:600; display:inline-flex; align-items:center; gap:2px;">' + this.getSvgIcon('check', 9) + ' ' + this.escapeHtml(_t('Fait')) + '</span>' : ''}
                 </div>
               ` : ''}
               <div class="event-title slot-1h-title" style="color:#ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.85);" title="${this.escapeHtml(e.title || '')}">
-                ${(e.recurrence && e.recurrence !== 'none') ? '<span title="Créneau récurrent" style="display:inline-flex; align-items:center; margin-right:3px;">' + this.getSvgIcon('repeat', 10) + '</span>' : ''}${this.escapeHtml(e.title || '(Sans titre)')}
+                ${(e.recurrence && e.recurrence !== 'none') ? '<span title="' + this.escapeHtml(_t('Créneau récurrent')) + '" style="display:inline-flex; align-items:center; margin-right:3px;">' + this.getSvgIcon('repeat', 10) + '</span>' : ''}${this.escapeHtml(e.title || _t('(Sans titre)'))}
               </div>
               ${linkedTask ? `
-                <div class="event-linked-info slot-1h-linked" title="Tâche : ${this.escapeHtml(linkedTask.task.title)}${isTaskCompleted ? ' (Terminée)' : ''}">
+                <div class="event-linked-info slot-1h-linked" title="${this.escapeHtml(_t('Tâche : {title}{done}', { title: linkedTask.task.title, done: isTaskCompleted ? ' ' + _t('(Terminée)') : '' }))}">
                   <span style="display:inline-flex; align-items:center; flex-shrink:0;">${this.getSvgIcon(isTaskCompleted ? 'check' : 'pin', 10)}</span>
                   <span class="slot-1h-linked-text" style="${isTaskCompleted ? 'text-decoration: line-through; opacity: 0.85;' : ''}">${this.escapeHtml(linkedTask.task.title)}</span>
                 </div>
               ` : (linkedNote ? `
-                <div class="event-linked-info slot-1h-linked" title="Note : ${this.escapeHtml(linkedNote.title)}">
+                <div class="event-linked-info slot-1h-linked" title="${this.escapeHtml(_t('Note : {title}', { title: linkedNote.title }))}">
                   <span style="display:inline-flex; align-items:center; flex-shrink:0;">${this.getSvgIcon('note', 10)}</span>
                   <span class="slot-1h-linked-text">${this.escapeHtml(linkedNote.title)}</span>
                 </div>
@@ -1503,19 +1582,19 @@ const AgendaManager = {
             ` : `
               <div class="event-header-row">
                 ${isGoogle ? (e.syncStatus && e.syncStatus.startsWith('pending')
-                  ? '<span class="event-origin-tag" style="background:rgba(245,158,11,0.35); color:#fbbf24; border:1px solid rgba(245,158,11,0.5);">⏳ Sync</span>'
+                  ? '<span class="event-origin-tag" style="background:rgba(245,158,11,0.35); color:#fbbf24; border:1px solid rgba(245,158,11,0.5);">⏳ ' + this.escapeHtml(_t('Sync')) + '</span>'
                   : '<span class="event-origin-tag google">Google</span>') 
                   : '<span class="event-time-pill" style="margin-left:0;">' + timeDisplay + '</span>'}
                 ${isGoogle ? '<span class="event-time-pill">' + timeDisplay + '</span>' : ''}
-                ${isTaskCompleted ? '<span class="event-done-pill" style="margin-left:auto; font-size:0.65rem; background:rgba(34,197,94,0.35); border:1px solid rgba(74,222,128,0.6); color:#86efac; border-radius:999px; padding:1px 5px; font-weight:600; display:inline-flex; align-items:center; gap:3px;">' + this.getSvgIcon('check', 10) + ' Fait</span>' : ''}
+                ${isTaskCompleted ? '<span class="event-done-pill" style="margin-left:auto; font-size:0.65rem; background:rgba(34,197,94,0.35); border:1px solid rgba(74,222,128,0.6); color:#86efac; border-radius:999px; padding:1px 5px; font-weight:600; display:inline-flex; align-items:center; gap:3px;">' + this.getSvgIcon('check', 10) + ' ' + this.escapeHtml(_t('Fait')) + '</span>' : ''}
               </div>
-              <div class="event-title" style="color:#ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.85);">${(e.recurrence && e.recurrence !== 'none') ? '<span title="Créneau récurrent" style="display:inline-flex; align-items:center; margin-right:3px;">' + this.getSvgIcon('repeat', 11) + '</span>' : ''}${this.escapeHtml(e.title || '(Sans titre)')}</div>
+              <div class="event-title" style="color:#ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.85);">${(e.recurrence && e.recurrence !== 'none') ? '<span title="' + this.escapeHtml(_t('Créneau récurrent')) + '" style="display:inline-flex; align-items:center; margin-right:3px;">' + this.getSvgIcon('repeat', 11) + '</span>' : ''}${this.escapeHtml(e.title || _t('(Sans titre)'))}</div>
               ${e.location ? `<div class="event-location" title="${this.escapeHtml(e.location)}"><span style="display:inline-flex; align-items:center; margin-right:3px;">${this.getSvgIcon('location', 11)}</span>${this.escapeHtml(e.location)}</div>` : ''}
-              ${linkedTask ? `<div class="event-linked-info" title="Tâche : ${this.escapeHtml(linkedTask.task.title)}${isTaskCompleted ? ' (Terminée)' : ''}"><span style="display:inline-flex; align-items:center; margin-right:3px;">${this.getSvgIcon(isTaskCompleted ? 'check' : 'pin', 11)}</span><span style="${isTaskCompleted ? 'text-decoration: line-through; opacity: 0.85;' : ''}">${this.escapeHtml(linkedTask.task.title)}</span></div>` : ''}
-              ${linkedNote ? `<div class="event-linked-info" title="Note : ${this.escapeHtml(linkedNote.title)}"><span style="display:inline-flex; align-items:center; margin-right:3px;">${this.getSvgIcon('note', 11)}</span>${this.escapeHtml(linkedNote.title)}</div>` : ''}
+              ${linkedTask ? `<div class="event-linked-info" title="${this.escapeHtml(_t('Tâche : {title}{done}', { title: linkedTask.task.title, done: isTaskCompleted ? ' ' + _t('(Terminée)') : '' }))}"><span style="display:inline-flex; align-items:center; margin-right:3px;">${this.getSvgIcon(isTaskCompleted ? 'check' : 'pin', 11)}</span><span style="${isTaskCompleted ? 'text-decoration: line-through; opacity: 0.85;' : ''}">${this.escapeHtml(linkedTask.task.title)}</span></div>` : ''}
+              ${linkedNote ? `<div class="event-linked-info" title="${this.escapeHtml(_t('Note : {title}', { title: linkedNote.title }))}"><span style="display:inline-flex; align-items:center; margin-right:3px;">${this.getSvgIcon('note', 11)}</span>${this.escapeHtml(linkedNote.title)}</div>` : ''}
             `}
 
-            <div class="event-resize-handle handle-bottom" data-action="resize-bottom" title="Ajuster l'heure de fin"></div>
+            <div class="event-resize-handle handle-bottom" data-action="resize-bottom" title="${this.escapeHtml(_t("Ajuster l'heure de fin"))}"></div>
           </div>
         `;
       });
@@ -1527,7 +1606,7 @@ const AgendaManager = {
     this.updateNowIndicator();
 
     // Attacher l'écouteur de scroll pour mémoriser le défilement de l'utilisateur
-    if (bodyEl && !bodyEl._scrollBound) {
+    if (bodyEl && typeof bodyEl.addEventListener === 'function' && !bodyEl._scrollBound) {
       bodyEl._scrollBound = true;
       bodyEl.addEventListener('scroll', () => {
         this._lastScrollTop = bodyEl.scrollTop;
@@ -1652,7 +1731,7 @@ const AgendaManager = {
 
     if (existing && existing.parentElement === todayCol) {
       existing.style.top = `${top}px`;
-      existing.title = `Heure actuelle : ${timeStr}`;
+      existing.title = _t('Heure actuelle : {time}', { time: timeStr });
       const badge = typeof existing.querySelector === 'function' ? existing.querySelector('.agenda-now-badge') : null;
       if (badge) badge.textContent = timeStr;
     } else {
@@ -1662,9 +1741,9 @@ const AgendaManager = {
       indicator.id = 'agenda-now-indicator';
       indicator.className = 'agenda-now-indicator';
       indicator.style.top = `${top}px`;
-      indicator.title = `Heure actuelle : ${timeStr}`;
+      indicator.title = _t('Heure actuelle : {time}', { time: timeStr });
       if (typeof indicator.setAttribute === 'function') {
-        indicator.setAttribute('aria-label', `Heure actuelle : ${timeStr}`);
+        indicator.setAttribute('aria-label', _t('Heure actuelle : {time}', { time: timeStr }));
       }
       indicator.innerHTML = `
         <div class="agenda-now-dot"></div>
@@ -1718,22 +1797,22 @@ const AgendaManager = {
 
     const groups = [];
     if (activePersonal.length > 0) {
-      groups.push({ label: "👤 Tâches personnelles (à faire)", items: activePersonal, completed: false });
+      groups.push({ label: _t("👤 Tâches personnelles (à faire)"), items: activePersonal, completed: false });
     }
     hierProjects.forEach(({ project, pathTitle }) => {
       const list = activeByProj.get(project.id);
       if (list && list.length > 0) {
-        groups.push({ label: "📁 Projet : " + (pathTitle || project.title), items: list, completed: false, projectId: project.id });
+        groups.push({ label: _t("📁 Projet : {title}", { title: pathTitle || project.title }), items: list, completed: false, projectId: project.id });
       }
     });
 
     if (donePersonal.length > 0) {
-      groups.push({ label: "✓ Terminées — 👤 Sans projet", items: donePersonal, completed: true });
+      groups.push({ label: _t("✓ Terminées — 👤 Sans projet"), items: donePersonal, completed: true });
     }
     hierProjects.forEach(({ project, pathTitle }) => {
       const list = doneByProj.get(project.id);
       if (list && list.length > 0) {
-        groups.push({ label: "✓ Terminées — 📁 " + (pathTitle || project.title), items: list, completed: true, projectId: project.id });
+        groups.push({ label: _t("✓ Terminées — 📁 {title}", { title: pathTitle || project.title }), items: list, completed: true, projectId: project.id });
       }
     });
 
@@ -1822,6 +1901,9 @@ const AgendaManager = {
           inputRecurrenceEnd.value = '';
         }
       }
+      if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncElement === 'function') {
+        DateTimePickerManager.syncElement('event-input-recurrence-end');
+      }
     };
 
     const syncSelectTitles = () => {
@@ -1854,7 +1936,12 @@ const AgendaManager = {
           currentRecurrenceEnd = this.formatDateIso(this._addMonthsSafe(sDate, 1));
         }
         updateRecurrenceEndUI();
-        if (inputRecurrenceEnd) inputRecurrenceEnd.focus();
+        const recTrigger = document.getElementById('event-input-recurrence-end-trigger');
+        if (recTrigger && typeof recTrigger.focus === 'function') {
+          recTrigger.focus();
+        } else if (inputRecurrenceEnd) {
+          inputRecurrenceEnd.focus();
+        }
       };
     }
 
@@ -1866,7 +1953,7 @@ const AgendaManager = {
 
     // Remplir les projets (actifs uniquement) pour la création directe de tâche
     if (selectTaskProject) {
-      selectTaskProject.innerHTML = '<option value="">(Aucun projet)</option>';
+      selectTaskProject.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucun projet)'))}</option>`;
       const allProjects = (typeof StorageManager !== 'undefined') ? StorageManager.getProjects().filter(p => !p.archived) : [];
       const hier = (typeof StorageManager !== 'undefined' && typeof StorageManager.getProjectsHierarchy === 'function')
         ? StorageManager.getProjectsHierarchy(allProjects)
@@ -1929,11 +2016,11 @@ const AgendaManager = {
         if (!matchedPreset && targetColor) {
           customSwatch.classList.add('active');
           customSwatch.style.background = targetColor;
-          customSwatch.title = `Couleur personnalisée (${targetColor})`;
+          customSwatch.title = _t('Couleur personnalisée ({color})', { color: targetColor });
         } else {
           customSwatch.classList.remove('active');
           customSwatch.style.background = '';
-          customSwatch.title = 'Nuance sur mesure (palette complète)';
+          customSwatch.title = _t('Nuance sur mesure (palette complète)');
         }
       }
     };
@@ -1953,8 +2040,8 @@ const AgendaManager = {
           App.openColorPicker({
             targetElement: customSwatch,
             initialColor: (inputColor && inputColor.value) || '#8b5cf6',
-            title: "Couleur de l'événement",
-            applyLabel: 'Appliquer',
+            title: _t("Couleur de l'événement"),
+            applyLabel: _t('Appliquer'),
             showNameInput: false,
             onColorChange: (val) => {
               if (inputColor) inputColor.value = val;
@@ -2001,7 +2088,7 @@ const AgendaManager = {
     };
 
     if (inputProject) {
-      inputProject.innerHTML = '<option value="">(Aucun projet associé)</option>';
+      inputProject.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucun projet associé)'))}</option>`;
       hierProjects.forEach(({ project: p, pathTitle }) => {
         const opt = document.createElement('option');
         opt.value = p.id;
@@ -2021,7 +2108,7 @@ const AgendaManager = {
       };
     }
 
-    inputTask.innerHTML = '<option value="">(Aucune tâche associée)</option>';
+    inputTask.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucune tâche associée)'))}</option>`;
     taskGroups.forEach(g => {
       const grp = document.createElement('optgroup');
       grp.label = g.label;
@@ -2060,7 +2147,7 @@ const AgendaManager = {
     // Remplir les notes pour la liaison facultative (regroupées par projet)
     const allNotes = StorageManager.getNotes();
     if (inputNote) {
-      inputNote.innerHTML = '<option value="">(Aucune note associée)</option><option value="__new__">➕ Créer une nouvelle note associée...</option>';
+      inputNote.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucune note associée)'))}</option><option value="__new__">${this.escapeHtml(_t('➕ Créer une nouvelle note associée...'))}</option>`;
       const personalNotes = allNotes.filter(n => !n.projectId || !projectMap.has(n.projectId));
       const notesByProj = new Map();
       allNotes.forEach(n => {
@@ -2072,7 +2159,7 @@ const AgendaManager = {
 
       if (personalNotes.length > 0) {
         const grp = document.createElement('optgroup');
-        grp.label = "📝 Notes personnelles (sans projet)";
+        grp.label = _t("📝 Notes personnelles (sans projet)");
         personalNotes.forEach(n => {
           const opt = document.createElement('option');
           opt.value = n.id;
@@ -2086,7 +2173,7 @@ const AgendaManager = {
         const nList = notesByProj.get(project.id);
         if (!nList || nList.length === 0) return;
         const grp = document.createElement('optgroup');
-        grp.label = "📁 Projet : " + (pathTitle || project.title || 'Projet');
+        grp.label = _t("📁 Projet : {title}", { title: pathTitle || project.title || _t('Projet') });
         nList.forEach(n => {
           const opt = document.createElement('option');
           opt.value = n.id;
@@ -2116,15 +2203,15 @@ const AgendaManager = {
     const handleCreateAttachedNote = async () => {
       const currentEvtTitle = (inputTitle && inputTitle.value && inputTitle.value.trim())
         ? inputTitle.value.trim()
-        : 'Note de créneau';
+        : _t('Note de créneau');
       let title = currentEvtTitle;
       if (window.App && typeof window.App.prompt === 'function') {
         const res = await window.App.prompt({
-          title: 'Nouvelle note associée',
-          message: 'Titre de la note à créer pour ce créneau :',
+          title: _t('Nouvelle note associée'),
+          message: _t('Titre de la note à créer pour ce créneau :'),
           defaultValue: currentEvtTitle,
-          confirmText: 'Créer la note',
-          cancelText: 'Annuler'
+          confirmText: _t('Créer la note'),
+          cancelText: _t('Annuler')
         });
         if (!res || !res.trim()) return null;
         title = res.trim();
@@ -2168,7 +2255,7 @@ const AgendaManager = {
       }
 
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Note « ${title} » créée et associée`, 'success');
+        window.App.showToast(_t('Note « {title} » créée et associée', { title }), 'success');
       }
 
       return newNote;
@@ -2194,6 +2281,8 @@ const AgendaManager = {
       };
     }
 
+    let syncDurationAnchor = null;
+
     // Fonction d'ajustement dynamique selon le mode Journée entière
     const updateInputTypesForAllDay = (allDay) => {
       const todayIso = this.formatDateIso(new Date());
@@ -2212,6 +2301,16 @@ const AgendaManager = {
         inputStart.value = inputStart.value && inputStart.value.length >= 16 ? inputStart.value : `${sVal}T09:00`;
         inputEnd.value = inputEnd.value && inputEnd.value.length >= 16 ? inputEnd.value : `${eVal}T10:00`;
       }
+      if (typeof syncDurationAnchor === 'function') syncDurationAnchor();
+      if (typeof DateTimePickerManager !== 'undefined') {
+        if (typeof DateTimePickerManager.close === 'function' && DateTimePickerManager.isOpen()) {
+          DateTimePickerManager.close(false);
+        }
+        if (typeof DateTimePickerManager.syncElement === 'function') {
+          DateTimePickerManager.syncElement('event-input-start');
+          DateTimePickerManager.syncElement('event-input-end');
+        }
+      }
     };
 
     if (inputAllDay) {
@@ -2228,7 +2327,7 @@ const AgendaManager = {
 
       if (isGoogle) {
         // Événement Google : modification bidirectionnelle (Phase 4)
-        modalTitle.textContent = "Modifier l'événement Google Agenda";
+        modalTitle.textContent = _t("Modifier l'événement Google Agenda");
         if (googleInfoBanner) googleInfoBanner.style.display = 'flex';
         if (groupDest) groupDest.style.display = 'none';
 
@@ -2316,21 +2415,21 @@ const AgendaManager = {
         updateRecurrenceEndUI();
 
         btnDelete.style.display = 'inline-flex';
-        btnDelete.textContent = "Supprimer de Google Agenda";
+        btnDelete.textContent = _t("Supprimer de Google Agenda");
 
         btnDelete.onclick = async () => {
           const hasLinkedTask = !!evt.taskId;
-          const confirmMsg = "Voulez-vous vraiment supprimer cet événement de Google Agenda ?\n\n" +
+          const confirmMsg = _t("Voulez-vous vraiment supprimer cet événement de Google Agenda ?\n\n") +
             (hasLinkedTask 
-              ? "📌 Note : La tâche Antigravité associée restera intacte dans votre liste." 
-              : "Cette action supprimera le créneau de votre agenda Google.");
+              ? _t("📌 Note : La tâche Antigravité associée restera intacte dans votre liste.") 
+              : _t("Cette action supprimera le créneau de votre agenda Google."));
 
           let shouldDelete = true;
           if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
             shouldDelete = await window.App.confirm({
-              title: "Supprimer de Google Agenda",
+              title: _t("Supprimer de Google Agenda"),
               message: confirmMsg,
-              confirmText: "Supprimer",
+              confirmText: _t("Supprimer"),
               danger: true,
               icon: "📅"
             });
@@ -2341,7 +2440,7 @@ const AgendaManager = {
           if (shouldDelete) {
             btnDelete.disabled = true;
             const originalText = btnDelete.textContent;
-            btnDelete.textContent = "Suppression...";
+            btnDelete.textContent = _t("Suppression...");
             try {
               if (window.GoogleSyncManager && typeof window.GoogleSyncManager.deleteGoogleEvent === 'function') {
                 await window.GoogleSyncManager.deleteGoogleEvent(evt);
@@ -2351,9 +2450,9 @@ const AgendaManager = {
               this.closeEventModal();
             } catch (err) {
               if (window.App && typeof window.App.alert === 'function') {
-                await window.App.alert({ title: "Erreur Google Agenda", message: err.message, type: "error" });
+                await window.App.alert({ title: _t("Erreur Google Agenda"), message: err.message, type: "error" });
               } else {
-                alert("Erreur lors de la suppression Google : " + err.message);
+                alert(_t("Erreur lors de la suppression Google : {error}", { error: err.message }));
               }
             } finally {
               btnDelete.disabled = false;
@@ -2362,7 +2461,7 @@ const AgendaManager = {
           }
         };
 
-        btnSave.textContent = "Mettre à jour dans Google Agenda";
+        btnSave.textContent = _t("Mettre à jour dans Google Agenda");
 
         btnSave.onclick = async () => {
           const notifyErr = (msg) => {
@@ -2372,8 +2471,8 @@ const AgendaManager = {
               alert(msg);
             }
           };
-          if (!inputTitle.value.trim()) return notifyErr("Le titre est requis.");
-          if (!inputStart.value || !inputEnd.value) return notifyErr("Les dates/heures de début et fin sont requises.");
+          if (!inputTitle.value.trim()) return notifyErr(_t("Le titre est requis."));
+          if (!inputStart.value || !inputEnd.value) return notifyErr(_t("Les dates/heures de début et fin sont requises."));
 
           const isAllDay = inputAllDay ? inputAllDay.checked : false;
           let startVal = inputStart.value;
@@ -2386,7 +2485,7 @@ const AgendaManager = {
             startVal = `${startDateStr}T08:00`;
             endVal = `${endDateStr}T19:00`;
           } else if (endVal < startVal) {
-            return notifyErr("L'heure de fin doit être postérieure à l'heure de début.");
+            return notifyErr(_t("L'heure de fin doit être postérieure à l'heure de début."));
           }
 
           const recurrence = inputRecurrence ? inputRecurrence.value : 'none';
@@ -2412,7 +2511,7 @@ const AgendaManager = {
 
           btnSave.disabled = true;
           const originalText = btnSave.textContent;
-          btnSave.textContent = "Mise à jour Google...";
+          btnSave.textContent = _t("Mise à jour Google...");
 
           try {
             if (window.GoogleSyncManager && typeof window.GoogleSyncManager.updateGoogleEvent === 'function') {
@@ -2431,7 +2530,7 @@ const AgendaManager = {
             this.syncNoteEventLink(eventId, noteId);
             this.closeEventModal();
           } catch (err) {
-            notifyErr("Erreur lors de la mise à jour Google : " + (err && err.message ? err.message : err));
+            notifyErr(_t("Erreur lors de la mise à jour Google : {error}", { error: err && err.message ? err.message : err }));
           } finally {
             btnSave.disabled = false;
             btnSave.textContent = originalText;
@@ -2440,7 +2539,7 @@ const AgendaManager = {
 
       } else {
         // Événement local standard
-        modalTitle.textContent = "Modifier le créneau d'agenda";
+        modalTitle.textContent = _t("Modifier le créneau d'agenda");
         if (googleInfoBanner) googleInfoBanner.style.display = 'none';
         if (groupDest) groupDest.style.display = 'none';
 
@@ -2509,20 +2608,20 @@ const AgendaManager = {
         }
 
         btnDelete.style.display = 'inline-flex';
-        btnSave.textContent = "Enregistrer les modifications";
+        btnSave.textContent = _t("Enregistrer les modifications");
 
         btnDelete.onclick = async () => {
           let shouldDelete = true;
           if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
             shouldDelete = await window.App.confirm({
-              title: "Supprimer le créneau",
-              message: "Supprimer ce créneau d'agenda ?\n(La tâche associée ne sera pas supprimée).",
-              confirmText: "Supprimer le créneau",
+              title: _t("Supprimer le créneau"),
+              message: _t("Supprimer ce créneau d'agenda ?\n(La tâche associée ne sera pas supprimée)."),
+              confirmText: _t("Supprimer le créneau"),
               danger: true,
               icon: "⏱️"
             });
           } else if (typeof confirm === 'function') {
-            shouldDelete = confirm("Supprimer ce créneau d'agenda ? (La tâche associée ne sera pas supprimée)");
+            shouldDelete = confirm(_t("Supprimer ce créneau d'agenda ? (La tâche associée ne sera pas supprimée)"));
           }
           if (shouldDelete) {
             this.deleteEvent(eventId);
@@ -2533,17 +2632,17 @@ const AgendaManager = {
         btnSave.onclick = () => {
           if (!inputTitle.value.trim()) {
             if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-              window.App.showToast("Le titre du créneau est requis", "error");
+              window.App.showToast(_t("Le titre du créneau est requis"), "error");
             } else if (typeof alert === 'function') {
-              alert("Le titre est requis.");
+              alert(_t("Le titre est requis."));
             }
             return;
           }
           if (!inputStart.value || !inputEnd.value) {
             if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-              window.App.showToast("Les heures de début et fin sont requises", "error");
+              window.App.showToast(_t("Les heures de début et fin sont requises"), "error");
             } else if (typeof alert === 'function') {
-              alert("Les heures de début et fin sont requises.");
+              alert(_t("Les heures de début et fin sont requises."));
             }
             return;
           }
@@ -2560,9 +2659,9 @@ const AgendaManager = {
             endVal = `${endDateStr}T19:00`;
           } else if (endVal < startVal) {
             if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-              window.App.showToast("L'heure de fin doit être postérieure à l'heure de début.", "error");
+              window.App.showToast(_t("L'heure de fin doit être postérieure à l'heure de début."), "error");
             } else if (typeof alert === 'function') {
-              alert("L'heure de fin doit être postérieure à l'heure de début.");
+              alert(_t("L'heure de fin doit être postérieure à l'heure de début."));
             }
             return;
           }
@@ -2608,7 +2707,7 @@ const AgendaManager = {
       }
     } else {
       // Nouvel événement (choix de destination : Local ou Google)
-      modalTitle.textContent = "Nouveau créneau / Événement";
+      modalTitle.textContent = _t("Nouveau créneau / Événement");
       if (googleInfoBanner) googleInfoBanner.style.display = 'none';
 
       const isGoogleConnected = window.GoogleSyncManager && 
@@ -2627,14 +2726,14 @@ const AgendaManager = {
           selectedDest = 'local';
           btnDestLocal.classList.add('active');
           btnDestGoogle.classList.remove('active');
-          btnSave.textContent = "Enregistrer le créneau";
+          btnSave.textContent = _t("Enregistrer le créneau");
         };
 
         btnDestGoogle.onclick = () => {
           selectedDest = 'google';
           btnDestGoogle.classList.add('active');
           btnDestLocal.classList.remove('active');
-          btnSave.textContent = "Enregistrer dans Google Agenda";
+          btnSave.textContent = _t("Enregistrer dans Google Agenda");
         };
       }
 
@@ -2702,7 +2801,7 @@ const AgendaManager = {
       }
 
       btnDelete.style.display = 'none';
-      btnSave.textContent = "Enregistrer le créneau";
+      btnSave.textContent = _t("Enregistrer le créneau");
 
       btnSave.onclick = async () => {
         const notifyErr = (msg) => {
@@ -2712,8 +2811,8 @@ const AgendaManager = {
             alert(msg);
           }
         };
-        if (!inputTitle.value.trim()) return notifyErr("Le titre est requis.");
-        if (!inputStart.value || !inputEnd.value) return notifyErr("Les dates/heures de début et fin sont requises.");
+        if (!inputTitle.value.trim()) return notifyErr(_t("Le titre est requis."));
+        if (!inputStart.value || !inputEnd.value) return notifyErr(_t("Les dates/heures de début et fin sont requises."));
 
         const isAllDay = inputAllDay ? inputAllDay.checked : false;
         let startVal = inputStart.value;
@@ -2726,7 +2825,7 @@ const AgendaManager = {
           startVal = `${startDateStr}T08:00`;
           endVal = `${endDateStr}T19:00`;
         } else if (endVal < startVal) {
-          return notifyErr("L'heure de fin doit être postérieure à l'heure de début.");
+          return notifyErr(_t("L'heure de fin doit être postérieure à l'heure de début."));
         }
 
         const shouldCreateLinkedTask = !!(checkCreateTask && checkCreateTask.checked && !inputTask.value);
@@ -2772,7 +2871,7 @@ const AgendaManager = {
         if (selectedDest === 'google') {
           btnSave.disabled = true;
           const originalText = btnSave.textContent;
-          btnSave.textContent = "Envoi à Google...";
+          btnSave.textContent = _t("Envoi à Google...");
 
           try {
             if (window.GoogleSyncManager && typeof window.GoogleSyncManager.createGoogleEvent === 'function') {
@@ -2797,11 +2896,11 @@ const AgendaManager = {
                 }
               }
             } else {
-              throw new Error("Module de synchronisation Google indisponible.");
+              throw new Error(_t("Module de synchronisation Google indisponible."));
             }
             this.closeEventModal();
           } catch (err) {
-            notifyErr("Erreur lors de la création Google : " + (err && err.message ? err.message : err));
+            notifyErr(_t("Erreur lors de la création Google : {error}", { error: err && err.message ? err.message : err }));
           } finally {
             btnSave.disabled = false;
             btnSave.textContent = originalText;
@@ -2820,7 +2919,70 @@ const AgendaManager = {
       };
     }
 
+    // Préserver automatiquement la durée du créneau quand l'heure ou date de début change
+    let lastStartMs = NaN;
+    let lastEndMs = NaN;
+    let syncingDuration = false;
+
+    syncDurationAnchor = () => {
+      const isAllDayNow = !!(inputAllDay && inputAllDay.checked);
+      lastStartMs = this._parseLocalInputMs(inputStart.value, isAllDayNow);
+      lastEndMs = this._parseLocalInputMs(inputEnd.value, isAllDayNow);
+    };
+    syncDurationAnchor();
+
+    const handleStartAdjusted = () => {
+      if (syncingDuration || !inputEnd || inputEnd.readOnly) return;
+      const isAllDayNow = !!(inputAllDay && inputAllDay.checked);
+      const nextStartMs = this._parseLocalInputMs(inputStart.value, isAllDayNow);
+      if (!Number.isFinite(nextStartMs)) return;
+
+      let durationMs = (Number.isFinite(lastStartMs) && Number.isFinite(lastEndMs) && lastEndMs >= lastStartMs)
+        ? (lastEndMs - lastStartMs)
+        : (isAllDayNow ? 0 : 60 * 60 * 1000);
+      if (!isAllDayNow && durationMs <= 0) {
+        durationMs = 60 * 60 * 1000;
+      }
+
+      const nextEndMs = nextStartMs + durationMs;
+      const nextEndStr = this._formatLocalInputFromMs(nextEndMs, isAllDayNow);
+      if (nextEndStr) {
+        syncingDuration = true;
+        try {
+          inputEnd.value = nextEndStr;
+          if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncElement === 'function') {
+            DateTimePickerManager.syncElement('event-input-end');
+          }
+          lastStartMs = nextStartMs;
+          lastEndMs = nextEndMs;
+        } finally {
+          syncingDuration = false;
+        }
+      }
+    };
+
+    const handleEndAdjusted = () => {
+      if (syncingDuration) return;
+      const isAllDayNow = !!(inputAllDay && inputAllDay.checked);
+      const nextEndMs = this._parseLocalInputMs(inputEnd.value, isAllDayNow);
+      if (Number.isFinite(nextEndMs)) {
+        lastEndMs = nextEndMs;
+      }
+    };
+
+    if (inputStart) {
+      inputStart.oninput = handleStartAdjusted;
+      inputStart.onchange = handleStartAdjusted;
+    }
+    if (inputEnd) {
+      inputEnd.oninput = handleEndAdjusted;
+      inputEnd.onchange = handleEndAdjusted;
+    }
+
     syncSelectTitles();
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncAll === 'function') {
+      DateTimePickerManager.syncAll();
+    }
     modal.classList.add('active');
     inputTitle.focus();
   },
@@ -2923,7 +3085,7 @@ const AgendaManager = {
     const isGoogle = evt.source === 'google';
     headerEl.innerHTML = `
       <div style="font-weight:700; color:var(--text-main); font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-        ${this.escapeHtml(evt.title || '(Sans titre)')}
+        ${this.escapeHtml(evt.title || _t('(Sans titre)'))}
       </div>
       <div style="font-size:0.7rem; color:var(--text-dim); margin-top:2px; display:flex; align-items:center; gap:4px;">
         ${isGoogle ? '<span style="display:inline-flex; align-items:center;">' + this.getSvgIcon('globe', 12) + '</span> Google Agenda' : '<img src="./assets/icon.png" class="antigravite-symbol-icon" alt=""> Antigravité'}
@@ -2933,15 +3095,15 @@ const AgendaManager = {
     let html = `
       <div class="context-menu-item" id="cmenu-edit">
         <span class="item-icon">${this.getSvgIcon('edit', 15)}</span>
-        <span>Modifier l'événement</span>
+        <span>${_t("Modifier l'événement")}</span>
       </div>
       <div class="context-menu-item" id="cmenu-focus">
         <span class="item-icon">${this.getSvgIcon('target', 15)}</span>
-        <span>🎯 Lancer en mode Focus</span>
+        <span>${_t("🎯 Lancer en mode Focus")}</span>
       </div>
       <div class="context-menu-item danger" id="cmenu-delete">
         <span class="item-icon">${this.getSvgIcon('trash', 15)}</span>
-        <span>Supprimer l'événement</span>
+        <span>${_t("Supprimer l'événement")}</span>
       </div>
     `;
 
@@ -2950,7 +3112,7 @@ const AgendaManager = {
         <div class="context-menu-divider"></div>
         <div class="context-menu-item" id="cmenu-task">
           <span class="item-icon">${this.getSvgIcon('pin', 15)}</span>
-          <span>Voir la tâche associée</span>
+          <span>${this.escapeHtml(_t("Voir la tâche associée"))}</span>
         </div>
       `;
     }
@@ -2965,7 +3127,7 @@ const AgendaManager = {
         <div class="context-menu-divider"></div>
         <div class="context-menu-item" id="cmenu-note">
           <span class="item-icon">${this.getSvgIcon('note', 15)}</span>
-          <span>Voir la note associée (${this.escapeHtml(linkedNoteObj.title)})</span>
+          <span>${this.escapeHtml(_t("Voir la note associée ({title})", { title: linkedNoteObj.title }))}</span>
         </div>
       `;
     } else {
@@ -2973,7 +3135,7 @@ const AgendaManager = {
         <div class="context-menu-divider"></div>
         <div class="context-menu-item" id="cmenu-create-attached-note">
           <span class="item-icon">${this.getSvgIcon('note', 15)}</span>
-          <span>＋ Rédiger une note pour ce créneau</span>
+          <span>${this.escapeHtml(_t("＋ Rédiger une note pour ce créneau"))}</span>
         </div>
       `;
     }
@@ -3007,16 +3169,16 @@ const AgendaManager = {
         let shouldDelete = true;
         if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
           shouldDelete = await window.App.confirm({
-            title: isGoogle ? "Supprimer de Google Agenda" : "Supprimer l'événement",
+            title: isGoogle ? _t("Supprimer de Google Agenda") : _t("Supprimer l'événement"),
             message: isGoogle
-              ? `Supprimer l'événement Google « ${evt.title} » ?\n(La tâche Antigravité associée reste intacte).`
-              : `Supprimer l'événement « ${evt.title} » ?\n(La tâche associée reste intacte).`,
-            confirmText: "Supprimer",
+              ? _t("Supprimer l'événement Google « {title} » ?\n(La tâche Antigravité associée reste intacte).", { title: evt.title })
+              : _t("Supprimer l'événement « {title} » ?\n(La tâche associée reste intacte).", { title: evt.title }),
+            confirmText: _t("Supprimer"),
             danger: true,
             icon: isGoogle ? "📅" : "🗑️"
           });
         } else if (typeof confirm === 'function') {
-          shouldDelete = confirm(`Supprimer l'événement « ${evt.title} » ? (La tâche associée reste intacte)`);
+          shouldDelete = confirm(_t("Supprimer l'événement « {title} » ? (La tâche associée reste intacte)", { title: evt.title }));
         }
         if (shouldDelete) {
           if (isGoogle && window.GoogleSyncManager && typeof window.GoogleSyncManager.deleteGoogleEvent === 'function') {
@@ -3024,7 +3186,7 @@ const AgendaManager = {
               await window.GoogleSyncManager.deleteGoogleEvent(evt);
             } catch (err) {
               if (window.App && typeof window.App.showToast === 'function') {
-                window.App.showToast("Erreur lors de la suppression Google : " + (err && err.message ? err.message : err), "error");
+                window.App.showToast(_t("Erreur lors de la suppression Google : {error}", { error: err && err.message ? err.message : err }), "error");
               }
             }
           } else {
@@ -3064,15 +3226,15 @@ const AgendaManager = {
     if (btnCreateAttachedNote) {
       btnCreateAttachedNote.onclick = async () => {
         this.hideContextMenu();
-        const defTitle = (evt.title && evt.title.trim()) ? evt.title.trim() : 'Note de créneau';
+        const defTitle = (evt.title && evt.title.trim()) ? evt.title.trim() : _t('Note de créneau');
         let title = defTitle;
         if (window.App && typeof window.App.prompt === 'function') {
           const res = await window.App.prompt({
-            title: 'Nouvelle note associée',
-            message: 'Titre de la note à créer pour ce créneau :',
+            title: _t('Nouvelle note associée'),
+            message: _t('Titre de la note à créer pour ce créneau :'),
             defaultValue: defTitle,
-            confirmText: 'Créer et rédiger',
-            cancelText: 'Annuler'
+            confirmText: _t('Créer et rédiger'),
+            cancelText: _t('Annuler')
           });
           if (!res || !res.trim()) return;
           title = res.trim();
@@ -3120,7 +3282,7 @@ const AgendaManager = {
           window.NotesManager.selectNote(newNote.id);
         }
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`Note « ${title} » créée et associée`, 'success');
+          window.App.showToast(_t('Note « {title} » créée et associée', { title }), 'success');
         }
       };
     }
@@ -3135,7 +3297,7 @@ const AgendaManager = {
     if (!menu || !headerEl || !itemsEl) return;
 
     const d = new Date(`${dateStr}T00:00:00`);
-    const dateLabel = isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
+    const dateLabel = isNaN(d.getTime()) ? dateStr : d.toLocaleDateString(_tl(), { weekday: 'long', day: 'numeric', month: 'short' });
 
     headerEl.innerHTML = `
       <div style="font-weight:700; color:var(--text-main); font-size:0.82rem; text-transform:capitalize; display:flex; align-items:center; gap:5px;">
@@ -3143,18 +3305,18 @@ const AgendaManager = {
         <span>${dateLabel}</span>
       </div>
       <div style="font-size:0.72rem; color:var(--accent); font-weight:600; margin-top:2px;">
-        Créneau : ${startTime} - ${endTime}
+        ${this.escapeHtml(_t('Créneau : {start} - {end}', { start: startTime, end: endTime }))}
       </div>
     `;
 
     itemsEl.innerHTML = `
       <div class="context-menu-item" id="cmenu-add">
         <span class="item-icon">${this.getSvgIcon('plus', 15)}</span>
-        <span>Ajouter un événement (${startTime})</span>
+        <span>${this.escapeHtml(_t('Ajouter un événement ({time})', { time: startTime }))}</span>
       </div>
       <div class="context-menu-item" id="cmenu-quick-add">
         <span class="item-icon">${this.getSvgIcon('zap', 15)}</span>
-        <span>Créneau rapide 1h Antigravité</span>
+        <span>${this.escapeHtml(_t('Créneau rapide 1h Antigravité'))}</span>
       </div>
     `;
 
@@ -3174,7 +3336,7 @@ const AgendaManager = {
       btnQuick.onclick = () => {
         this.hideContextMenu();
         this.addEvent({
-          title: "Nouveau créneau",
+          title: _t("Nouveau créneau"),
           start: `${dateStr}T${startTime}`,
           end: `${dateStr}T${endTime}`,
           source: 'local',
@@ -3289,7 +3451,7 @@ const AgendaManager = {
     if (evt.recurrence && evt.recurrence !== 'none') {
       if (e.target && e.target.closest('.event-resize-handle')) {
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Événement récurrent : ouvrez sa fiche pour modifier la série ou les horaires.", "info");
+          window.App.showToast(_t("Événement récurrent : ouvrez sa fiche pour modifier la série ou les horaires."), "info");
         }
       }
       return;
@@ -3300,7 +3462,7 @@ const AgendaManager = {
     const isMultiDay = Boolean(evtStartDay && evtEndDay && evtEndDay > evtStartDay);
     if (isMultiDay && isResize) {
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Événement multi-jours : modifiez les dates et heures depuis sa fiche.", "info");
+        window.App.showToast(_t("Événement multi-jours : modifiez les dates et heures depuis sa fiche."), "info");
       }
       return;
     }
@@ -3543,7 +3705,7 @@ const AgendaManager = {
     let label = '';
     if (s.mode === 'move') {
       const d = new Date(`${s.currentDateStr}T00:00:00`);
-      const dayLabel = !isNaN(d.getTime()) ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : s.currentDateStr;
+      const dayLabel = !isNaN(d.getTime()) ? d.toLocaleDateString(_tl(), { weekday: 'short', day: 'numeric', month: 'short' }) : s.currentDateStr;
       label = `📅 ${dayLabel} • ${startTimeStr} - ${endTimeStr}`;
     } else {
       const currentDurationMin = Math.round((s.currentEndH - s.currentStartH) * 60);
@@ -3609,7 +3771,7 @@ const AgendaManager = {
     }
 
     const d = new Date(`${newDateStr}T00:00:00`);
-    const dayLabel = !isNaN(d.getTime()) ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : newDateStr;
+    const dayLabel = !isNaN(d.getTime()) ? d.toLocaleDateString(_tl(), { weekday: 'short', day: 'numeric', month: 'short' }) : newDateStr;
     if (window.App && typeof window.App.showToast === 'function') {
       window.App.showToast(`« ${evt.title} » : ${dayLabel} • ${startTimeStr} - ${endTimeStr}`, 'info');
     }
@@ -3791,7 +3953,7 @@ const AgendaManager = {
           end: `${s.dateStr}T${endTimeStr}`
         });
         if (durationIncreased && window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`⏱️ Créneau sélectionné : ${startTimeStr} – ${endTimeStr} (${durLabel})`, 'info');
+          window.App.showToast(_t('⏱️ Créneau sélectionné : {start} – {end} ({dur})', { start: startTimeStr, end: endTimeStr, dur: durLabel }), 'info');
         }
       } else {
         // --- CLIC DROIT ---
@@ -3806,7 +3968,7 @@ const AgendaManager = {
           if (s.type === 'existing' && s.eventId) {
             await this.updateEventSchedule(s.eventId, s.dateStr, s.startH, s.currentEndH);
             if (window.App && typeof window.App.showToast === 'function') {
-              window.App.showToast(`⏱️ Durée prolongée : ${startTimeStr} – ${endTimeStr} (${durLabel})`, 'success');
+              window.App.showToast(_t('⏱️ Durée prolongée : {start} – {end} ({dur})', { start: startTimeStr, end: endTimeStr, dur: durLabel }), 'success');
             }
           } else if (s.type === 'slot') {
             this.openEventModal(null, {
@@ -3814,7 +3976,7 @@ const AgendaManager = {
               end: `${s.dateStr}T${endTimeStr}`
             });
             if (window.App && typeof window.App.showToast === 'function') {
-              window.App.showToast(`⏱️ Nouveau créneau : ${startTimeStr} – ${endTimeStr} (${durLabel})`, 'info');
+              window.App.showToast(_t('⏱️ Nouveau créneau : {start} – {end} ({dur})', { start: startTimeStr, end: endTimeStr, dur: durLabel }), 'info');
             }
           }
         } else {
@@ -3954,13 +4116,44 @@ const AgendaManager = {
     }
   },
 
+  _parseLocalInputMs(rawVal, isAllDay = false) {
+    if (typeof rawVal !== 'string') return NaN;
+    const match = rawVal.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
+    if (!match) return NaN;
+    const y = Number(match[1]);
+    const m = Number(match[2]) - 1;
+    const d = Number(match[3]);
+    if (isAllDay) {
+      return new Date(y, m, d, 12, 0, 0, 0).getTime();
+    }
+    const hh = match[4] !== undefined ? Number(match[4]) : 9;
+    const mm = match[5] !== undefined ? Number(match[5]) : 0;
+    return new Date(y, m, d, hh, mm, 0, 0).getTime();
+  },
+
+  _formatLocalInputFromMs(ms, isAllDay = false) {
+    if (!Number.isFinite(ms)) return '';
+    const dt = new Date(ms);
+    if (isNaN(dt.getTime())) return '';
+    const pad = n => String(n).padStart(2, '0');
+    const datePart = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    if (isAllDay) return datePart;
+    return `${datePart}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  },
+
   closeEventModal() {
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.close === 'function') {
+      DateTimePickerManager.close(false);
+    }
     const modal = document.getElementById('event-modal');
     if (modal) modal.classList.remove('active');
     const inputStart = document.getElementById('event-input-start');
     const inputEnd = document.getElementById('event-input-end');
     if (inputStart) inputStart.type = 'datetime-local';
     if (inputEnd) inputEnd.type = 'datetime-local';
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncAll === 'function') {
+      DateTimePickerManager.syncAll();
+    }
     if (typeof App !== 'undefined' && typeof App.closeColorPicker === 'function') {
       App.closeColorPicker(true);
     }

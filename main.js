@@ -18,6 +18,7 @@ if (process.argv.includes('--isolated') || process.env.ANTIGRAVITE_ISOLATED) {
 const googleAuth = require('./services/google-auth-service');
 const googleCalendar = require('./services/google-calendar-service');
 const updateService = require('./services/update-service');
+const i18n = require('./js/i18n');
 
 // Définir l'AppUserModelId pour garantir la délivrance des notifications Windows et l'association de l'icône dans la barre des tâches
 if (process.platform === 'win32') {
@@ -33,15 +34,22 @@ function readEarlyDesktopGpuPrefs() {
       if (parsed && typeof parsed === 'object') {
         return {
           performanceMode: parsed.performanceMode || 'normal',
-          gpuCompatibilityMode: !!parsed.gpuCompatibilityMode
+          gpuCompatibilityMode: !!parsed.gpuCompatibilityMode,
+          language: i18n.normalizeLanguage(parsed.language)
         };
       }
     }
   } catch (_) {}
-  return { performanceMode: 'normal', gpuCompatibilityMode: false };
+  return { performanceMode: 'normal', gpuCompatibilityMode: false, language: 'fr' };
 }
 
 const earlyGpuPrefs = readEarlyDesktopGpuPrefs();
+const earlyLanguage = earlyGpuPrefs.language || 'fr';
+i18n.setLanguage(earlyLanguage);
+googleAuth.setLanguage(earlyLanguage);
+googleCalendar.setLanguage(earlyLanguage);
+updateService.setLanguage(earlyLanguage);
+
 if (earlyGpuPrefs.performanceMode !== 'potato' && !earlyGpuPrefs.gpuCompatibilityMode) {
   app.commandLine.appendSwitch('enable-gpu-rasterization');
   app.commandLine.appendSwitch('enable-zero-copy');
@@ -49,7 +57,11 @@ if (earlyGpuPrefs.performanceMode !== 'potato' && !earlyGpuPrefs.gpuCompatibilit
   // Mode compatibilité GPU : évite enable-zero-copy sur certains chipsets Intel/AMD ou VM
   app.commandLine.appendSwitch('enable-gpu-rasterization');
 }
-app.commandLine.appendSwitch('lang', 'fr-FR');
+if (earlyLanguage === 'fr') {
+  app.commandLine.appendSwitch('lang', 'fr-FR');
+} else {
+  app.commandLine.appendSwitch('lang', i18n.getLocale(earlyLanguage));
+}
 
 // Protection globale contre les interruptions inattendues du processus principal
 process.on('uncaughtException', (err) => {
@@ -111,8 +123,14 @@ let desktopPrefs = {
   backupDirectory: null,
   launchOnStartup: false,
   performanceMode: 'normal',
-  gpuCompatibilityMode: false
+  gpuCompatibilityMode: false,
+  language: earlyLanguage || 'fr'
 };
+
+function _t(str, vars, langOverride) {
+  const activeLang = langOverride || (desktopPrefs && desktopPrefs.language) || earlyLanguage || 'fr';
+  return i18n.t(str, vars, activeLang);
+}
 
 function getDesktopPrefsPath() {
   return path.join(app.getPath('userData'), 'desktop-preferences.json');
@@ -129,7 +147,8 @@ function loadDesktopPrefsSync() {
           backupDirectory: (typeof parsed.backupDirectory === 'string' && parsed.backupDirectory.trim()) ? parsed.backupDirectory.trim() : null,
           launchOnStartup: !!parsed.launchOnStartup,
           performanceMode: parsed.performanceMode || 'normal',
-          gpuCompatibilityMode: !!parsed.gpuCompatibilityMode
+          gpuCompatibilityMode: !!parsed.gpuCompatibilityMode,
+          language: i18n.normalizeLanguage(parsed.language)
         };
       }
     }
@@ -147,7 +166,8 @@ async function saveDesktopPrefs(patch = {}) {
       : desktopPrefs.backupDirectory,
     launchOnStartup: patch.launchOnStartup !== undefined ? !!patch.launchOnStartup : !!desktopPrefs.launchOnStartup,
     performanceMode: patch.performanceMode !== undefined ? (patch.performanceMode || 'normal') : (desktopPrefs.performanceMode || 'normal'),
-    gpuCompatibilityMode: patch.gpuCompatibilityMode !== undefined ? !!patch.gpuCompatibilityMode : !!desktopPrefs.gpuCompatibilityMode
+    gpuCompatibilityMode: patch.gpuCompatibilityMode !== undefined ? !!patch.gpuCompatibilityMode : !!desktopPrefs.gpuCompatibilityMode,
+    language: patch.language !== undefined ? i18n.normalizeLanguage(patch.language) : i18n.normalizeLanguage(desktopPrefs.language)
   };
   try {
     const prefsPath = getDesktopPrefsPath();
@@ -349,7 +369,7 @@ function applyWindowsLoginItem(enabled) {
         const details = {
           target: targetExe,
           cwd: targetCwd,
-          description: 'Antigravité - Application personnelle de gestion locale',
+          description: _t('Antigravité - Application personnelle de gestion locale'),
           appUserModelId: 'fr.antigravite.app'
         };
         if (targetArgs) {
@@ -479,6 +499,60 @@ function getAppIconPath() {
  * Crée l'icône dans la zone de notification Windows (System Tray)
  * avec raccourci d'ouverture et commande de fermeture définitive.
  */
+function applySpellCheckerLanguage(targetSession, lang) {
+  if (!targetSession || typeof targetSession.setSpellCheckerLanguages !== 'function') return;
+  const normalized = i18n.normalizeLanguage(lang);
+  if (normalized === 'fr') {
+    targetSession.setSpellCheckerLanguages(['fr-FR', 'fr']);
+  } else {
+    targetSession.setSpellCheckerLanguages(i18n.getSpellcheckLanguages(normalized));
+  }
+}
+
+function refreshTrayMenu() {
+  if (!tray) return;
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: _t('Ouvrir Antigravité'),
+      click: () => restoreAndFocusWindow()
+    },
+    { type: 'separator' },
+    {
+      label: _t('Quitter Antigravité'),
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      }
+    }
+  ]);
+  tray.setContextMenu(contextMenu);
+}
+
+function applyDesktopLanguage(lang) {
+  const nextLang = i18n.normalizeLanguage(lang);
+  i18n.setLanguage(nextLang);
+  googleAuth.setLanguage(nextLang);
+  googleCalendar.setLanguage(nextLang);
+  updateService.setLanguage(nextLang);
+  refreshTrayMenu();
+  try {
+    if (session && session.defaultSession) {
+      applySpellCheckerLanguage(session.defaultSession, nextLang);
+    }
+  } catch (err) {
+    console.warn('[Spellcheck] Erreur mise à jour langue session par défaut:', err.message);
+  }
+  try {
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+      applySpellCheckerLanguage(mainWindow.webContents.session, nextLang);
+      mainWindow.webContents.send('antigravite:language-changed', nextLang);
+    }
+  } catch (err) {
+    console.warn('[Spellcheck] Erreur mise à jour langue fenêtre:', err.message);
+  }
+  return nextLang;
+}
+
 function createTray() {
   if (tray) return;
 
@@ -488,22 +562,7 @@ function createTray() {
     tray = new Tray(trayImage);
     tray.setToolTip('Antigravité');
 
-    const contextMenu = Menu.buildFromTemplate([
-      {
-        label: 'Ouvrir Antigravité',
-        click: () => restoreAndFocusWindow()
-      },
-      { type: 'separator' },
-      {
-        label: 'Quitter Antigravité',
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        }
-      }
-    ]);
-
-    tray.setContextMenu(contextMenu);
+    refreshTrayMenu();
 
     tray.on('click', () => {
       restoreAndFocusWindow();
@@ -584,8 +643,8 @@ function createWindow() {
   });
 
   try {
-    if (mainWindow.webContents && mainWindow.webContents.session && typeof mainWindow.webContents.session.setSpellCheckerLanguages === 'function') {
-      mainWindow.webContents.session.setSpellCheckerLanguages(['fr-FR', 'fr']);
+    if (mainWindow.webContents && mainWindow.webContents.session) {
+      applySpellCheckerLanguage(mainWindow.webContents.session, desktopPrefs.language);
     }
   } catch (e) {
     console.warn('[Spellcheck] Erreur configuration langue window session:', e.message);
@@ -677,14 +736,14 @@ function createWindow() {
         });
       } else {
         template.push({
-          label: 'Aucune suggestion',
+          label: _t('Aucune suggestion'),
           enabled: false
         });
       }
 
       template.push({ type: 'separator' });
       template.push({
-        label: `Ajouter « ${params.misspelledWord} » au dictionnaire`,
+        label: _t('Ajouter « {word} » au dictionnaire', { word: params.misspelledWord }),
         click: () => mainWindow.webContents.session.addWordToSpellcheckerDictionary(params.misspelledWord)
       });
       template.push({ type: 'separator' });
@@ -692,17 +751,17 @@ function createWindow() {
 
     // 2. Actions standards d'édition de texte (si zone éditable ou sélection présente)
     if (params.isEditable) {
-      template.push({ role: 'undo', label: 'Annuler' });
-      template.push({ role: 'redo', label: 'Rétablir' });
+      template.push({ role: 'undo', label: _t('Annuler') });
+      template.push({ role: 'redo', label: _t('Rétablir') });
       template.push({ type: 'separator' });
-      template.push({ role: 'cut', label: 'Couper' });
-      template.push({ role: 'copy', label: 'Copier' });
-      template.push({ role: 'paste', label: 'Coller' });
+      template.push({ role: 'cut', label: _t('Couper') });
+      template.push({ role: 'copy', label: _t('Copier') });
+      template.push({ role: 'paste', label: _t('Coller') });
       template.push({ type: 'separator' });
-      template.push({ role: 'selectAll', label: 'Tout sélectionner' });
+      template.push({ role: 'selectAll', label: _t('Tout sélectionner') });
     } else if (params.selectionText && params.selectionText.trim().length > 0) {
-      template.push({ role: 'copy', label: 'Copier' });
-      template.push({ role: 'selectAll', label: 'Tout sélectionner' });
+      template.push({ role: 'copy', label: _t('Copier') });
+      template.push({ role: 'selectAll', label: _t('Tout sélectionner') });
     }
 
     // N'afficher le menu contextuel que s'il contient au moins une action pertinente
@@ -735,7 +794,7 @@ function createWindow() {
 
 ipcMain.handle('antigravite:save-backup', async (_event, data) => {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new Error('Les données de sauvegarde sont invalides.');
+    throw new Error(_t('Les données de sauvegarde sont invalides.'));
   }
 
   const backupDirectory = getActiveBackupDirectory();
@@ -763,7 +822,7 @@ ipcMain.handle('antigravite:list-backups', async () => {
 
 ipcMain.handle('antigravite:read-backup', async (_event, filenameOrPath) => {
   if (!filenameOrPath || typeof filenameOrPath !== 'string') {
-    throw new Error('Nom de fichier ou chemin de sauvegarde invalide.');
+    throw new Error(_t('Nom de fichier ou chemin de sauvegarde invalide.'));
   }
 
   const activeDir = getActiveBackupDirectory();
@@ -772,7 +831,7 @@ ipcMain.handle('antigravite:read-backup', async (_event, filenameOrPath) => {
   if (path.isAbsolute(filenameOrPath)) {
     targetPath = path.resolve(filenameOrPath);
     if (!isPathInsideDir(targetPath, activeDir) && !isPathInsideDir(targetPath, defaultDir)) {
-      throw new Error('Accès interdit en dehors du répertoire des sauvegardes.');
+      throw new Error(_t('Accès interdit en dehors du répertoire des sauvegardes.'));
     }
   } else {
     const safeName = path.basename(filenameOrPath);
@@ -793,7 +852,7 @@ ipcMain.handle('antigravite:delete-backup-file', async (_event, filenameOrPath) 
   if (path.isAbsolute(filenameOrPath)) {
     targetPath = path.resolve(filenameOrPath);
     if (!isPathInsideDir(targetPath, activeDir) && !isPathInsideDir(targetPath, defaultDir)) {
-      throw new Error('Accès interdit en dehors du répertoire des sauvegardes.');
+      throw new Error(_t('Accès interdit en dehors du répertoire des sauvegardes.'));
     }
   } else {
     targetPath = path.join(activeDir, path.basename(filenameOrPath));
@@ -845,7 +904,7 @@ ipcMain.handle('antigravite:select-backup-directory', async () => {
   const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : BrowserWindow.getFocusedWindow();
   const previousDir = getActiveBackupDirectory();
   const result = await dialog.showOpenDialog(win, {
-    title: 'Choisir le dossier des sauvegardes Antigravité',
+    title: _t('Choisir le dossier des sauvegardes Antigravité'),
     defaultPath: previousDir,
     properties: ['openDirectory', 'createDirectory']
   });
@@ -883,7 +942,7 @@ ipcMain.handle('antigravite:open-backup-directory', async () => {
 
 ipcMain.handle('antigravite:copy-backups-to-directory', async (_event, { fromDir, toDir } = {}) => {
   if (!fromDir || !toDir || typeof fromDir !== 'string' || typeof toDir !== 'string') {
-    throw new Error('Chemins de sauvegarde invalides.');
+    throw new Error(_t('Chemins de sauvegarde invalides.'));
   }
   const srcResolved = path.resolve(fromDir);
   const dstResolved = path.resolve(toDir);
@@ -981,7 +1040,7 @@ function getCustomWallpaperFilePath() {
 
 ipcMain.handle('antigravite:save-custom-wallpaper', async (_event, dataUrl) => {
   if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length > 10 * 1024 * 1024) {
-    throw new Error('Image de fond d\'écran invalide ou trop volumineuse.');
+    throw new Error(_t("Image de fond d'écran invalide ou trop volumineuse."));
   }
   const target = getCustomWallpaperFilePath();
   const tmp = `${target}.${Date.now()}.tmp`;
@@ -1060,19 +1119,19 @@ async function copyMusicFilesToPersonalFolder(filePaths) {
 
     try {
       if (!fsSync.existsSync(srcPath)) {
-        results.errors.push({ file: srcPath, error: 'Fichier introuvable sur le disque.' });
+        results.errors.push({ file: srcPath, error: _t('Fichier introuvable sur le disque.') });
         continue;
       }
 
       const srcStat = fsSync.statSync(srcPath);
       if (!srcStat.isFile()) {
-        results.errors.push({ file: srcPath, error: 'Le chemin ne correspond pas à un fichier valide.' });
+        results.errors.push({ file: srcPath, error: _t('Le chemin ne correspond pas à un fichier valide.') });
         continue;
       }
 
       const ext = path.extname(srcPath).toLowerCase();
       if (!allowedExts.has(ext)) {
-        results.errors.push({ file: path.basename(srcPath), error: `Format audio non pris en charge (${ext || 'inconnu'}).` });
+        results.errors.push({ file: path.basename(srcPath), error: _t('Format audio non pris en charge ({ext}).', { ext: ext || _t('inconnu') }) });
         continue;
       }
 
@@ -1124,7 +1183,7 @@ async function copyMusicFilesToPersonalFolder(filePaths) {
         const tempStat = await fs.stat(tempFilePath);
         if (tempStat.size !== srcStat.size) {
           await fs.unlink(tempFilePath).catch(() => {});
-          results.errors.push({ file: baseFileName, error: 'Copie incomplète : la taille sur disque ne correspond pas.' });
+          results.errors.push({ file: baseFileName, error: _t('Copie incomplète : la taille sur disque ne correspond pas.') });
           continue;
         }
         // Renommage atomique vers le nom définitif
@@ -1140,10 +1199,10 @@ async function copyMusicFilesToPersonalFolder(filePaths) {
         try {
           if (fsSync.existsSync(tempFilePath)) fsSync.unlinkSync(tempFilePath);
         } catch (_) {}
-        results.errors.push({ file: baseFileName, error: copyErr.message || 'Erreur lors de la copie physique du fichier.' });
+        results.errors.push({ file: baseFileName, error: copyErr.message || _t('Erreur lors de la copie physique du fichier.') });
       }
     } catch (err) {
-      results.errors.push({ file: path.basename(srcPath), error: err.message || 'Erreur inattendue.' });
+      results.errors.push({ file: path.basename(srcPath), error: err.message || _t('Erreur inattendue.') });
     }
   }
 
@@ -1188,12 +1247,12 @@ async function _safeStatMtime(targetPath) {
 ipcMain.handle('antigravite:select-and-copy-music', async () => {
   const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
   const result = await dialog.showOpenDialog(win, {
-    title: 'Sélectionner des morceaux de musique',
-    buttonLabel: 'Importer dans Antigravité',
+    title: _t('Sélectionner des morceaux de musique'),
+    buttonLabel: _t('Importer dans Antigravité'),
     properties: ['openFile', 'multiSelections'],
     filters: [
-      { name: 'Fichiers audio', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus', 'weba'] },
-      { name: 'Tous les fichiers', extensions: ['*'] }
+      { name: _t('Fichiers audio'), extensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus', 'weba'] },
+      { name: _t('Tous les fichiers'), extensions: ['*'] }
     ]
   });
 
@@ -1398,7 +1457,7 @@ ipcMain.handle('antigravite:show-notification', async (_event, options) => {
 
   try {
     const notif = new Notification({
-      title: options.title || 'Antigravité - Agenda',
+      title: options.title || _t('Antigravité - Agenda'),
       body: options.body || '',
       urgency: 'normal',
       silent: false
@@ -1454,7 +1513,8 @@ ipcMain.handle('antigravite:get-desktop-prefs', () => {
     isPackaged: app.isPackaged,
     backupDirectory: desktopPrefs.backupDirectory,
     activeBackupDir: activeDir,
-    defaultBackupDir: defaultDir
+    defaultBackupDir: defaultDir,
+    language: i18n.normalizeLanguage(desktopPrefs.language)
   };
 });
 
@@ -1469,7 +1529,11 @@ ipcMain.handle('antigravite:set-desktop-prefs', async (_event, prefs = {}) => {
       console.warn('[Startup] Erreur configuration démarrage Windows:', err.message);
     }
   }
-  return saveDesktopPrefs(nextPatch);
+  const saved = await saveDesktopPrefs(nextPatch);
+  if (nextPatch.language !== undefined) {
+    applyDesktopLanguage(saved.language);
+  }
+  return saved;
 });
 
 ipcMain.handle('antigravite:set-startup-setting', async (_event, enabled) => {
@@ -1630,11 +1694,9 @@ async function bootApplication() {
     }
   }
 
-  // Configuration du correcteur orthographique pour les saisies (Français uniquement)
+  // Configuration du correcteur orthographique et de la langue active au démarrage
   try {
-    if (session && session.defaultSession && typeof session.defaultSession.setSpellCheckerLanguages === 'function') {
-      session.defaultSession.setSpellCheckerLanguages(['fr-FR', 'fr']);
-    }
+    applyDesktopLanguage(desktopPrefs.language);
   } catch (err) {
     console.warn('[Spellcheck] Erreur de configuration de la langue orthographique:', err.message);
   }

@@ -69,14 +69,14 @@
         <h1 class="splash-title">Antigravité</h1>
       </div>
       <div class="splash-greeting-container">
-        <h2 id="splash-greeting" class="splash-greeting">Bonjour ! Passez une excellente journée !</h2>
-        <p id="splash-status" class="splash-status">Préparation de votre espace et actualisation de l'agenda...</p>
+        <h2 id="splash-greeting" class="splash-greeting" data-i18n-dynamic="true">Bonjour ! Passez une excellente journée !</h2>
+        <p id="splash-status" class="splash-status" data-i18n-dynamic="true">Préparation de votre espace et actualisation de l'agenda...</p>
       </div>
       <div class="splash-progress-wrapper">
         <div class="splash-progress-track">
           <div id="splash-progress-bar" class="splash-progress-bar"></div>
         </div>
-        <p id="splash-substatus" class="splash-substatus">Initialisation du moteur local...</p>
+        <p id="splash-substatus" class="splash-substatus" data-i18n-dynamic="true">Initialisation du moteur local...</p>
       </div>
     </div>
   </div>
@@ -177,14 +177,14 @@
         <div class="sidebar-day-progress-header">
           <div class="sidebar-day-progress-label">
             <span class="sidebar-day-progress-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
-            <span id="sidebar-day-progress-time">--:--</span>
+            <span id="sidebar-day-progress-time" data-i18n-dynamic="true">--:--</span>
           </div>
-          <span id="sidebar-day-progress-percent" class="sidebar-day-progress-percent" style="display: none;"></span>
+          <span id="sidebar-day-progress-percent" class="sidebar-day-progress-percent" style="display: none;" data-i18n-dynamic="true"></span>
         </div>
-        <div class="sidebar-day-progress-track" id="sidebar-day-progress-track">
+        <div class="sidebar-day-progress-track" id="sidebar-day-progress-track" data-i18n-skip="true">
           <div id="sidebar-day-progress-bar" class="sidebar-day-progress-fill" style="width: 0%;"></div>
         </div>
-        <div id="sidebar-day-progress-remaining" class="sidebar-day-progress-sub" style="display: none;"></div>
+        <div id="sidebar-day-progress-remaining" class="sidebar-day-progress-sub" style="display: none;" data-i18n-dynamic="true"></div>
       </div>
 
       <!-- Mini-lecteur de musique dans le volet latéral (affiché SEULEMENT lorsqu'il y a de la musique) -->
@@ -192,8 +192,8 @@
         <div class="sidebar-music-track" id="sidebar-music-open-tab" title="Ouvrir l'espace Musique">
           <div class="sidebar-music-disc-mini"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
           <div class="sidebar-music-info">
-            <span id="sidebar-music-title" class="sidebar-music-title">Aucun morceau</span>
-            <span id="sidebar-music-artist" class="sidebar-music-artist">Antigravité Lofi</span>
+            <span id="sidebar-music-title" class="sidebar-music-title" data-i18n-dynamic="true">Aucun morceau</span>
+            <span id="sidebar-music-artist" class="sidebar-music-artist" data-i18n-dynamic="true">Antigravité Lofi</span>
           </div>
         </div>
 
@@ -242,7 +242,7 @@
         </button>
         <div class="theme-toggle">
           <span>Apparence</span>
-          <button id="theme-toggle-btn" class="btn btn-secondary btn-sm" title="Basculer le thème clair / sombre"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> <span>Mode clair</span></button>
+          <button id="theme-toggle-btn" class="btn btn-secondary btn-sm" title="Basculer le thème clair / sombre" data-i18n-dynamic="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> <span>Mode clair</span></button>
         </div>
       </div>
     </aside>
@@ -253,8 +253,8 @@
       <!-- Barre supérieure -->
       <header class="top-bar">
         <div class="top-bar-title" style="display: flex; align-items: center; gap: 10px;">
-          <button type="button" id="btn-toggle-sidebar" class="btn-icon btn-toggle-sidebar" title="Réduire / Développer le volet latéral (Ctrl+B)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-          <h2 id="current-screen-title">Tableau de bord</h2>
+          <button type="button" id="btn-toggle-sidebar" class="btn-icon btn-toggle-sidebar" title="Réduire / Développer le volet latéral (Ctrl+B)" data-i18n-dynamic="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <h2 id="current-screen-title" data-i18n-dynamic="true">Tableau de bord</h2>
         </div>
         <div class="top-bar-actions">
           <button type="button" id="btn-quick-search-trigger" class="btn btn-secondary btn-sm quick-search-btn" title="Recherche universelle (Ctrl+F)">
@@ -291,9 +291,9 @@
         <!-- Bannière d'accueil avec Horloge temps réel -->
         <div class="dashboard-hero-card">
           <div class="hero-welcome">
-            <h2 id="dashboard-greeting" class="hero-greeting">Bonjour ! Passez une excellente journée !</h2>
+            <h2 id="dashboard-greeting" class="hero-greeting" data-i18n-dynamic="true">Bonjour ! Passez une excellente journée !</h2>
             <div class="hero-subtitle-wrapper" style="display: flex; align-items: center; gap: 8px;">
-              <p id="dashboard-subtitle" class="hero-subtitle hero-subtitle-quote" style="margin: 0;">Je suis là pour vous aider à vous organiser sereinement.</p>
+              <p id="dashboard-subtitle" class="hero-subtitle hero-subtitle-quote" style="margin: 0;" data-i18n-dynamic="true">Je suis là pour vous aider à vous organiser sereinement.</p>
               <button type="button" id="btn-dashboard-shuffle-quote" class="btn-icon-subtle dashboard-quote-shuffle-btn" onclick="App.shuffleDashboardQuote()" title="Changer la pensée inspirante" aria-label="Changer la pensée inspirante">
                 <svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
               </button>
@@ -301,10 +301,10 @@
           </div>
           <div class="hero-clock-box">
             <div class="clock-time-wrapper">
-              <span id="dashboard-clock-time" class="clock-digits">12:00</span>
-              <span id="dashboard-clock-seconds" class="clock-seconds">:00</span>
+              <span id="dashboard-clock-time" class="clock-digits" data-i18n-dynamic="true">12:00</span>
+              <span id="dashboard-clock-seconds" class="clock-seconds" data-i18n-dynamic="true">:00</span>
             </div>
-            <div id="dashboard-clock-date" class="clock-date-text">Lundi 1 janvier 2026</div>
+            <div id="dashboard-clock-date" class="clock-date-text" data-i18n-dynamic="true">Lundi 1 janvier 2026</div>
           </div>
         </div>
 
@@ -349,7 +349,7 @@
               <span class="panel-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span>Tâches prévues aujourd'hui</span></span>
               <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); App.navigate('tasks')">Voir tout</button>
             </div>
-            <div id="dashboard-planned-tasks" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div id="dashboard-planned-tasks" style="display:flex; flex-direction:column; gap:8px;" data-i18n-skip="true"></div>
           </div>
 
           <div class="dashboard-panel" id="dashboard-panel-agenda">
@@ -357,7 +357,7 @@
               <span class="panel-title" onclick="App.navigate('agenda')" title="Accéder à l'agenda complet" style="cursor: pointer; min-width: 0; flex: 1 1 auto;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 <span class="panel-title-text">Créneaux du jour</span>
-                <span id="dashboard-events-count-badge" class="badge dashboard-events-count-badge" style="font-size: 0.72rem; padding: 0 6px; background: rgba(99,102,241,0.15); color: var(--accent); display: none;">0</span>
+                <span id="dashboard-events-count-badge" class="badge dashboard-events-count-badge" style="font-size: 0.72rem; padding: 0 6px; background: rgba(99,102,241,0.15); color: var(--accent); display: none;" data-i18n-dynamic="true">0</span>
               </span>
               <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
                 <!-- Bascule Vue Mini-Agenda / Vue Liste -->
@@ -372,7 +372,7 @@
                 <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); App.navigate('agenda')" title="Consulter l'agenda complet" style="flex-shrink: 0; padding: 0 10px;">Voir tout</button>
               </div>
             </div>
-            <div id="dashboard-today-events" class="dashboard-today-events-container" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div id="dashboard-today-events" class="dashboard-today-events-container" style="display:flex; flex-direction:column; gap:8px;" data-i18n-skip="true"></div>
           </div>
 
           <div class="dashboard-panel">
@@ -383,7 +383,7 @@
                 <button class="btn btn-primary btn-sm" style="min-width: 30px; padding: 0 8px;" onclick="event.stopPropagation(); App.navigate('notes'); if(window.NotesManager) NotesManager.createNewNote();" title="Créer une nouvelle note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
               </div>
             </div>
-            <div id="dashboard-recent-notes" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div id="dashboard-recent-notes" style="display:flex; flex-direction:column; gap:8px;" data-i18n-skip="true"></div>
           </div>
         </div>
       </section>
@@ -422,12 +422,21 @@
             </select>
           </div>
           <div class="tasks-toolbar-actions">
-            <button id="btn-tasks-toggle-collapse" class="btn btn-secondary btn-sm" title="Tout replier au premier niveau"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg> <span>Tout replier</span></button>
+            <button id="btn-tasks-toggle-collapse" class="btn btn-secondary btn-sm" title="Tout replier au premier niveau" data-i18n-dynamic="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg> <span>Tout replier</span></button>
             <button id="btn-new-task" class="btn btn-primary btn-sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>Ajouter une tâche</span></button>
           </div>
         </div>
 
-        <div id="tasks-tree-container" class="task-tree"></div>
+        <!-- Ajout express d'une tâche en 1 ligne (Entrée) -->
+        <div class="tasks-quick-add-bar" id="tasks-quick-add-bar">
+          <span class="tasks-quick-add-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </span>
+          <input type="text" id="task-quick-add-input" class="tasks-quick-add-input" placeholder="Ajout rapide : saisissez une tâche et appuyez sur Entrée..." autocomplete="off" spellcheck="true" aria-label="Ajouter une tâche rapidement">
+          <button type="button" id="btn-task-quick-add-submit" class="btn btn-primary btn-sm tasks-quick-add-btn" title="Ajouter immédiatement (Entrée)">Ajouter</button>
+        </div>
+
+        <div id="tasks-tree-container" class="task-tree" data-i18n-skip="true"></div>
       </section>
 
       <!-- ÉCRAN 3 : PROJETS -->
@@ -443,7 +452,7 @@
 
             <!-- Déplier / Replier tout (bouton unique toggle) -->
             <div class="project-collapse-actions" style="display: inline-flex; align-items: center; gap: 4px;">
-              <button type="button" id="btn-projects-toggle-collapse" class="btn btn-secondary btn-sm" title="Tout replier au premier niveau"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg> <span>Tout replier</span></button>
+              <button type="button" id="btn-projects-toggle-collapse" class="btn btn-secondary btn-sm" title="Tout replier au premier niveau" data-i18n-dynamic="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg> <span>Tout replier</span></button>
             </div>
 
             <!-- Bascule d'affichage Grille / Lignes -->
@@ -454,7 +463,7 @@
             <button id="btn-new-project" class="btn btn-primary btn-sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>Nouveau projet</span></button>
           </div>
         </div>
-        <div id="projects-grid-container" class="projects-grid"></div>
+        <div id="projects-grid-container" class="projects-grid" data-i18n-skip="true"></div>
       </section>
 
       <!-- ÉCRAN 4 : AGENDA -->
@@ -477,7 +486,7 @@
           </div>
 
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <div id="agenda-google-indicator" class="google-sync-indicator disconnected" title="Statut de connexion Google Agenda (cliquez pour gérer)">
+            <div id="agenda-google-indicator" class="google-sync-indicator disconnected" title="Statut de connexion Google Agenda (cliquez pour gérer)" data-i18n-dynamic="true">
               <span class="sync-dot"></span>
               <span class="sync-label">Google Agenda</span>
             </div>
@@ -491,15 +500,15 @@
 
         <div class="calendar-container" id="agenda-main-container">
           <div id="calendar-week-view" style="display: flex; flex-direction: column; flex: 1; height: 100%; min-height: 0;">
-            <div id="calendar-weekdays-container" class="calendar-weekdays"></div>
-            <div id="calendar-allday-container" class="calendar-allday-row" style="display: none;"></div>
-            <div id="calendar-body-container" class="calendar-body"></div>
+            <div id="calendar-weekdays-container" class="calendar-weekdays" data-i18n-skip="true"></div>
+            <div id="calendar-allday-container" class="calendar-allday-row" style="display: none;" data-i18n-skip="true"></div>
+            <div id="calendar-body-container" class="calendar-body" data-i18n-skip="true"></div>
           </div>
           <div id="calendar-month-view" style="display: none; flex-direction: column; flex: 1; height: 100%; min-height: 0; overflow-y: auto;">
-            <div id="calendar-month-header" class="calendar-weekdays" style="grid-template-columns: repeat(7, 1fr);">
+            <div id="calendar-month-header" class="calendar-weekdays" style="grid-template-columns: repeat(7, 1fr);" data-i18n-skip="true">
               <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
             </div>
-            <div id="calendar-month-grid" class="calendar-month-grid"></div>
+            <div id="calendar-month-grid" class="calendar-month-grid" data-i18n-skip="true"></div>
           </div>
         </div>
       </section>
@@ -514,7 +523,7 @@
             <!-- Filtres Dossiers & Projets -->
             <div style="padding: 0 10px 8px 10px; display: flex; flex-direction: column; gap: 6px;">
               <div style="display: flex; gap: 6px; align-items: center;">
-                <select id="notes-filter-folder" class="form-control" style="font-size: 0.78rem; height: 30px; padding: 2px 8px; flex: 1; cursor: pointer;" title="Filtrer par dossier de notes">
+                <select id="notes-filter-folder" class="form-control" style="font-size: 0.78rem; height: 30px; padding: 2px 8px; flex: 1; cursor: pointer;" title="Filtrer par dossier de notes" data-i18n-skip-children="true">
                   <option value="all">📁 Tous les dossiers</option>
                 </select>
                 <button type="button" id="btn-new-folder" class="btn btn-secondary btn-sm" onclick="NotesManager.promptNewFolder();" style="height: 30px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.75rem;" title="Nouveau dossier de notes">
@@ -522,7 +531,7 @@
                   <span>+</span>
                 </button>
               </div>
-              <select id="notes-filter-project" class="form-control" style="font-size: 0.78rem; height: 30px; padding: 2px 8px; width: 100%; cursor: pointer;" title="Filtrer par projet">
+              <select id="notes-filter-project" class="form-control" style="font-size: 0.78rem; height: 30px; padding: 2px 8px; width: 100%; cursor: pointer;" title="Filtrer par projet" data-i18n-skip-children="true">
                 <option value="all">📂 Tous les projets</option>
                 <option value="personal">👤 Notes personnelles (sans projet)</option>
               </select>
@@ -534,7 +543,7 @@
                 <button id="btn-new-note" class="btn-icon" title="Nouvelle note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
               </div>
             </div>
-            <div id="notes-list-container" class="notes-list"></div>
+            <div id="notes-list-container" class="notes-list" data-i18n-skip="true"></div>
           </div>
 
           <div class="notes-editor-container">
@@ -553,7 +562,7 @@
               <!-- Groupe Dossier -->
               <div class="note-bar-group">
                 <span class="note-bar-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> <span>Dossier :</span></span>
-                <select id="note-input-folder" class="note-bar-select note-folder-select" title="Classer cette note dans un dossier"></select>
+                <select id="note-input-folder" class="note-bar-select note-folder-select" title="Classer cette note dans un dossier" data-i18n-skip-children="true"></select>
               </div>
 
               <div class="note-bar-divider"></div>
@@ -561,7 +570,7 @@
               <!-- Groupe Projet -->
               <div class="note-bar-group">
                 <span class="note-bar-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> <span>Projet :</span></span>
-                <select id="note-input-project" class="note-bar-select note-project-select"></select>
+                <select id="note-input-project" class="note-bar-select note-project-select" data-i18n-skip-children="true"></select>
               </div>
 
               <div class="note-bar-divider"></div>
@@ -569,7 +578,7 @@
               <!-- Groupe Agenda (Liaison, Accès direct et Création de créneau sur le même niveau) -->
               <div class="note-bar-group note-bar-group-agenda">
                 <span class="note-bar-label" title="Lier cette note à un créneau de votre Agenda"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span>Agenda :</span></span>
-                <select id="note-input-event" class="note-bar-select note-event-select" title="Associer à un créneau de votre agenda"></select>
+                <select id="note-input-event" class="note-bar-select note-event-select" title="Associer à un créneau de votre agenda" data-i18n-skip-children="true"></select>
                 <button type="button" id="btn-note-view-event" class="btn btn-secondary btn-sm note-icon-btn" style="display:none;" title="Consulter ce créneau dans l'Agenda">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 </button>
@@ -584,7 +593,7 @@
             <div class="note-agenda-bar note-task-bar" id="note-task-bar">
               <div class="note-bar-group note-bar-group-task">
                 <span class="note-bar-label" title="Lier cette note à une tâche"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> <span>Tâche :</span></span>
-                <select id="note-input-task" class="note-bar-select note-task-select" title="Associer cette note à une tâche"></select>
+                <select id="note-input-task" class="note-bar-select note-task-select" title="Associer cette note à une tâche" data-i18n-skip-children="true"></select>
                 <button type="button" id="btn-note-view-task" class="btn btn-secondary btn-sm note-icon-btn" style="display:none;" title="Ouvrir la tâche associée">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 </button>
@@ -764,7 +773,7 @@
               </button>
             </div>
           </div>
-          <div id="notes-folders-grid" class="notes-folders-grid"></div>
+          <div id="notes-folders-grid" class="notes-folders-grid" data-i18n-skip="true"></div>
         </div>
       </section>
 
@@ -773,20 +782,6 @@
         <div class="constellation-screen-wrapper">
           <!-- Barre d'outils supérieure flottante -->
           <div class="constellation-toolbar">
-            <!-- Sélecteur de mode de disposition (Arbre horizontal / Constellation rayonnante) -->
-            <div class="constellation-toolbar-group">
-              <div class="segmented-group" id="constellation-mode-segmented">
-                <button type="button" class="btn btn-sm active" id="btn-constellation-mode-tree" data-mode="tree" title="Arbre décisionnel horizontal (de gauche à droite)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-                  <span>Arbre décisionnel</span>
-                </button>
-                <button type="button" class="btn btn-sm" id="btn-constellation-mode-radial" data-mode="radial" title="Constellation rayonnante (depuis le centre)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M5 17L12 5L19 15Z"/><circle cx="12" cy="5" r="2.5" fill="currentColor"/><circle cx="5" cy="17" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/></svg>
-                  <span>Constellation rayonnante</span>
-                </button>
-              </div>
-            </div>
-
             <!-- Filtres rapides par type -->
             <div class="constellation-toolbar-group constellation-filters-group">
               <button type="button" class="btn btn-sm filter-pill active" id="filter-constellation-projects" data-filter="projects" title="Afficher ou masquer les projets">
@@ -843,19 +838,19 @@
           </div>
 
           <!-- Canevas Whiteboard infini (Pan & Zoom) -->
-          <div id="constellation-viewport" class="constellation-viewport" tabindex="0" role="region" aria-label="Espace de travail Constellation">
+          <div id="constellation-viewport" class="constellation-viewport constellation-mode-radial" tabindex="0" role="region" aria-label="Espace de travail Constellation">
             <!-- Couche Canvas haute performance pour les liaisons et orbes LOD -->
             <canvas id="constellation-edges-canvas" class="constellation-edges-canvas" aria-hidden="true"></canvas>
             <div id="constellation-canvas" class="constellation-canvas">
               <!-- Couche SVG héritée (conservée légère / vide) -->
               <svg id="constellation-svg" class="constellation-svg" aria-hidden="true"></svg>
               <!-- Couche DOM virtualisée pour les cartes de nœuds interactives visibles -->
-              <div id="constellation-nodes-container" class="constellation-nodes-container"></div>
+              <div id="constellation-nodes-container" class="constellation-nodes-container" data-i18n-skip="true"></div>
             </div>
 
             <!-- Astuce et statistiques discrètes en bas -->
             <div class="constellation-footer-info">
-              <span id="constellation-stats-badge" class="constellation-stats-badge">Chargement...</span>
+              <span id="constellation-stats-badge" class="constellation-stats-badge" data-i18n-dynamic="true">Chargement...</span>
               <span class="constellation-hint-pill">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 <span>Maintenir le clic gauche pour naviguer · Molette pour zoomer · Clic sur un nœud pour ouvrir</span>
@@ -914,7 +909,7 @@
               <div class="focus-ring-content">
                 <span id="focus-current-mode-label" class="focus-current-mode-label">Focus (25m)</span>
                 <div id="focus-timer-digits" class="focus-timer-digits">25:00</div>
-                <span class="focus-shortcut-hint"><kbd>Espace</kbd> : Démarrer / Pause</span>
+                <span class="focus-shortcut-hint" data-i18n-html="html.block.1"><kbd>Espace</kbd> : Démarrer / Pause</span>
               </div>
             </div>
 
@@ -939,7 +934,7 @@
             <!-- Options de concentration & liaison multi-cibles -->
             <div class="focus-options-card">
               <div id="focus-daily-summary" class="focus-daily-summary" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-dim); padding-bottom: 6px; border-bottom: 1px solid var(--border-color);">
-                <span id="focus-daily-summary-text">0 session terminée aujourd'hui</span>
+                <span id="focus-daily-summary-text" data-i18n-dynamic="true">0 session terminée aujourd'hui</span>
                 <span id="focus-daily-minutes-text">0 min cumulées</span>
               </div>
               <div class="focus-option-item">
@@ -980,7 +975,7 @@
                         Choisir une playlist précise
                       </span>
                     </label>
-                    <select id="focus-playlist-select" class="form-control focus-playlist-select" style="display: none;" title="Sélectionnez l'ambiance ou la playlist souhaitée">
+                    <select id="focus-playlist-select" class="form-control focus-playlist-select" style="display: none;" title="Sélectionnez l'ambiance ou la playlist souhaitée" data-i18n-skip-children="true">
                       <option value="all">📁 Toutes les musiques</option>
                     </select>
                   </div>
@@ -1036,8 +1031,8 @@
               </div>
 
               <div class="music-now-playing">
-                <div id="music-track-title" class="music-track-title">Aucun morceau sélectionné</div>
-                <div id="music-track-artist" class="music-track-artist">Ajoutez des fichiers dans le dossier music/</div>
+                <div id="music-track-title" class="music-track-title" data-i18n-dynamic="true">Aucun morceau sélectionné</div>
+                <div id="music-track-artist" class="music-track-artist" data-i18n-dynamic="true">Ajoutez des fichiers dans le dossier music/</div>
                 <div id="music-track-badge" class="music-track-badge">LOCAL</div>
               </div>
 
@@ -1110,7 +1105,7 @@
               <!-- Menu déroulant de sélection de playlist -->
               <div style="display: flex; flex-direction: column; gap: 4px;">
                 <label for="select-active-playlist" style="font-size: 0.74rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0;">Playlist active :</label>
-                <select id="select-active-playlist" class="form-control" style="font-size: 0.8rem; height: 32px; padding: 2px 8px; width: 100%;">
+                <select id="select-active-playlist" class="form-control" style="font-size: 0.8rem; height: 32px; padding: 2px 8px; width: 100%;" data-i18n-skip-children="true">
                   <!-- Rempli dynamiquement : Playlists pré-faites (dossiers) & Personnalisées -->
                 </select>
               </div>
@@ -1118,7 +1113,7 @@
               <!-- Actions & statistiques de la playlist active -->
               <div id="active-playlist-info" class="active-playlist-info">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-                  <span id="active-playlist-track-count" style="font-size: 0.74rem; color: var(--text-muted);">29 morceaux • Préfaite</span>
+                  <span id="active-playlist-track-count" style="font-size: 0.74rem; color: var(--text-muted);" data-i18n-dynamic="true">29 morceaux • Préfaite</span>
                   <div id="custom-playlist-actions" style="display: none; align-items: center; gap: 4px;">
                     <button type="button" id="btn-add-tracks-to-playlist" class="btn btn-secondary btn-xs" title="Ajouter ou retirer des morceaux de cette playlist">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>Morceaux</span>
@@ -1134,7 +1129,7 @@
               </div>
 
               <!-- Pastilles / Filtres rapides de playlists -->
-              <div class="music-playlists-pills" id="music-playlists-pills">
+              <div class="music-playlists-pills" id="music-playlists-pills" data-i18n-skip="true">
                 <!-- Badges cliquables injectés dynamiquement -->
               </div>
             </div>
@@ -1145,7 +1140,7 @@
             <div class="music-playlist-header">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <h3 style="margin: 0; font-size: 1.05rem;">Liste des morceaux</h3>
-                <span id="music-track-count" class="badge" style="font-size: 0.75rem;">0 morceau</span>
+                <span id="music-track-count" class="badge" style="font-size: 0.75rem;" data-i18n-dynamic="true">0 morceau</span>
               </div>
               <input type="search" id="music-search-input" class="form-control" placeholder="Rechercher un morceau..." style="max-width: 200px; height: 32px; font-size: 0.8rem; padding: 2px 10px;">
             </div>
@@ -1183,14 +1178,14 @@
 
             <!-- Zone de dépôt (Drag & Drop de fichiers MP3) & Liste -->
             <div id="music-dropzone" class="music-playlist-container">
-              <div id="music-playlist-list" class="music-track-list">
+              <div id="music-playlist-list" class="music-track-list" data-i18n-skip="true">
                 <!-- Injecté dynamiquement par MusicManager -->
               </div>
             </div>
 
             <!-- Aide dossier pour l'utilisateur -->
             <div class="music-folder-hint">
-              <span style="display:inline-flex; align-items:center; gap:5px;"><svg class="app-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> <strong>Astuce :</strong> Déposez vos musiques dans le dossier <code>Antigravité/music/</code> pour qu'elles apparaissent automatiquement ici !</span>
+              <span style="display:inline-flex; align-items:center; gap:5px;" data-i18n-html="html.block.2"><svg class="app-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> <strong>Astuce :</strong> Déposez vos musiques dans le dossier <code>Antigravité/music/</code> pour qu'elles apparaissent automatiquement ici !</span>
             </div>
           </div>
 
@@ -1248,7 +1243,7 @@
           </div>
 
           <!-- Liste des éléments de la corbeille -->
-          <div id="trash-list-container" class="trash-list-container" style="display: none;"></div>
+          <div id="trash-list-container" class="trash-list-container" style="display: none;" data-i18n-skip="true"></div>
         </div>
       </section>
 
@@ -1258,7 +1253,7 @@
           <div class="screen-view-header backups-screen-header">
             <div>
               <h2 class="screen-view-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span>Système de Sauvegarde et Restauration Locale</span></h2>
-              <p class="screen-view-subtitle" id="last-backup-info">Chargement...</p>
+              <p class="screen-view-subtitle" id="last-backup-info" data-i18n-dynamic="true">Chargement...</p>
             </div>
             <div style="display:flex; gap:10px; align-items: center; flex-wrap: wrap;">
               <button id="btn-create-backup" class="btn btn-primary btn-sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span>Sauvegarder maintenant</span></button>
@@ -1284,7 +1279,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="backups-table-body"></tbody>
+              <tbody id="backups-table-body" data-i18n-skip="true"></tbody>
             </table>
           </div>
         </div>
@@ -1298,15 +1293,15 @@
             <div class="debrief-hero-header">
               <div class="debrief-hero-badge" id="debrief-period-badge">
                 <svg class="app-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>
-                <span id="debrief-period-label">Bilan de fin de journée</span>
+                <span id="debrief-period-label" data-i18n-dynamic="true">Bilan de fin de journée</span>
               </div>
             </div>
-            <h2 id="debrief-hero-title" class="debrief-hero-title">Bonsoir ! Voici ce qui a avancé aujourd'hui.</h2>
-            <p id="debrief-hero-phrase" class="debrief-hero-phrase">Chaque petit pas compte. Bravo pour le chemin parcouru aujourd'hui !</p>
+            <h2 id="debrief-hero-title" class="debrief-hero-title" data-i18n-dynamic="true">Bonsoir ! Voici ce qui a avancé aujourd'hui.</h2>
+            <p id="debrief-hero-phrase" class="debrief-hero-phrase" data-i18n-dynamic="true">Chaque petit pas compte. Bravo pour le chemin parcouru aujourd'hui !</p>
           </div>
 
           <!-- Zone de contenu dynamique -->
-          <div id="debrief-content-area" class="debrief-content-area"></div>
+          <div id="debrief-content-area" class="debrief-content-area" data-i18n-skip="true"></div>
 
           <!-- Barre d'actions zen -->
           <div class="debrief-footer-actions">
@@ -1373,6 +1368,42 @@
                ========================================== -->
           <div id="settings-pane-customization" class="settings-tab-pane active">
 
+            <!-- 0-bis. Langue du logiciel -->
+            <div class="settings-section" id="settings-section-language">
+              <h4 class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Langue de l'application</span></h4>
+              <p class="settings-section-desc">Choisissez la langue d'affichage de l'ensemble du logiciel (menus, boutons, dates, notifications et aide).</p>
+              <div class="language-options-grid" role="radiogroup" aria-label="Langue de l'application">
+                <button type="button" class="language-option-card active" data-lang-val="fr">
+                  <span class="language-code-badge" data-i18n-skip="true">FR</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">Français</span>
+                    <span class="language-card-sub">Langue d'origine</span>
+                  </span>
+                </button>
+                <button type="button" class="language-option-card" data-lang-val="en">
+                  <span class="language-code-badge" data-i18n-skip="true">EN</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">English</span>
+                    <span class="language-card-sub">Anglais</span>
+                  </span>
+                </button>
+                <button type="button" class="language-option-card" data-lang-val="de">
+                  <span class="language-code-badge" data-i18n-skip="true">DE</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">Deutsch</span>
+                    <span class="language-card-sub">Allemand</span>
+                  </span>
+                </button>
+                <button type="button" class="language-option-card" data-lang-val="es">
+                  <span class="language-code-badge" data-i18n-skip="true">ES</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">Español</span>
+                    <span class="language-card-sub">Espagnol</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <!-- 0. Message personnalisé & Salutations -->
             <div class="settings-section" id="settings-section-profile">
             <h4 class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Message personnalisé &amp; Salutations</span></h4>
@@ -1423,8 +1454,8 @@
               <!-- Aperçu en direct de la bannière personnalisée -->
               <div style="margin-top: 16px; padding: 12px 16px; background: var(--bg-secondary); border-radius: var(--radius-sm); border-left: 3px solid var(--accent);">
                 <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); font-weight: 700; display: block; margin-bottom: 4px;">Aperçu en direct de vos salutations</span>
-                <div id="preview-user-greeting" style="font-size: 0.95rem; font-weight: 600; color: var(--text-main);">Bonjour ! Passez une excellente journée !</div>
-                <div id="preview-user-phrase" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px;">Je suis là pour vous aider à vous organiser sereinement.</div>
+                <div id="preview-user-greeting" style="font-size: 0.95rem; font-weight: 600; color: var(--text-main);" data-i18n-skip="true">Bonjour ! Passez une excellente journée !</div>
+                <div id="preview-user-phrase" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px;" data-i18n-skip="true">Je suis là pour vous aider à vous organiser sereinement.</div>
               </div>
             </div>
           </div>
@@ -1558,7 +1589,7 @@
                   <span>Mes couleurs d'accentuation</span>
                   <span id="custom-accent-colors-count" style="font-size: 0.72rem; color: var(--text-dim); font-weight: normal;"></span>
                 </div>
-                <div id="custom-accent-colors-list" class="accent-options-list" style="margin-top: 4px;"></div>
+                <div id="custom-accent-colors-list" class="accent-options-list" style="margin-top: 4px;" data-i18n-skip="true"></div>
               </div>
             </div>
           </div>
@@ -1738,7 +1769,7 @@
                 <span>Mes créations de fonds d'écran</span>
                 <span id="custom-wallpapers-count" style="font-size: 0.72rem; color: var(--text-dim); font-weight: normal;"></span>
               </div>
-              <div id="custom-wallpapers-grid" class="wallpaper-presets-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 10px;"></div>
+              <div id="custom-wallpapers-grid" class="wallpaper-presets-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 10px;" data-i18n-skip="true"></div>
             </div>
 
             <!-- Contrôles avancés (Opacité & Flou de l'image) -->
@@ -1809,7 +1840,7 @@
                 </button>
               </div>
 
-              <div class="settings-info-box">
+              <div class="settings-info-box" data-i18n-html="html.glass.info">
                 • <strong>Équilibré :</strong> Flou moderne et translucidité douce préservant une lisibilité optimale.<br>
                 • <strong>Verre Dépoli :</strong> Effet translucide saisissant avec reflets lumineux et flou d'arrière-plan prononcé.<br>
                 • <strong>Opaque :</strong> Couleurs pleines sans transparence pour un contraste classique et net.
@@ -1864,7 +1895,7 @@
 
               </div>
 
-              <div id="agenda-notif-disabled-notice" style="display: none; margin-top: 12px; font-size: 0.8rem; color: var(--text-dim); background: var(--bg-primary); padding: 9px 13px; border-radius: var(--radius-sm); border-left: 3px solid var(--warning);">
+              <div id="agenda-notif-disabled-notice" style="display: none; margin-top: 12px; font-size: 0.8rem; color: var(--text-dim); background: var(--bg-primary); padding: 9px 13px; border-radius: var(--radius-sm); border-left: 3px solid var(--warning);" data-i18n-html="html.notif.none_active">
                 ℹ️ <strong>Aucun rappel actif :</strong> Vous ne recevrez aucune notification avant vos créneaux. Vos événements restent visibles normalement dans l'agenda.
               </div>
 
@@ -1916,7 +1947,7 @@
             <!-- 1. Activation / Désactivation des onglets d'Antigravité -->
             <div class="settings-section" id="settings-section-sidebar-tabs">
               <h4 class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg><span>Onglets du volet latéral</span></h4>
-              <p class="settings-section-desc">Activez, désactivez ou <strong>glissez-déposez les onglets</strong> pour personnaliser leur ordre d'affichage dans le volet latéral gauche.</p>
+              <p class="settings-section-desc" data-i18n-html="html.block.3">Activez, désactivez ou <strong>glissez-déposez les onglets</strong> pour personnaliser leur ordre d'affichage dans le volet latéral gauche.</p>
 
               <div class="sidebar-tabs-section-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
                 <span style="font-size: 0.78rem; color: var(--text-dim); display: inline-flex; align-items: center; gap: 6px;">
@@ -1998,7 +2029,7 @@
                     <span class="tab-toggle-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17L12 5L19 15Z"/><circle cx="12" cy="5" r="2.5" fill="currentColor"/><circle cx="5" cy="17" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/></svg></span>
                     <div>
                       <div class="tab-toggle-name">Constellation</div>
-                      <div class="tab-toggle-desc">Mind map &amp; arbre décisionnel global</div>
+                      <div class="tab-toggle-desc">Mind map &amp; vue Constellation globale</div>
                     </div>
                   </div>
                   <label class="tab-toggle-checkbox-wrapper" title="Activer ou désactiver l'onglet Constellation">
@@ -2069,7 +2100,7 @@
               </div>
               <div style="margin-top: 10px; font-size: 0.76rem; color: var(--text-dim); display: flex; align-items: center; gap: 5px;">
                 <svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
-                <span><em>Note : Les onglets <strong>Accueil</strong> et <strong>Paramètres</strong> restent toujours actifs pour vous garantir un accès permanent.</em></span>
+                <span data-i18n-html="html.block.4"><em>Note : Les onglets <strong>Accueil</strong> et <strong>Paramètres</strong> restent toujours actifs pour vous garantir un accès permanent.</em></span>
               </div>
             </div>
 
@@ -2198,8 +2229,8 @@
                 <p class="settings-section-desc">Connectez votre compte Google pour synchroniser vos événements avec Antigravité.</p>
               </div>
               <div style="display: flex; gap: 8px; align-items: center;">
-                <span id="google-offline-queue-badge" class="status-chip status-warning" style="display: none; font-size: 0.75rem;"></span>
-                <div id="google-connection-badge" class="status-chip status-disconnected">
+                <span id="google-offline-queue-badge" class="status-chip status-warning" style="display: none; font-size: 0.75rem;" data-i18n-dynamic="true"></span>
+                <div id="google-connection-badge" class="status-chip status-disconnected" data-i18n-dynamic="true">
                   <span class="status-dot status-dot-disconnected" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--text-dim);"></span> <span>Non connecté</span>
                 </div>
               </div>
@@ -2209,11 +2240,11 @@
             <div class="google-auth-card">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
-                  <div id="google-user-email" style="font-size: 0.92rem; font-weight: 600; color: var(--text-main);"></div>
-                  <div id="google-creds-summary" style="font-size: 0.8rem; color: var(--text-dim); margin-top: 2px;">Vérification des identifiants...</div>
+                  <div id="google-user-email" style="font-size: 0.92rem; font-weight: 600; color: var(--text-main);" data-i18n-skip="true"></div>
+                  <div id="google-creds-summary" style="font-size: 0.8rem; color: var(--text-dim); margin-top: 2px;" data-i18n-dynamic="true">Vérification des identifiants...</div>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                  <button id="btn-toggle-google-creds" class="btn btn-secondary btn-sm">Configurer Client ID / Secret</button>
+                  <button id="btn-toggle-google-creds" class="btn btn-secondary btn-sm" data-i18n-dynamic="true">Configurer Client ID / Secret</button>
                   <button id="btn-google-login" class="btn btn-primary btn-sm" disabled>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     <span>Se connecter avec Google</span>
@@ -2227,7 +2258,7 @@
 
               <!-- Formulaire pliable Client ID & Secret -->
               <div id="google-creds-form" style="display: none; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-color);">
-                <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
+                <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;" data-i18n-html="html.google.cloud_setup">
                   ℹ️ <strong>Configuration requise (Google Cloud) :</strong> Créez un ID client OAuth 2.0 de type <em>Application de bureau</em> dans la Google Cloud Console avec l'API <em>Google Calendar API</em> activée.
                 </div>
                 <div class="form-group" style="margin-bottom: 12px;">
@@ -2252,7 +2283,7 @@
                   <label for="google-calendar-select" style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); display: block; margin-bottom: 2px;">Calendrier synchronisé :</label>
                   <span style="font-size: 0.78rem; color: var(--text-dim);">Choisissez le calendrier Google à synchroniser avec Antigravité</span>
                 </div>
-                <select id="google-calendar-select" class="form-control" style="min-width: 240px; max-width: 320px;"></select>
+                <select id="google-calendar-select" class="form-control" style="min-width: 240px; max-width: 320px;" data-i18n-skip-children="true"></select>
               </div>
 
               <!-- Section Test Lecture Seule (Phase 2) -->
@@ -2267,7 +2298,7 @@
                     <span>Tester la lecture des événements</span>
                   </button>
                 </div>
-                <div id="google-test-fetch-results" style="display: none; margin-top: 12px;"></div>
+                <div id="google-test-fetch-results" style="display: none; margin-top: 12px;" data-i18n-skip="true"></div>
               </div>
 
             </div>
@@ -2292,10 +2323,10 @@
                 <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 250px;">
                   <div id="updater-status-icon" style="display:flex; align-items:center; line-height: 1;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></div>
                   <div>
-                    <div id="updater-status-title" style="font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 2px;">
+                    <div id="updater-status-title" style="font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 2px;" data-i18n-dynamic="true">
                       Prêt à vérifier
                     </div>
-                    <div id="updater-status-desc" style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.4;">
+                    <div id="updater-status-desc" style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.4;" data-i18n-dynamic="true">
                       Cliquez sur le bouton pour rechercher une nouvelle version sur GitHub Releases.
                     </div>
                   </div>
@@ -2305,11 +2336,11 @@
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                   <button type="button" id="btn-check-updates" class="btn btn-secondary btn-sm">
                     <span id="btn-check-updates-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
-                    <span id="btn-check-updates-text">Rechercher une mise à jour</span>
+                    <span id="btn-check-updates-text" data-i18n-dynamic="true">Rechercher une mise à jour</span>
                   </button>
                   <button type="button" id="btn-download-update" class="btn btn-primary btn-sm" style="display: none;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span id="btn-download-update-text">Télécharger la mise à jour</span>
+                    <span id="btn-download-update-text" data-i18n-dynamic="true">Télécharger la mise à jour</span>
                   </button>
                   <button type="button" id="btn-install-update" class="btn btn-primary btn-sm" style="display: none;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
@@ -2428,8 +2459,8 @@
                     <h5 class="google-guide-step-title">Lancer la connexion depuis les Paramètres</h5>
                   </div>
                   <ol class="google-guide-step-list">
-                    <li>Ouvrez l'onglet <strong>Paramètres &gt; Connexion Google &amp; Mises à jour</strong>.</li>
-                    <li>Cliquez sur le bouton <strong style="display:inline-flex; align-items:center; gap:4px;"><svg class="app-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Se connecter avec Google</strong>.</li>
+                    <li data-i18n-html="html.block.5">Ouvrez l'onglet <strong>Paramètres &gt; Connexion Google &amp; Mises à jour</strong>.</li>
+                    <li data-i18n-html="html.block.6">Cliquez sur le bouton <strong style="display:inline-flex; align-items:center; gap:4px;"><svg class="app-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Se connecter avec Google</strong>.</li>
                   </ol>
                 </div>
 
@@ -2453,14 +2484,14 @@
                     <h5 class="google-guide-step-title">Choisir votre calendrier et synchroniser</h5>
                   </div>
                   <ol class="google-guide-step-list">
-                    <li>De retour dans <strong>Connexion Google &amp; Mises à jour</strong>, sélectionnez dans la liste le calendrier Google que vous souhaitez synchroniser.</li>
+                    <li data-i18n-html="html.block.7">De retour dans <strong>Connexion Google &amp; Mises à jour</strong>, sélectionnez dans la liste le calendrier Google que vous souhaitez synchroniser.</li>
                     <li>La synchronisation est désormais active et bidirectionnelle : vos créneaux Google apparaissent dans l'Agenda Antigravité, et vos créneaux créés ou modifiés sont mis à jour automatiquement.</li>
                   </ol>
                 </div>
 
                 <!-- Sérénité & Hors-ligne -->
-                <div class="google-guide-callout">
-                  <span style="display:inline-flex; align-items:center; gap:5px;"><svg class="app-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><strong>Garantie de sérénité locale :</strong></span>
+                <div class="google-guide-callout" data-i18n-html="html.google.serenity_callout">
+                  <span style="display:inline-flex; align-items:center; gap:5px;" data-i18n-html="html.block.8"><svg class="app-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><strong>Garantie de sérénité locale :</strong></span>
                   <br>• Si vous êtes hors-ligne ou sans connexion Internet, vos créneaux créés ou modifiés sont stockés dans une file d'attente sécurisée et transmis automatiquement dès le retour du réseau.
                   <br>• Supprimer un événement Google dans l'agenda ne supprimera <em>jamais</em> votre tâche locale associée.
                 </div>
@@ -2520,10 +2551,10 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Fiabilité &amp; Intégrité sur 1 à 5 ans</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Google Agenda &amp; OAuth 2.0 :</strong> Gestion réelle des conflits 412 à travers IPC, file hors-ligne atomique sans perte ni résurrection d'événements, verrouillage du renouvellement de jeton et détection propre des révocations.</li>
-                        <li><strong>Agenda &amp; Notifications :</strong> Création fluide « Journée entière », navigation mensuelle sans saut de mois, protection des séries récurrentes et événements multi-jours, rappels récurrents et replanifications pris en compte.</li>
-                        <li><strong>Notes, Focus &amp; Musique :</strong> Rendu Markdown/Wikilinks et dossiers orphelins fiabilisés, minuteur Focus horodaté résistant à la mise en veille, lecture et aléatoire restreints à la playlist/dossier actif et reprise audio fiable.</li>
-                        <li><strong>Constellation, Projets &amp; Interface :</strong> Virtualisation LOD Canvas sans oscillation au survol, désarchivage avec reconnexion des parents, remplissage progressif restauré sur tous les curseurs et lancement Windows garanti.</li>
+                        <li data-i18n-html="html.block.9"><strong>Google Agenda &amp; OAuth 2.0 :</strong> Gestion réelle des conflits 412 à travers IPC, file hors-ligne atomique sans perte ni résurrection d'événements, verrouillage du renouvellement de jeton et détection propre des révocations.</li>
+                        <li data-i18n-html="html.block.10"><strong>Agenda &amp; Notifications :</strong> Création fluide « Journée entière », navigation mensuelle sans saut de mois, protection des séries récurrentes et événements multi-jours, rappels récurrents et replanifications pris en compte.</li>
+                        <li data-i18n-html="html.block.11"><strong>Notes, Focus &amp; Musique :</strong> Rendu Markdown/Wikilinks et dossiers orphelins fiabilisés, minuteur Focus horodaté résistant à la mise en veille, lecture et aléatoire restreints à la playlist/dossier actif et reprise audio fiable.</li>
+                        <li data-i18n-html="html.block.12"><strong>Constellation, Projets &amp; Interface :</strong> Virtualisation LOD Canvas sans oscillation au survol, vue Constellation centrée exclusivement sur la carte rayonnante, mini-calendrier et sélecteur d'horaire sur mesure dans la charte graphique, désarchivage avec reconnexion des parents, remplissage progressif restauré sur tous les curseurs et lancement Windows garanti.</li>
                       </ul>
                     </div>
                   </div>
@@ -2578,52 +2609,52 @@
                           <div class="changelog-category-block">
                             <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M5 17L12 5L19 15Z"/><circle cx="12" cy="5" r="2.5" fill="currentColor"/><circle cx="5" cy="17" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/></svg>Constellation : Mind Map &amp; Gravitation Planétaire</h5>
                             <ul class="changelog-features-list">
-                              <li><strong>Gravitation par projet :</strong> Dans le mode constellation rayonnante, les tâches, sous-tâches, événements et notes gravitent désormais en orbites planétaires harmonieuses directement autour de leur projet respectif.</li>
-                              <li><strong>Arbre décisionnel horizontal :</strong> Organisation visuelle fluide de gauche à droite reliant tous les pôles, projets, tâches, rendez-vous et notes sans superposition.</li>
-                              <li><strong>Interactions directes :</strong> Clic gauche immédiat vers les modales/éditeurs, menu contextuel complet au clic droit (sur nœuds ou sur canevas vierge) et raccourcis clavier (+, -, 0/F, 1, 2).</li>
-                              <li><strong>Performances et fluidité :</strong> Relaxation physique anti-collision ultra-optimisée avec arrêt anticipé et synchronisation en temps réel.</li>
+                              <li data-i18n-html="html.block.13"><strong>Gravitation par projet :</strong> Dans le mode constellation rayonnante, les tâches, sous-tâches, événements et notes gravitent désormais en orbites planétaires harmonieuses directement autour de leur projet respectif.</li>
+                              <li data-i18n-html="html.block.14"><strong>Arbre décisionnel horizontal :</strong> Organisation visuelle fluide de gauche à droite reliant tous les pôles, projets, tâches, rendez-vous et notes sans superposition.</li>
+                              <li data-i18n-html="html.block.15"><strong>Interactions directes :</strong> Clic gauche immédiat vers les modales/éditeurs, menu contextuel complet au clic droit (sur nœuds ou sur canevas vierge) et raccourcis clavier (+, -, 0/F, 1, 2).</li>
+                              <li data-i18n-html="html.block.16"><strong>Performances et fluidité :</strong> Relaxation physique anti-collision ultra-optimisée avec arrêt anticipé et synchronisation en temps réel.</li>
                             </ul>
                           </div>
 
                           <div class="changelog-category-block">
                             <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>Projets &amp; Tâches : Archivage, Repliage universel &amp; Arborescence</h5>
                             <ul class="changelog-features-list">
-                              <li><strong>Archivage et désarchivage complet :</strong> Possibilité de marquer un projet comme terminé/archivé. L'archivage cascade automatiquement à ses sous-projets avec confirmation, masque ses tâches des vues actives (sans suppression), tout en conservant les notes et l'agenda intacts.</li>
-                              <li><strong>Bouton unique bascule « Tout replier / Tout déplier » :</strong> Commande universelle interactive dans les Tâches et les Projets dont le libellé et l'icône s'adaptent dynamiquement à l'état de la vue.</li>
-                              <li><strong>Arborescence hiérarchique en vue ligne :</strong> Connecteurs graphiques fins et branches en L reliant clairement les projets parents à leurs sous-projets.</li>
+                              <li data-i18n-html="html.block.17"><strong>Archivage et désarchivage complet :</strong> Possibilité de marquer un projet comme terminé/archivé. L'archivage cascade automatiquement à ses sous-projets avec confirmation, masque ses tâches des vues actives (sans suppression), tout en conservant les notes et l'agenda intacts.</li>
+                              <li data-i18n-html="html.block.18"><strong>Bouton unique bascule « Tout replier / Tout déplier » :</strong> Commande universelle interactive dans les Tâches et les Projets dont le libellé et l'icône s'adaptent dynamiquement à l'état de la vue.</li>
+                              <li data-i18n-html="html.block.19"><strong>Arborescence hiérarchique en vue ligne :</strong> Connecteurs graphiques fins et branches en L reliant clairement les projets parents à leurs sous-projets.</li>
                             </ul>
                           </div>
 
                           <div class="changelog-category-block">
                             <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Bilan &amp; Expérience Utilisateur Simplifiée</h5>
                             <ul class="changelog-features-list">
-                              <li><strong>Statistiques hebdomadaires consolidées :</strong> Bannière à 4 indicateurs bienveillants intégrée en haut du bilan du week-end (tâches accomplies, heures/créneaux honorés, projets en progression, répartition de l'effort).</li>
-                              <li><strong>Premier lancement épuré :</strong> Configuration par défaut allégée pour les nouveaux utilisateurs (7 onglets essentiels activés, widgets secondaires et débriefing désactivés au départ), sans modifier les réglages des utilisateurs existants.</li>
-                              <li><strong>Harmonisation du vocabulaire :</strong> Adoption d'un ton plus sobre et professionnel (« Mode économie extrême », « Système &amp; Performances ») tout en préservant la bienveillance générale du logiciel.</li>
-                              <li><strong>Écosystème Markdown universel :</strong> Préréglage de fond rebaptisé « Anthracite » et conservation de 100 % des capacités Markdown, wikilinks et callouts sous appellation universelle.</li>
+                              <li data-i18n-html="html.block.20"><strong>Statistiques hebdomadaires consolidées :</strong> Bannière à 4 indicateurs bienveillants intégrée en haut du bilan du week-end (tâches accomplies, heures/créneaux honorés, projets en progression, répartition de l'effort).</li>
+                              <li data-i18n-html="html.block.21"><strong>Premier lancement épuré :</strong> Configuration par défaut allégée pour les nouveaux utilisateurs (7 onglets essentiels activés, widgets secondaires et débriefing désactivés au départ), sans modifier les réglages des utilisateurs existants.</li>
+                              <li data-i18n-html="html.block.22"><strong>Harmonisation du vocabulaire :</strong> Adoption d'un ton plus sobre et professionnel (« Mode économie extrême », « Système &amp; Performances ») tout en préservant la bienveillance générale du logiciel.</li>
+                              <li data-i18n-html="html.block.23"><strong>Écosystème Markdown universel :</strong> Préréglage de fond rebaptisé « Anthracite » et conservation de 100 % des capacités Markdown, wikilinks et callouts sous appellation universelle.</li>
                             </ul>
                           </div>
 
                           <div class="changelog-category-block">
                             <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>Système : Démarrage automatique Windows garanti</h5>
                             <ul class="changelog-features-list">
-                              <li><strong>Dossier Démarrage Windows (shell:startup) :</strong> Création directe d'un raccourci système natif assurant un lancement infaillible au démarrage du PC, même lorsque le registre Windows ou les outils tiers restreignent les clés HKCU\Run.</li>
-                              <li><strong>Détection bidirectionnelle en temps réel :</strong> Synchronisation dynamique entre l'interface Système &amp; Performances et l'état réel de Windows.</li>
+                              <li data-i18n-html="html.block.24"><strong>Dossier Démarrage Windows (shell:startup) :</strong> Création directe d'un raccourci système natif assurant un lancement infaillible au démarrage du PC, même lorsque le registre Windows ou les outils tiers restreignent les clés HKCU\Run.</li>
+                              <li data-i18n-html="html.block.25"><strong>Détection bidirectionnelle en temps réel :</strong> Synchronisation dynamique entre l'interface Système &amp; Performances et l'état réel de Windows.</li>
                             </ul>
                           </div>
 
                           <div class="changelog-category-block">
                             <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>Interface : Contrôles de fenêtre intégrés &amp; Nuancier universel</h5>
                             <ul class="changelog-features-list">
-                              <li><strong>Boutons Réduire / Grand écran / Fermer intégrés :</strong> Intégration directe dans le bandeau supérieur en éliminant toute surcouche DirectComposition, pour un raccord de couleur parfait et transparent quel que soit le thème ou fond actif.</li>
-                              <li><strong>Nuancier universel avec favoris :</strong> Sélecteur chromatique anti-débordement écran avec clampage strict, gestion des couleurs favorites réutilisables d'un clic partout dans l'application.</li>
+                              <li data-i18n-html="html.block.26"><strong>Boutons Réduire / Grand écran / Fermer intégrés :</strong> Intégration directe dans le bandeau supérieur en éliminant toute surcouche DirectComposition, pour un raccord de couleur parfait et transparent quel que soit le thème ou fond actif.</li>
+                              <li data-i18n-html="html.block.27"><strong>Nuancier universel avec favoris :</strong> Sélecteur chromatique anti-débordement écran avec clampage strict, gestion des couleurs favorites réutilisables d'un clic partout dans l'application.</li>
                             </ul>
                           </div>
 
                           <div class="changelog-category-block">
                             <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>Studio de création de fonds d'écran</h5>
                             <ul class="changelog-features-list">
-                              <li><strong>Générateur CSS en direct :</strong> Ambiances nébuleuses (Mesh), dégradés directionnels, auras radiales, dots matrix, grilles blueprint et rayures fines avec sauvegarde personnalisée.</li>
+                              <li data-i18n-html="html.block.28"><strong>Générateur CSS en direct :</strong> Ambiances nébuleuses (Mesh), dégradés directionnels, auras radiales, dots matrix, grilles blueprint et rayures fines avec sauvegarde personnalisée.</li>
                             </ul>
                           </div>
                         </div>
@@ -2644,30 +2675,30 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Notes : Visibilité immédiate &amp; Gestion des dossiers</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Vue globale des dossiers (façon Projets) :</strong> Nouveau bouton « Vue dossiers » masquant l'éditeur pour déployer un Organiseur plein format présentant chaque dossier sous forme de carte aérée avec recherche globale, badges et glisser-déposer.</li>
-                        <li><strong>Numérotation continue &amp; Puces :</strong> La numérotation s'enchaîne désormais logiquement après un paragraphe intercalé (1. puis paragraphe puis 2. automatique), avec synchronisation dynamique et raccourcis Markdown à la saisie (« 1. » ou « - » puis Espace).</li>
-                        <li><strong>Bouton « Créer un créneau » anti-coupure :</strong> Disposition responsive fluide de la barre de liaison protégeant le bouton contre tout rognage sur petits écrans et fenêtres réduites.</li>
-                        <li><strong>Dossiers vides visibles :</strong> Les nouveaux dossiers créés apparaissent désormais instantanément dans l'arborescence avec leur en-tête et compteur (0).</li>
-                        <li><strong>Ajout direct dans un dossier :</strong> Zone d'action dédiée « ＋ Nouvelle note dans ce dossier » et zone de glisser-déposer pour y glisser vos notes existantes.</li>
-                        <li><strong>Classement sans perte de focus :</strong> Créer un dossier depuis le sélecteur d'une note en cours d'édition classe automatiquement la note sans vider l'éditeur.</li>
+                        <li data-i18n-html="html.block.29"><strong>Vue globale des dossiers (façon Projets) :</strong> Nouveau bouton « Vue dossiers » masquant l'éditeur pour déployer un Organiseur plein format présentant chaque dossier sous forme de carte aérée avec recherche globale, badges et glisser-déposer.</li>
+                        <li data-i18n-html="html.block.30"><strong>Numérotation continue &amp; Puces :</strong> La numérotation s'enchaîne désormais logiquement après un paragraphe intercalé (1. puis paragraphe puis 2. automatique), avec synchronisation dynamique et raccourcis Markdown à la saisie (« 1. » ou « - » puis Espace).</li>
+                        <li data-i18n-html="html.block.31"><strong>Bouton « Créer un créneau » anti-coupure :</strong> Disposition responsive fluide de la barre de liaison protégeant le bouton contre tout rognage sur petits écrans et fenêtres réduites.</li>
+                        <li data-i18n-html="html.block.32"><strong>Dossiers vides visibles :</strong> Les nouveaux dossiers créés apparaissent désormais instantanément dans l'arborescence avec leur en-tête et compteur (0).</li>
+                        <li data-i18n-html="html.block.33"><strong>Ajout direct dans un dossier :</strong> Zone d'action dédiée « ＋ Nouvelle note dans ce dossier » et zone de glisser-déposer pour y glisser vos notes existantes.</li>
+                        <li data-i18n-html="html.block.34"><strong>Classement sans perte de focus :</strong> Créer un dossier depuis le sélecteur d'une note en cours d'édition classe automatiquement la note sans vider l'éditeur.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Agenda : Création de note attachée en 1 clic</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Bouton « ＋ Nouvelle note » dans la modale :</strong> Créez instantanément un compte-rendu lié au créneau avec reprise automatique du titre et du projet.</li>
-                        <li><strong>Option dans le sélecteur :</strong> L'entrée « ➕ Créer une nouvelle note associée... » permet de créer et lier une note directement dans le menu déroulant.</li>
-                        <li><strong>Menu contextuel (clic droit) :</strong> Sur n'importe quel événement sans note, un clic droit permet de choisir « ＋ Rédiger une note pour ce créneau » et d'ouvrir l'éditeur immédiatement.</li>
+                        <li data-i18n-html="html.block.35"><strong>Bouton « ＋ Nouvelle note » dans la modale :</strong> Créez instantanément un compte-rendu lié au créneau avec reprise automatique du titre et du projet.</li>
+                        <li data-i18n-html="html.block.36"><strong>Option dans le sélecteur :</strong> L'entrée « ➕ Créer une nouvelle note associée... » permet de créer et lier une note directement dans le menu déroulant.</li>
+                        <li data-i18n-html="html.block.37"><strong>Menu contextuel (clic droit) :</strong> Sur n'importe quel événement sans note, un clic droit permet de choisir « ＋ Rédiger une note pour ce créneau » et d'ouvrir l'éditeur immédiatement.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accueil &amp; Système : Horloge temps réel &amp; Icônes</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Badge créneaux protégé :</strong> Le compteur numérique de créneaux du jour ne peut plus être tronqué ni masqué, quelle que soit la largeur de fenêtre.</li>
-                        <li><strong>Horloge seconde par seconde :</strong> Les secondes de l'accueil s'égrènent désormais avec fluidité et précision à chaque seconde (1000ms).</li>
-                        <li><strong>Icône Windows pérenne :</strong> Le raccourci Bureau et la barre des tâches Windows conservent et restaurent systématiquement l'icône officielle après chaque mise à jour.</li>
+                        <li data-i18n-html="html.block.38"><strong>Badge créneaux protégé :</strong> Le compteur numérique de créneaux du jour ne peut plus être tronqué ni masqué, quelle que soit la largeur de fenêtre.</li>
+                        <li data-i18n-html="html.block.39"><strong>Horloge seconde par seconde :</strong> Les secondes de l'accueil s'égrènent désormais avec fluidité et précision à chaque seconde (1000ms).</li>
+                        <li data-i18n-html="html.block.40"><strong>Icône Windows pérenne :</strong> Le raccourci Bureau et la barre des tâches Windows conservent et restaurent systématiquement l'icône officielle après chaque mise à jour.</li>
                       </ul>
                     </div>
                   </div>
@@ -2688,46 +2719,46 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Gestionnaire de Tâches : Barre de tri &amp; regroupement</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Mon ordre (Ordre manuel) :</strong> Respect absolu de l'ordre personnalisé et réorganisation par glisser-déposer sans interférence automatique.</li>
-                        <li><strong>Ordre de création :</strong> Visualisation chronologique descendante pour repérer en un clin d'œil les tâches les plus récemment créées.</li>
-                        <li><strong>Ordre de priorité :</strong> Classement hiérarchique mettant en valeur les tâches urgentes et à priorité élevée.</li>
-                        <li><strong>Regroupement par projet :</strong> Affichage sectorisé regroupant chaque tâche sous la bannière de son projet avec indicateur de couleur dédié, ainsi qu'une section claire pour les tâches sans projet.</li>
+                        <li data-i18n-html="html.block.41"><strong>Mon ordre (Ordre manuel) :</strong> Respect absolu de l'ordre personnalisé et réorganisation par glisser-déposer sans interférence automatique.</li>
+                        <li data-i18n-html="html.block.42"><strong>Ordre de création :</strong> Visualisation chronologique descendante pour repérer en un clin d'œil les tâches les plus récemment créées.</li>
+                        <li data-i18n-html="html.block.43"><strong>Ordre de priorité :</strong> Classement hiérarchique mettant en valeur les tâches urgentes et à priorité élevée.</li>
+                        <li data-i18n-html="html.block.44"><strong>Regroupement par projet :</strong> Affichage sectorisé regroupant chaque tâche sous la bannière de son projet avec indicateur de couleur dédié, ainsi qu'une section claire pour les tâches sans projet.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Agenda : Rendu optimisé des créneaux d'une heure</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Priorisation du titre de l'événement :</strong> Les créneaux d'une heure accordent désormais la priorité absolue au libellé de l'événement, même avec des titres longs.</li>
-                        <li><strong>Fin des mots tronqués :</strong> Ajustement typographique et gestion stricte des retours à la ligne évitant toute coupure en milieu de mot.</li>
-                        <li><strong>Badge tâche compact :</strong> Intégration soignée de la tâche liée sous forme de pastille ergonomique pour préserver l'équilibre visuel du créneau.</li>
+                        <li data-i18n-html="html.block.45"><strong>Priorisation du titre de l'événement :</strong> Les créneaux d'une heure accordent désormais la priorité absolue au libellé de l'événement, même avec des titres longs.</li>
+                        <li data-i18n-html="html.block.46"><strong>Fin des mots tronqués :</strong> Ajustement typographique et gestion stricte des retours à la ligne évitant toute coupure en milieu de mot.</li>
+                        <li data-i18n-html="html.block.47"><strong>Badge tâche compact :</strong> Intégration soignée de la tâche liée sous forme de pastille ergonomique pour préserver l'équilibre visuel du créneau.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>Accueil : Mini-Agenda interactif et lisible</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Mini-Agenda visuel :</strong> Le panneau « Créneaux du jour » affiche une timeline graphique de la journée avec repérage heure par heure et ligne en direct « En ce moment ».</li>
-                        <li><strong>Lisibilité maximale :</strong> Pas de texte compressé ni tronqué, police contrastée avec ombres portées et affichage optimisé selon la hauteur du créneau (compact ou standard).</li>
-                        <li><strong>Bandeau toute la journée :</strong> Section séparée et claire pour les événements d'une journée entière sans encombrer la grille horaire.</li>
-                        <li><strong>Bascule de vue :</strong> Passez d'un clic entre la vue Mini-Agenda et la vue Liste selon vos préférences avec mémorisation automatique.</li>
+                        <li data-i18n-html="html.block.48"><strong>Mini-Agenda visuel :</strong> Le panneau « Créneaux du jour » affiche une timeline graphique de la journée avec repérage heure par heure et ligne en direct « En ce moment ».</li>
+                        <li data-i18n-html="html.block.49"><strong>Lisibilité maximale :</strong> Pas de texte compressé ni tronqué, police contrastée avec ombres portées et affichage optimisé selon la hauteur du créneau (compact ou standard).</li>
+                        <li data-i18n-html="html.block.50"><strong>Bandeau toute la journée :</strong> Section séparée et claire pour les événements d'une journée entière sans encombrer la grille horaire.</li>
+                        <li data-i18n-html="html.block.51"><strong>Bascule de vue :</strong> Passez d'un clic entre la vue Mini-Agenda et la vue Liste selon vos préférences avec mémorisation automatique.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="m15 18-6-6 6-6"/></svg>Agenda : Précision visuelle &amp; Ergonomie</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Alignement strict de la grille :</strong> Alignement au pixel près des 7 colonnes de jours et des repères horaires avec la ligne des événements en journée entière.</li>
-                        <li><strong>Retour automatique à la semaine en cours :</strong> À chaque retour sur l'onglet Agenda, l'affichage se recentre immédiatement sur la semaine actuelle.</li>
-                        <li><strong>Intégrité des fenêtres toute la journée :</strong> Troncature soignée des libellés ultra-longs en journée entière préservant la disposition des colonnes.</li>
+                        <li data-i18n-html="html.block.52"><strong>Alignement strict de la grille :</strong> Alignement au pixel près des 7 colonnes de jours et des repères horaires avec la ligne des événements en journée entière.</li>
+                        <li data-i18n-html="html.block.53"><strong>Retour automatique à la semaine en cours :</strong> À chaque retour sur l'onglet Agenda, l'affichage se recentre immédiatement sur la semaine actuelle.</li>
+                        <li data-i18n-html="html.block.54"><strong>Intégrité des fenêtres toute la journée :</strong> Troncature soignée des libellés ultra-longs en journée entière préservant la disposition des colonnes.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Raccourci universel &amp; Orthographe française</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Validation rapide Ctrl+Entrée :</strong> Validez et fermez instantanément n'importe quelle modale (Agenda, Tâches, Projets, Dialogues) d'une seule combinaison de touches.</li>
-                        <li><strong>Correction orthographique française :</strong> Le dictionnaire intégré est désormais calibré exclusivement sur le français pour des suggestions de frappe pertinentes dans les notes.</li>
+                        <li data-i18n-html="html.block.55"><strong>Validation rapide Ctrl+Entrée :</strong> Validez et fermez instantanément n'importe quelle modale (Agenda, Tâches, Projets, Dialogues) d'une seule combinaison de touches.</li>
+                        <li data-i18n-html="html.block.56"><strong>Correction orthographique française :</strong> Le dictionnaire intégré est désormais calibré exclusivement sur le français pour des suggestions de frappe pertinentes dans les notes.</li>
                       </ul>
                     </div>
                   </div>
@@ -2748,24 +2779,24 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>Correctifs Débriefing : Boutons &amp; Validation</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Boutons « Terminer ma journée » &amp; « Plus tard ce soir » :</strong> Rétablissement immédiat du fonctionnement au clic avec liaison globale et événements directs.</li>
-                        <li><strong>Extinction du témoin lumineux du soir :</strong> En cliquant sur « Terminer ma journée », la pastille lumineuse du volet s'éteint pour la soirée et l'application vous ramène en douceur vers l'accueil.</li>
+                        <li data-i18n-html="html.block.57"><strong>Boutons « Terminer ma journée » &amp; « Plus tard ce soir » :</strong> Rétablissement immédiat du fonctionnement au clic avec liaison globale et événements directs.</li>
+                        <li data-i18n-html="html.block.58"><strong>Extinction du témoin lumineux du soir :</strong> En cliquant sur « Terminer ma journée », la pastille lumineuse du volet s'éteint pour la soirée et l'application vous ramène en douceur vers l'accueil.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Section « Temps dédié à la créativité »</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Détail chronologique des créneaux :</strong> Le bilan présente désormais chaque créneau d'agenda honoré au cours de la journée avec son horaire exact (ex: <em>09:30 - 11:00</em> ou <em>Journée entière 24h</em>), son titre, son badge projet et sa durée calculée.</li>
-                        <li><strong>Sessions Focus associées :</strong> Décompte clair des séances de concentration menées au cours de la journée.</li>
+                        <li data-i18n-html="html.block.59"><strong>Détail chronologique des créneaux :</strong> Le bilan présente désormais chaque créneau d'agenda honoré au cours de la journée avec son horaire exact (ex: <em>09:30 - 11:00</em> ou <em>Journée entière 24h</em>), son titre, son badge projet et sa durée calculée.</li>
+                        <li data-i18n-html="html.block.60"><strong>Sessions Focus associées :</strong> Décompte clair des séances de concentration menées au cours de la journée.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Pensées, Écrits &amp; Notes du jour</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Mise en lumière des notes rédigées :</strong> Affichage des notes créées ou modifiées aujourd'hui avec leur dossier (ex: <em>📁 Général</em>), un aperçu de leur contenu et un lien rapide d'ouverture en un clic.</li>
-                        <li><strong>Agencement approfondi &amp; carte zen :</strong> L'ensemble du bilan est articulé en trois volets soignés, tout en conservant une carte zen apaisante en cas de journée de pur repos.</li>
+                        <li data-i18n-html="html.block.61"><strong>Mise en lumière des notes rédigées :</strong> Affichage des notes créées ou modifiées aujourd'hui avec leur dossier (ex: <em>📁 Général</em>), un aperçu de leur contenu et un lien rapide d'ouverture en un clic.</li>
+                        <li data-i18n-html="html.block.62"><strong>Agencement approfondi &amp; carte zen :</strong> L'ensemble du bilan est articulé en trois volets soignés, tout en conservant une carte zen apaisante en cas de journée de pur repos.</li>
                       </ul>
                     </div>
                   </div>
@@ -2786,64 +2817,64 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Mises à jour fluides &amp; Installation silencieuse</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Détection discrète au démarrage :</strong> Antigravité vérifie automatiquement en arrière-plan la disponibilité d'une nouvelle version dès l'ouverture, sans ralentir ni bloquer le lancement.</li>
-                        <li><strong>Pop-up moderne &amp; non-bloquant :</strong> Une invitation épurée présente les nouveautés avec le choix de mettre à jour immédiatement ou de reporter à plus tard.</li>
-                        <li><strong>Téléchargement intégré :</strong> Progression du téléchargement en temps réel directement dans l'application avec jauge fluide.</li>
-                        <li><strong>Installation silencieuse en un clic :</strong> Fini les fenêtres d'assistant d'installation Windows et les clics répétitifs : l'application s'installe en arrière-plan et redémarre toute seule, prête à l'emploi.</li>
+                        <li data-i18n-html="html.block.63"><strong>Détection discrète au démarrage :</strong> Antigravité vérifie automatiquement en arrière-plan la disponibilité d'une nouvelle version dès l'ouverture, sans ralentir ni bloquer le lancement.</li>
+                        <li data-i18n-html="html.block.64"><strong>Pop-up moderne &amp; non-bloquant :</strong> Une invitation épurée présente les nouveautés avec le choix de mettre à jour immédiatement ou de reporter à plus tard.</li>
+                        <li data-i18n-html="html.block.65"><strong>Téléchargement intégré :</strong> Progression du téléchargement en temps réel directement dans l'application avec jauge fluide.</li>
+                        <li data-i18n-html="html.block.66"><strong>Installation silencieuse en un clic :</strong> Fini les fenêtres d'assistant d'installation Windows et les clics répétitifs : l'application s'installe en arrière-plan et redémarre toute seule, prête à l'emploi.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>Nouveau module : Débriefing et bilan</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Bilan quotidien dès 17h (ou heure personnalisée) :</strong> Récapitulatif bienveillant mettant en lumière ce qui a avancé aujourd'hui (tâches accomplies, sous-tâches, projets actifs, sessions de concentration).</li>
-                        <li><strong>Bilan hebdomadaire le week-end :</strong> Vue synthétique des progrès de la semaine avec plage personnalisable (du lundi au vendredi, samedi ou dimanche inclus).</li>
-                        <li><strong>Philosophie zéro culpabilité :</strong> Zéro score, zéro pourcentage culpabilisant, zéro faux progrès. Si rien n'a été coché, une carte zen apaisante célèbre le repos mérité.</li>
-                        <li><strong>Discrétion absolue &amp; contrôle :</strong> Pastille lumineuse douce dans le volet, boutons de validation ou de report, et panneau complet de personnalisation dans les paramètres.</li>
+                        <li data-i18n-html="html.block.67"><strong>Bilan quotidien dès 17h (ou heure personnalisée) :</strong> Récapitulatif bienveillant mettant en lumière ce qui a avancé aujourd'hui (tâches accomplies, sous-tâches, projets actifs, sessions de concentration).</li>
+                        <li data-i18n-html="html.block.68"><strong>Bilan hebdomadaire le week-end :</strong> Vue synthétique des progrès de la semaine avec plage personnalisable (du lundi au vendredi, samedi ou dimanche inclus).</li>
+                        <li data-i18n-html="html.block.69"><strong>Philosophie zéro culpabilité :</strong> Zéro score, zéro pourcentage culpabilisant, zéro faux progrès. Si rien n'a été coché, une carte zen apaisante célèbre le repos mérité.</li>
+                        <li data-i18n-html="html.block.70"><strong>Discrétion absolue &amp; contrôle :</strong> Pastille lumineuse douce dans le volet, boutons de validation ou de report, et panneau complet de personnalisation dans les paramètres.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Humour au premier plan &amp; Variété décuplée</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Plus de 250 phrases aléatoires inédites :</strong> Enrichissement massif de tous les générateurs de texte de l'application avec un humour chaleureux et décalé.</li>
-                        <li><strong>Chargement, accueil, débriefing &amp; notifications :</strong> Des punchlines savoureuses pour dédramatiser la to-do list, célébrer le café et vaincre la gravité dans la bonne humeur.</li>
+                        <li data-i18n-html="html.block.71"><strong>Plus de 250 phrases aléatoires inédites :</strong> Enrichissement massif de tous les générateurs de texte de l'application avec un humour chaleureux et décalé.</li>
+                        <li data-i18n-html="html.block.72"><strong>Chargement, accueil, débriefing &amp; notifications :</strong> Des punchlines savoureuses pour dédramatiser la to-do list, célébrer le café et vaincre la gravité dans la bonne humeur.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>Agenda : Bandeau « Journée entière » (All-Day)</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Bandeau supérieur dédié :</strong> En cochant l'option « Journée entière », l'événement n'encombre plus les heures de travail dans la grille mais vient se loger au-dessus du calendrier, aligné sur la colonne de son jour.</li>
-                        <li><strong>Pastilles distinctives &amp; 24h :</strong> Les événements journée entière arborent un style identifiable avec icône soleil vectorielle et badge « 24h ». Un clic ouvre directement la modification du créneau.</li>
-                        <li><strong>Dégagement complet de la grille horaire :</strong> La grille des heures (00h00 - 24h00) reste ainsi totalement libre et aérée pour vos sessions de travail et vos tâches précises.</li>
+                        <li data-i18n-html="html.block.73"><strong>Bandeau supérieur dédié :</strong> En cochant l'option « Journée entière », l'événement n'encombre plus les heures de travail dans la grille mais vient se loger au-dessus du calendrier, aligné sur la colonne de son jour.</li>
+                        <li data-i18n-html="html.block.74"><strong>Pastilles distinctives &amp; 24h :</strong> Les événements journée entière arborent un style identifiable avec icône soleil vectorielle et badge « 24h ». Un clic ouvre directement la modification du créneau.</li>
+                        <li data-i18n-html="html.block.75"><strong>Dégagement complet de la grille horaire :</strong> La grille des heures (00h00 - 24h00) reste ainsi totalement libre et aérée pour vos sessions de travail et vos tâches précises.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 12 8"/></svg>Identité Visuelle 100% Vectorielle (SVG)</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Remplacement de tous les émojis système :</strong> Toutes les icônes de l'interface (épingles de priorités, notes, calendrier, répétitions, tags, horloges) ont été remplacées par des graphismes vectoriels SVG harmonisés au pixel près.</li>
-                        <li><strong>Alignement typographique parfait :</strong> Les icônes s'alignent rigoureusement sur la ligne de base du texte (`.app-icon`), sans décalage vertical ni rendu aléatoire selon les versions de Windows.</li>
-                        <li><strong>Résolution automatique :</strong> Le moteur d'icônes `App.getSvgIcon()` convertit dynamiquement les anciens symboles textuels en vecteurs nets et adaptatifs à la couleur du texte (`currentColor`).</li>
+                        <li data-i18n-html="html.block.76"><strong>Remplacement de tous les émojis système :</strong> Toutes les icônes de l'interface (épingles de priorités, notes, calendrier, répétitions, tags, horloges) ont été remplacées par des graphismes vectoriels SVG harmonisés au pixel près.</li>
+                        <li data-i18n-html="html.block.77"><strong>Alignement typographique parfait :</strong> Les icônes s'alignent rigoureusement sur la ligne de base du texte (`.app-icon`), sans décalage vertical ni rendu aléatoire selon les versions de Windows.</li>
+                        <li data-i18n-html="html.block.78"><strong>Résolution automatique :</strong> Le moteur d'icônes `App.getSvgIcon()` convertit dynamiquement les anciens symboles textuels en vecteurs nets et adaptatifs à la couleur du texte (`currentColor`).</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Finitions Esthétiques &amp; Ergonomie Tactile</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Surlignage harmonisé (::selection) :</strong> La sélection du texte sur l'ensemble de l'application s'accorde désormais élégamment à votre couleur d'accent active.</li>
-                        <li><strong>Micro-reflets lumineux supérieurs :</strong> Subtile ligne de lumière sur la bordure haute des cartes, des modales et des panneaux pour un effet vitre dépolie soigné.</li>
-                        <li><strong>Micro-interactions tactiles au clic :</strong> Retours élastiques haptiques au clic (`:active`) sur tous les boutons, filtres et pastilles pour une sensation de réactivité immédiate.</li>
-                        <li><strong>Empty-state poétique des notes :</strong> Lorsqu'aucune note n'est sélectionnée, affichage d'une illustration vectorielle raffinée invitant à l'écriture.</li>
+                        <li data-i18n-html="html.block.79"><strong>Surlignage harmonisé (::selection) :</strong> La sélection du texte sur l'ensemble de l'application s'accorde désormais élégamment à votre couleur d'accent active.</li>
+                        <li data-i18n-html="html.block.80"><strong>Micro-reflets lumineux supérieurs :</strong> Subtile ligne de lumière sur la bordure haute des cartes, des modales et des panneaux pour un effet vitre dépolie soigné.</li>
+                        <li data-i18n-html="html.block.81"><strong>Micro-interactions tactiles au clic :</strong> Retours élastiques haptiques au clic (`:active`) sur tous les boutons, filtres et pastilles pour une sensation de réactivité immédiate.</li>
+                        <li data-i18n-html="html.block.82"><strong>Empty-state poétique des notes :</strong> Lorsqu'aucune note n'est sélectionnée, affichage d'une illustration vectorielle raffinée invitant à l'écriture.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Optimisations &amp; Isolation GPU</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Isolation du rendu (`contain: layout style`) :</strong> Recalculs de géométrie limités strictement aux composants modifiés sans impacter le reste du document.</li>
-                        <li><strong>Respect absolu de la désactivation des animations :</strong> Toutes les nouvelles transitions et micro-interactions se désactivent instantanément lorsque l'option dédiée ou le profil économique est actif.</li>
+                        <li data-i18n-html="html.block.83"><strong>Isolation du rendu (`contain: layout style`) :</strong> Recalculs de géométrie limités strictement aux composants modifiés sans impacter le reste du document.</li>
+                        <li data-i18n-html="html.block.84"><strong>Respect absolu de la désactivation des animations :</strong> Toutes les nouvelles transitions et micro-interactions se désactivent instantanément lorsque l'option dédiée ou le profil économique est actif.</li>
                       </ul>
                     </div>
                   </div>
@@ -2864,38 +2895,38 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>Personnalisation du volet &amp; Ergonomie de fenêtre</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Réorganisation des onglets par glisser-déposer :</strong> Dans <em>Paramètres &gt; Options du volet latéral</em>, déplacez librement les cartes des onglets à la souris pour réordonner instantanément les boutons du volet latéral gauche. Un bouton permet de rétablir l'ordre par défaut à tout moment.</li>
-                        <li><strong>Défilement horizontal adaptatif :</strong> En réduisant la largeur de la fenêtre, le contenu central défile horizontalement sans décaler ni cacher le volet latéral gauche.</li>
-                        <li><strong>Dégagement des boutons système Windows :</strong> La barre supérieure et le bouton <em>Nouvelle tâche</em> restent parfaitement dégagés sous les commandes Réduire, Agrandir et Fermer, même sur les écrans plus compacts.</li>
+                        <li data-i18n-html="html.block.85"><strong>Réorganisation des onglets par glisser-déposer :</strong> Dans <em>Paramètres &gt; Options du volet latéral</em>, déplacez librement les cartes des onglets à la souris pour réordonner instantanément les boutons du volet latéral gauche. Un bouton permet de rétablir l'ordre par défaut à tout moment.</li>
+                        <li data-i18n-html="html.block.86"><strong>Défilement horizontal adaptatif :</strong> En réduisant la largeur de la fenêtre, le contenu central défile horizontalement sans décaler ni cacher le volet latéral gauche.</li>
+                        <li data-i18n-html="html.block.87"><strong>Dégagement des boutons système Windows :</strong> La barre supérieure et le bouton <em>Nouvelle tâche</em> restent parfaitement dégagés sous les commandes Réduire, Agrandir et Fermer, même sur les écrans plus compacts.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>Agenda 24h, Créneaux &amp; Récurrence</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Amplitude complète 24h (minuit à minuit) :</strong> L'agenda s'étend désormais sur l'intégralité des 24 heures pour planifier vos nuits et vos soirées, tout en positionnant automatiquement le défilement sur les heures actives (07h00 - 23h00) à chaque ouverture ou clic sur <em>Aujourd'hui</em>.</li>
-                        <li><strong>Raccourci clavier « T » :</strong> En consultation de l'agenda, pressez la touche <kbd>T</kbd> pour revenir instantanément à aujourd'hui et vous caler à 07h00.</li>
-                        <li><strong>Redesign de la modale de créneau :</strong> Interface aérée et ordonnée en cartes distinctes, sélecteurs d'heures et de fin sans coupure de texte, défilement vertical complet et clarté visuelle renforcée.</li>
-                        <li><strong>Fin de récurrence paramétrable :</strong> Choisissez désormais si un créneau récurrent se répète <em>Pour toujours</em> ou s'il s'arrête à une <em>Date limite</em> précise (avec garde-fous pour protéger la réactivité de l'agenda).</li>
-                        <li><strong>Indicateur visuel des tâches achevées :</strong> Les créneaux d'agenda reliés à des tâches terminées affichent un badge <em>✓ Fait</em> et un discret témoin vert.</li>
+                        <li data-i18n-html="html.block.88"><strong>Amplitude complète 24h (minuit à minuit) :</strong> L'agenda s'étend désormais sur l'intégralité des 24 heures pour planifier vos nuits et vos soirées, tout en positionnant automatiquement le défilement sur les heures actives (07h00 - 23h00) à chaque ouverture ou clic sur <em>Aujourd'hui</em>.</li>
+                        <li data-i18n-html="html.block.89"><strong>Raccourci clavier « T » :</strong> En consultation de l'agenda, pressez la touche <kbd>T</kbd> pour revenir instantanément à aujourd'hui et vous caler à 07h00.</li>
+                        <li data-i18n-html="html.block.90"><strong>Redesign de la modale de créneau :</strong> Interface aérée et ordonnée en cartes distinctes, sélecteurs d'heures et de fin sans coupure de texte, défilement vertical complet et clarté visuelle renforcée.</li>
+                        <li data-i18n-html="html.block.91"><strong>Fin de récurrence paramétrable :</strong> Choisissez désormais si un créneau récurrent se répète <em>Pour toujours</em> ou s'il s'arrête à une <em>Date limite</em> précise (avec garde-fous pour protéger la réactivité de l'agenda).</li>
+                        <li data-i18n-html="html.block.92"><strong>Indicateur visuel des tâches achevées :</strong> Les créneaux d'agenda reliés à des tâches terminées affichent un badge <em>✓ Fait</em> et un discret témoin vert.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>Notes, Dossiers &amp; Confort visuel</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Dossiers personnalisés pour les notes :</strong> Regroupez et rangez vos notes par dossiers personnalisés dans la barre latérale des notes. Pliage/dépliage mémorisé, déplacement immédiat par glisser-déposer ou via le sélecteur de dossier dans l'en-tête de la note, et préservation absolue des liens (créneaux d'agenda, projets et Wikilinks [[Titre]]).</li>
-                        <li><strong>Correction orthographique native &amp; menu contextuel :</strong> Clic droit sur les mots soulignés en rouge dans les notes pour afficher directement les suggestions de correction du dictionnaire français.</li>
-                        <li><strong>Liaison bidirectionnelle stricte Notes ↔ Agenda :</strong> Lier une note à un créneau depuis l'éditeur de notes synchronise automatiquement la note dans le créneau côté Agenda, et inversement.</li>
-                        <li><strong>Épuration visuelle des tâches :</strong> Suppression des fonds de boîte parasites derrière les lignes de tâches pour une interface plus légère et élégante.</li>
+                        <li data-i18n-html="html.block.93"><strong>Dossiers personnalisés pour les notes :</strong> Regroupez et rangez vos notes par dossiers personnalisés dans la barre latérale des notes. Pliage/dépliage mémorisé, déplacement immédiat par glisser-déposer ou via le sélecteur de dossier dans l'en-tête de la note, et préservation absolue des liens (créneaux d'agenda, projets et Wikilinks [[Titre]]).</li>
+                        <li data-i18n-html="html.block.94"><strong>Correction orthographique native &amp; menu contextuel :</strong> Clic droit sur les mots soulignés en rouge dans les notes pour afficher directement les suggestions de correction du dictionnaire français.</li>
+                        <li data-i18n-html="html.block.95"><strong>Liaison bidirectionnelle stricte Notes ↔ Agenda :</strong> Lier une note à un créneau depuis l'éditeur de notes synchronise automatiquement la note dans le créneau côté Agenda, et inversement.</li>
+                        <li data-i18n-html="html.block.96"><strong>Épuration visuelle des tâches :</strong> Suppression des fonds de boîte parasites derrière les lignes de tâches pour une interface plus légère et élégante.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Performance &amp; Ambiance sonore</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Fondu sonore doux (Espace Musique) :</strong> L'écoute s'adoucit avec un fade in et fade out progressif lors du démarrage, de la pause, de l'arrêt ou du changement de morceau pour un confort auditif feutré.</li>
-                        <li><strong>Pré-chargement instantané des écrans (Zero-Lag) :</strong> Préparation en arrière-plan des vues principales pour une réactivité instantanée et une transition fluide sans saccades.</li>
+                        <li data-i18n-html="html.block.97"><strong>Fondu sonore doux (Espace Musique) :</strong> L'écoute s'adoucit avec un fade in et fade out progressif lors du démarrage, de la pause, de l'arrêt ou du changement de morceau pour un confort auditif feutré.</li>
+                        <li data-i18n-html="html.block.98"><strong>Pré-chargement instantané des écrans (Zero-Lag) :</strong> Préparation en arrière-plan des vues principales pour une réactivité instantanée et une transition fluide sans saccades.</li>
                       </ul>
                     </div>
                   </div>
@@ -2916,61 +2947,61 @@
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Projets, Sous-projets &amp; Tâches</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Sous-projets multi-niveaux :</strong> Imbriquez des projets dans d'autres projets sur plusieurs niveaux via la fiche projet ou en glissant-déposant une carte au centre d'une autre. Un sous-projet fonctionne partout à l'identique d'un projet (tâches, notes, agenda, recherche, corbeille), avec zone dédiée pour remonter vers la racine.</li>
-                        <li><strong>Affichage Grille (Tuiles) / Liste (Lignes) &amp; Conteneurs de famille :</strong> Basculez entre tuiles et lignes mémorisées. En tuiles, les dossiers ayant des sous-projets affichent leurs enfants dessous reliés par une arborescence colorée, une vue d'ensemble cumulée du dossier et un pliage/dépliage mémorisé.</li>
-                        <li><strong>Tâches fluidifiées :</strong> Champ <em>Date &amp; heure prévues</em> unifié au format <code>datetime-local</code> comme l'échéance limite, bouton rapide <code>+</code> en pied de liste, vue par défaut sur <em>À faire</em>, chevrons rotatifs pour replier les sous-tâches, et badges de projet colorés.</li>
+                        <li data-i18n-html="html.block.99"><strong>Sous-projets multi-niveaux :</strong> Imbriquez des projets dans d'autres projets sur plusieurs niveaux via la fiche projet ou en glissant-déposant une carte au centre d'une autre. Un sous-projet fonctionne partout à l'identique d'un projet (tâches, notes, agenda, recherche, corbeille), avec zone dédiée pour remonter vers la racine.</li>
+                        <li data-i18n-html="html.block.100"><strong>Affichage Grille (Tuiles) / Liste (Lignes) &amp; Conteneurs de famille :</strong> Basculez entre tuiles et lignes mémorisées. En tuiles, les dossiers ayant des sous-projets affichent leurs enfants dessous reliés par une arborescence colorée, une vue d'ensemble cumulée du dossier et un pliage/dépliage mémorisé.</li>
+                        <li data-i18n-html="html.block.101"><strong>Tâches fluidifiées :</strong> Champ <em>Date &amp; heure prévues</em> unifié au format <code>datetime-local</code> comme l'échéance limite, bouton rapide <code>+</code> en pied de liste, vue par défaut sur <em>À faire</em>, chevrons rotatifs pour replier les sous-tâches, et badges de projet colorés.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Nouvel onglet « Système &amp; Performances » &amp; Optimisation</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Performances et ressources :</strong> 3 profils adaptés à votre PC (<em>Mode Normal</em>, <em>Mode Économie</em> et <em>Mode économie extrême</em>), consultation et vidage du cache Chromium/mémoire sans perte de données, et diagnostic RAM / CPU / GPU / DOM en direct.</li>
-                        <li><strong>Démarrage et fonctionnement :</strong> Option de lancement automatique au démarrage de Windows, choix explicite entre fermeture complète ou maintien discret dans la barre de notification à la fermeture de la fenêtre, et gestion du basculement système (<code>Ctrl</code> + <code>Maj</code> + <code>A</code>).</li>
-                        <li><strong>Données, sauvegardes &amp; interface :</strong> Fréquence des sauvegardes automatiques configurable (dont désactivation complète), nombre maximal de versions conservées avec purge disque, choix et migration du dossier de sauvegarde, désactivation indépendante des animations/aperçus/survols, et bouton <em>Retour aux paramètres d'usine</em>.</li>
+                        <li data-i18n-html="html.block.102"><strong>Performances et ressources :</strong> 3 profils adaptés à votre PC (<em>Mode Normal</em>, <em>Mode Économie</em> et <em>Mode économie extrême</em>), consultation et vidage du cache Chromium/mémoire sans perte de données, et diagnostic RAM / CPU / GPU / DOM en direct.</li>
+                        <li data-i18n-html="html.block.103"><strong>Démarrage et fonctionnement :</strong> Option de lancement automatique au démarrage de Windows, choix explicite entre fermeture complète ou maintien discret dans la barre de notification à la fermeture de la fenêtre, et gestion du basculement système (<code>Ctrl</code> + <code>Maj</code> + <code>A</code>).</li>
+                        <li data-i18n-html="html.block.104"><strong>Données, sauvegardes &amp; interface :</strong> Fréquence des sauvegardes automatiques configurable (dont désactivation complète), nombre maximal de versions conservées avec purge disque, choix et migration du dossier de sauvegarde, désactivation indépendante des animations/aperçus/survols, et bouton <em>Retour aux paramètres d'usine</em>.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>Agenda, Rappels &amp; Notifications</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Navigation &amp; édition directe :</strong> Zoom direct sur une journée au clic en vue Semaine ou Mois, semaine verrouillée du lundi au dimanche, cadrillage heure par heure avec surbrillance au survol, ligne repère « Heure actuelle » en temps réel, allongement par clic droit maintenu et badge de durée affiché en direct au redimensionnement.</li>
-                        <li><strong>Liaisons &amp; événements multi-jours :</strong> Coloration des créneaux selon le projet de la tâche liée, tri des tâches dans la fiche créneau groupées par projet avec les tâches terminées tout en bas, et affichage dédié des événements de nuit multi-jours achevés avant 07h00.</li>
-                        <li><strong>Rappels d'agenda multi-choix &amp; audio :</strong> Sélection combinée des rappels (<code>1h avant</code>, <code>30 min avant</code>, <code>à l'heure</code>), choix de l'ambiance sonore de notification, jauge de volume dynamique et bouton de test immédiat.</li>
+                        <li data-i18n-html="html.block.105"><strong>Navigation &amp; édition directe :</strong> Zoom direct sur une journée au clic en vue Semaine ou Mois, semaine verrouillée du lundi au dimanche, cadrillage heure par heure avec surbrillance au survol, ligne repère « Heure actuelle » en temps réel, allongement par clic droit maintenu et badge de durée affiché en direct au redimensionnement.</li>
+                        <li data-i18n-html="html.block.106"><strong>Liaisons &amp; événements multi-jours :</strong> Coloration des créneaux selon le projet de la tâche liée, tri des tâches dans la fiche créneau groupées par projet avec les tâches terminées tout en bas, et affichage dédié des événements de nuit multi-jours achevés avant 07h00.</li>
+                        <li data-i18n-html="html.block.107"><strong>Rappels d'agenda multi-choix &amp; audio :</strong> Sélection combinée des rappels (<code>1h avant</code>, <code>30 min avant</code>, <code>à l'heure</code>), choix de l'ambiance sonore de notification, jauge de volume dynamique et bouton de test immédiat.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>Notes enrichies &amp; Recherche universelle</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Éditeur de notes unique (WYSIWYG) :</strong> Saisie directe avec barre d'outils complète (titres H1–H6, gras, italique, souligné, barré, surlignage, listes, liens, code) et raccourcis (<code>Ctrl</code>+<code>B</code>/<code>I</code>/<code>U</code>/<code>K</code>), nettoyage automatique du HTML collé et compatibilité Markdown universelle.</li>
-                        <li><strong>Liaison agenda &amp; projets :</strong> Sélecteurs compacts, coloration par projet, création directe d'un créneau d'agenda depuis l'en-tête d'une note, et liste chronologique des événements associés.</li>
-                        <li><strong>Recherche universelle (<kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>K</kbd>) :</strong> Retrouvez instantanément n'importe quelle tâche, sous-tâche, projet, note ou créneau d'agenda au clavier depuis n'importe quel écran.</li>
+                        <li data-i18n-html="html.block.108"><strong>Éditeur de notes unique (WYSIWYG) :</strong> Saisie directe avec barre d'outils complète (titres H1–H6, gras, italique, souligné, barré, surlignage, listes, liens, code) et raccourcis (<code>Ctrl</code>+<code>B</code>/<code>I</code>/<code>U</code>/<code>K</code>), nettoyage automatique du HTML collé et compatibilité Markdown universelle.</li>
+                        <li data-i18n-html="html.block.109"><strong>Liaison agenda &amp; projets :</strong> Sélecteurs compacts, coloration par projet, création directe d'un créneau d'agenda depuis l'en-tête d'une note, et liste chronologique des événements associés.</li>
+                        <li data-i18n-html="html.block.110"><strong>Recherche universelle (<kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>K</kbd>) :</strong> Retrouvez instantanément n'importe quelle tâche, sous-tâche, projet, note ou créneau d'agenda au clavier depuis n'importe quel écran.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Nouvel Espace Musique &amp; Mode Focus Pomodoro</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Bibliothèque musicale &amp; playlists :</strong> Plus de 50 pistes classées par dossiers avec durées affichées, lecture aléatoire / boucle, ajout rapide à plusieurs playlists via <code>+</code>, copie durable de vos fichiers audio personnels (avec modale d'information) et mini-lecteur intégré au volet latéral.</li>
-                        <li><strong>Mode Focus (Pomodoro &amp; Deep Work) :</strong> Écran immersif sans défilement vertical avec chronomètre circulaire, deux curseurs réglables (Focus 0–90 min, Pause 0–60 min par pas de 5 min), rotation du vinyle et lecture musicale aléatoire ou d'une playlist choisie.</li>
+                        <li data-i18n-html="html.block.111"><strong>Bibliothèque musicale &amp; playlists :</strong> Plus de 50 pistes classées par dossiers avec durées affichées, lecture aléatoire / boucle, ajout rapide à plusieurs playlists via <code>+</code>, copie durable de vos fichiers audio personnels (avec modale d'information) et mini-lecteur intégré au volet latéral.</li>
+                        <li data-i18n-html="html.block.112"><strong>Mode Focus (Pomodoro &amp; Deep Work) :</strong> Écran immersif sans défilement vertical avec chronomètre circulaire, deux curseurs réglables (Focus 0–90 min, Pause 0–60 min par pas de 5 min), rotation du vinyle et lecture musicale aléatoire ou d'une playlist choisie.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>Corbeille, Tableau de bord &amp; Volet latéral</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Nouvelle Corbeille (30 jours) :</strong> Suppression directe et fluide des tâches, projets, notes et créneaux sans confirmation bloquante, avec restauration en un clic.</li>
-                        <li><strong>Tableau de bord &amp; accueil sur-mesure :</strong> Écran de chargement animé avec icône rythmée, prénom personnalisé et salutations selon le moment de la journée, citations bienveillantes ou pince-sans-rire, cartes statistiques cliquables et écrans vides soignés.</li>
-                        <li><strong>Volet latéral modulable :</strong> Onglet dédié pour afficher/masquer chaque section avec animation de pliage fluide, mode barre d'icônes compacte (infobulles en verre dépoli), frise chronologique colorée de la journée actualisée en direct et Post-it rapide.</li>
+                        <li data-i18n-html="html.block.113"><strong>Nouvelle Corbeille (30 jours) :</strong> Suppression directe et fluide des tâches, projets, notes et créneaux sans confirmation bloquante, avec restauration en un clic.</li>
+                        <li data-i18n-html="html.block.114"><strong>Tableau de bord &amp; accueil sur-mesure :</strong> Écran de chargement animé avec icône rythmée, prénom personnalisé et salutations selon le moment de la journée, citations bienveillantes ou pince-sans-rire, cartes statistiques cliquables et écrans vides soignés.</li>
+                        <li data-i18n-html="html.block.115"><strong>Volet latéral modulable :</strong> Onglet dédié pour afficher/masquer chaque section avec animation de pliage fluide, mode barre d'icônes compacte (infobulles en verre dépoli), frise chronologique colorée de la journée actualisée en direct et Post-it rapide.</li>
                       </ul>
                     </div>
 
                     <div class="changelog-category-block">
                       <h5 class="changelog-category-title"><svg class="app-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>Apparence, Aide &amp; Confort général</h5>
                       <ul class="changelog-features-list">
-                        <li><strong>Personnalisation étendue :</strong> <strong>10 fonds d'écran</strong> prédéfinis (+ image personnalisée), <strong>9 couleurs d'accentuation</strong>, polices configurables, 3 niveaux de translucidité (<em>Équilibré</em>, <em>Verre Dépoli</em>, <em>Opaque Pur</em>), Glass Glow, et contraste noir profond renforcé en mode Clair.</li>
-                        <li><strong>Aide &amp; ergonomie unifiée :</strong> Onglet <em>Aide &amp; Astuces</em> (<code>F1</code>) avec guide complet des raccourcis et tutoriel Google Agenda, modales de confirmation unifiées, barre de décompte sur les notifications toast et retours visuels/tactiles soignés.</li>
+                        <li data-i18n-html="html.block.116"><strong>Personnalisation étendue :</strong> <strong>10 fonds d'écran</strong> prédéfinis (+ image personnalisée), <strong>9 couleurs d'accentuation</strong>, polices configurables, 3 niveaux de translucidité (<em>Équilibré</em>, <em>Verre Dépoli</em>, <em>Opaque Pur</em>), Glass Glow, et contraste noir profond renforcé en mode Clair.</li>
+                        <li data-i18n-html="html.block.117"><strong>Aide &amp; ergonomie unifiée :</strong> Onglet <em>Aide &amp; Astuces</em> (<code>F1</code>) avec guide complet des raccourcis et tutoriel Google Agenda, modales de confirmation unifiées, barre de décompte sur les notifications toast et retours visuels/tactiles soignés.</li>
                       </ul>
                     </div>
                   </div>
@@ -3069,7 +3100,7 @@
                 <label class="serious-toggle-row" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle);" for="setting-gpu-compat-mode">
                   <div>
                     <span class="serious-toggle-title">Mode compatibilité GPU (puces graphiques intégrées / anciens PC)</span>
-                    <span class="serious-toggle-desc">Désactive le drapeau Chromium <code>enable-zero-copy</code> pour prévenir les micro-freezes ou surconsommations VRAM sur certaines puces Intel/AMD anciennes ou machines virtuelles (effet complet au prochain redémarrage).</span>
+                    <span class="serious-toggle-desc" data-i18n-html="html.block.118">Désactive le drapeau Chromium <code>enable-zero-copy</code> pour prévenir les micro-freezes ou surconsommations VRAM sur certaines puces Intel/AMD anciennes ou machines virtuelles (effet complet au prochain redémarrage).</span>
                   </div>
                   <label class="toggle-switch">
                     <input type="checkbox" id="setting-gpu-compat-mode">
@@ -3088,17 +3119,17 @@
                 <div class="serious-metrics-grid" style="margin-bottom: 14px;">
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Cache Chromium / HTTP</span>
-                    <span class="serious-metric-value" id="serious-cache-http-size">—</span>
+                    <span class="serious-metric-value" id="serious-cache-http-size" data-i18n-dynamic="true">—</span>
                     <span class="serious-metric-sub">Ressources temporaires</span>
                   </div>
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Stockage local (JSON)</span>
-                    <span class="serious-metric-value" id="serious-cache-local-size">—</span>
+                    <span class="serious-metric-value" id="serious-cache-local-size" data-i18n-dynamic="true">—</span>
                     <span class="serious-metric-sub">Vos données préservées</span>
                   </div>
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Cache mémoire actif</span>
-                    <span class="serious-metric-value" id="serious-cache-memory-count">—</span>
+                    <span class="serious-metric-value" id="serious-cache-memory-count" data-i18n-dynamic="true">—</span>
                     <span class="serious-metric-sub">Collections en RAM</span>
                   </div>
                 </div>
@@ -3125,27 +3156,27 @@
                 <div class="serious-metrics-grid" style="margin-bottom: 12px;">
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Mémoire RAM utilisée</span>
-                    <span class="serious-metric-value" id="diag-ram-total">—</span>
-                    <span class="serious-metric-sub" id="diag-heap-sub">JS Heap : —</span>
+                    <span class="serious-metric-value" id="diag-ram-total" data-i18n-dynamic="true">—</span>
+                    <span class="serious-metric-sub" id="diag-heap-sub" data-i18n-dynamic="true">JS Heap : —</span>
                   </div>
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Charge CPU</span>
-                    <span class="serious-metric-value" id="diag-cpu-total">—</span>
-                    <span class="serious-metric-sub" id="diag-uptime-sub">Temps actif : —</span>
+                    <span class="serious-metric-value" id="diag-cpu-total" data-i18n-dynamic="true">—</span>
+                    <span class="serious-metric-sub" id="diag-uptime-sub" data-i18n-dynamic="true">Temps actif : —</span>
                   </div>
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Processus &amp; GPU</span>
-                    <span class="serious-metric-value" id="diag-process-count">—</span>
-                    <span class="serious-metric-sub" id="diag-gpu-status">GPU : —</span>
+                    <span class="serious-metric-value" id="diag-process-count" data-i18n-dynamic="true">—</span>
+                    <span class="serious-metric-sub" id="diag-gpu-status" data-i18n-dynamic="true">GPU : —</span>
                   </div>
                   <div class="serious-metric-card">
                     <span class="serious-metric-label">Interface &amp; Données</span>
-                    <span class="serious-metric-value" id="diag-dom-nodes">—</span>
-                    <span class="serious-metric-sub" id="diag-data-items">Éléments : —</span>
+                    <span class="serious-metric-value" id="diag-dom-nodes" data-i18n-dynamic="true">—</span>
+                    <span class="serious-metric-sub" id="diag-data-items" data-i18n-dynamic="true">Éléments : —</span>
                   </div>
                 </div>
 
-                <div id="diag-process-breakdown" style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 12px; line-height: 1.5;"></div>
+                <div id="diag-process-breakdown" style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 12px; line-height: 1.5;" data-i18n-skip="true"></div>
 
                 <button type="button" id="btn-refresh-diagnostics" class="btn btn-secondary btn-sm">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -3167,7 +3198,7 @@
                   <label class="serious-toggle-row" for="setting-launch-on-startup">
                     <div>
                       <span class="serious-toggle-title">Lancer Antigravité au démarrage de Windows <span class="serious-factory-badge" style="margin-left: 6px;">Usine : Désactivé</span></span>
-                      <span class="serious-toggle-desc" id="serious-startup-status-note">Démarre l'application en fenêtre normale à l'ouverture de session Windows.</span>
+                      <span class="serious-toggle-desc" id="serious-startup-status-note" data-i18n-dynamic="true">Démarre l'application en fenêtre normale à l'ouverture de session Windows.</span>
                     </div>
                     <input type="checkbox" id="setting-launch-on-startup" class="form-checkbox" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--accent);">
                   </label>
@@ -3269,8 +3300,8 @@
                 <p class="settings-section-desc">Le coffre-fort physique où sont déposés vos fichiers JSON de secours. Laissez l'emplacement d'origine ou choisissez un autre dossier (par exemple sur un second disque dur).</p>
 
                 <div class="serious-path-box" style="margin-bottom: 12px;">
-                  <span class="serious-path-text" id="serious-backup-dir-path">Chargement du chemin…</span>
-                  <span class="serious-factory-badge" id="serious-backup-dir-badge">Usine</span>
+                  <span class="serious-path-text" id="serious-backup-dir-path" data-i18n-dynamic="true">Chargement du chemin…</span>
+                  <span class="serious-factory-badge" id="serious-backup-dir-badge" data-i18n-dynamic="true">Usine</span>
                 </div>
 
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -3293,7 +3324,7 @@
             <div id="serious-pane-ui" class="serious-subtab-pane">
               <div class="serious-info-banner">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--accent);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                <span>Ces trois interrupteurs s'appliquent <strong>indépendamment</strong> du profil choisi dans <em>Performances et ressources</em> (Normal, Économie ou Économie extrême).</span>
+                <span data-i18n-html="html.block.119">Ces trois interrupteurs s'appliquent <strong>indépendamment</strong> du profil choisi dans <em>Performances et ressources</em> (Normal, Économie ou Économie extrême).</span>
               </div>
 
               <div class="settings-section" id="serious-section-ui-overrides">
@@ -3358,7 +3389,7 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                     <span>Envoyer un e-mail</span>
                   </a>
-                  <button type="button" class="btn btn-secondary" onclick="if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText('Antigravite@proton.me').then(() => { if (window.App && App.showToast) App.showToast('Adresse copiée : Antigravite@proton.me', 'success'); }); }" style="display: inline-flex; align-items: center; gap: 6px;">
+                  <button type="button" class="btn btn-secondary" onclick="if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText('Antigravite@proton.me').then(() => { if (window.App && App.showToast) App.showToast((window._t ? window._t('Adresse copiée : {email}', { email: 'Antigravite@proton.me' }) : 'Adresse copiée : Antigravite@proton.me'), 'success'); }); }" style="display: inline-flex; align-items: center; gap: 6px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                     <span>Copier l'adresse</span>
                   </button>
@@ -3377,7 +3408,7 @@
   <div id="task-modal" class="modal-overlay">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="task-modal-title">Tâche</h3>
+        <h3 id="task-modal-title" data-i18n-dynamic="true">Tâche</h3>
         <button class="btn-icon" onclick="TasksManager.closeTaskModal()" title="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
@@ -3392,7 +3423,7 @@
         <div class="form-row">
           <div class="form-group">
             <label for="task-input-project">Projet (facultatif)</label>
-            <select id="task-input-project" class="form-control"></select>
+            <select id="task-input-project" class="form-control" data-i18n-skip-children="true"></select>
           </div>
           <div class="form-group">
             <label for="task-input-priority">Priorité</label>
@@ -3425,7 +3456,7 @@
               <button type="button" id="btn-task-open-note" class="btn btn-secondary btn-sm" style="display: none; font-size: 0.72rem; padding: 2px 8px;">↗ Ouvrir</button>
             </div>
           </div>
-          <select id="task-input-note" class="form-control"></select>
+          <select id="task-input-note" class="form-control" data-i18n-skip-children="true"></select>
         </div>
       </div>
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
@@ -3442,7 +3473,7 @@
   <div id="project-modal" class="modal-overlay">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="project-modal-title">Nouveau Projet</h3>
+        <h3 id="project-modal-title" data-i18n-dynamic="true">Nouveau Projet</h3>
         <button class="btn-icon" onclick="ProjectsManager.closeProjectModal()" title="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
@@ -3456,7 +3487,7 @@
         </div>
         <div class="form-group">
           <label for="project-input-parent">Projet parent (optionnel)</label>
-          <select id="project-input-parent" class="form-control">
+          <select id="project-input-parent" class="form-control" data-i18n-skip-children="true">
             <option value="">(Aucun — Projet principal)</option>
           </select>
         </div>
@@ -3485,18 +3516,18 @@
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
           <span id="project-detail-color-dot" style="width: 14px; height: 14px; border-radius: 50%; display: inline-block;"></span>
-          <h3 id="project-detail-title" style="margin: 0;">Détail du projet</h3>
+          <h3 id="project-detail-title" style="margin: 0;" data-i18n-dynamic="true">Détail du projet</h3>
         </div>
         <button class="btn-icon" onclick="ProjectsManager.closeProjectDetailModal()" title="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body" style="overflow-y: auto; flex: 1; padding: 18px 24px;">
-        <div id="project-detail-parent-banner" style="display: none; margin-bottom: 12px;"></div>
-        <div id="project-detail-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px; line-height: 1.5;"></div>
+        <div id="project-detail-parent-banner" style="display: none; margin-bottom: 12px;" data-i18n-skip="true"></div>
+        <div id="project-detail-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px; line-height: 1.5;" data-i18n-skip="true"></div>
 
         <!-- Statistiques de progression -->
         <div id="project-detail-progress-box" style="margin-bottom: 20px; background: var(--bg-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
           <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px;">
-            <span id="project-detail-progress-label">Tâches réalisées : 0 / 0</span>
+            <span id="project-detail-progress-label" data-i18n-dynamic="true">Tâches réalisées : 0 / 0</span>
             <span id="project-detail-progress-pct" style="font-weight: 700;">0%</span>
           </div>
           <div class="progress-bar-bg" style="height: 6px;">
@@ -3514,7 +3545,7 @@
             </h4>
             <button type="button" id="btn-project-detail-add-subproject" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 2px 8px;">+ Ajouter un sous-projet</button>
           </div>
-          <div id="project-detail-subprojects-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div id="project-detail-subprojects-list" style="display: flex; flex-direction: column; gap: 6px;" data-i18n-skip="true"></div>
         </div>
 
         <!-- Section 1 : Tâches associées -->
@@ -3527,7 +3558,7 @@
             </h4>
             <button type="button" id="btn-project-detail-add-task" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 2px 8px;">+ Ajouter une tâche</button>
           </div>
-          <div id="project-detail-tasks-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div id="project-detail-tasks-list" style="display: flex; flex-direction: column; gap: 6px;" data-i18n-skip="true"></div>
         </div>
 
         <!-- Section 2 : Notes associées -->
@@ -3540,7 +3571,7 @@
             </h4>
             <button type="button" id="btn-project-detail-add-note" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 2px 8px;">+ Ajouter une note</button>
           </div>
-          <div id="project-detail-notes-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div id="project-detail-notes-list" style="display: flex; flex-direction: column; gap: 6px;" data-i18n-skip="true"></div>
         </div>
 
         <!-- Section 3 : Créneaux d'agenda associés -->
@@ -3553,14 +3584,14 @@
             </h4>
             <button type="button" id="btn-project-detail-add-event" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 2px 8px;">+ Planifier un créneau</button>
           </div>
-          <div id="project-detail-events-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div id="project-detail-events-list" style="display: flex; flex-direction: column; gap: 6px;" data-i18n-skip="true"></div>
         </div>
       </div>
       <div class="modal-footer" style="display: flex; justify-content: space-between;">
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button id="btn-project-detail-focus" class="btn btn-secondary" title="Démarrer une session Focus sur ce projet">🎯 Mode Focus</button>
           <button id="btn-project-detail-edit" class="btn btn-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Modifier le projet</span></button>
-          <button id="btn-project-detail-archive" class="btn btn-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span id="btn-project-detail-archive-text">Archiver</span></button>
+          <button id="btn-project-detail-archive" class="btn btn-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span id="btn-project-detail-archive-text" data-i18n-dynamic="true">Archiver</span></button>
         </div>
         <button class="btn btn-primary" onclick="ProjectsManager.closeProjectDetailModal()">Fermer</button>
       </div>
@@ -3576,7 +3607,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           </div>
           <div>
-            <h3 id="event-modal-title" style="margin: 0; font-size: 1.08rem; font-weight: 600;">Créneau d'agenda</h3>
+            <h3 id="event-modal-title" style="margin: 0; font-size: 1.08rem; font-weight: 600;" data-i18n-dynamic="true">Créneau d'agenda</h3>
             <span id="event-modal-subtitle" style="font-size: 0.75rem; color: var(--text-muted); display: block;">Organisez votre temps et vos priorités</span>
           </div>
         </div>
@@ -3587,7 +3618,7 @@
         <div id="event-modal-google-info" style="display: none; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.8rem; color: var(--text-main); justify-content: space-between; align-items: center;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            <span><strong>Google Agenda</strong> (Synchronisation bidirectionnelle)</span>
+            <span data-i18n-html="html.block.120"><strong>Google Agenda</strong> (Synchronisation bidirectionnelle)</span>
           </div>
           <button type="button" id="btn-event-open-google" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 3px 8px;" title="Consulter dans Google Agenda en ligne">Ouvrir en ligne ↗</button>
         </div>
@@ -3722,7 +3753,7 @@
                 </label>
                 <button type="button" id="btn-event-open-project" class="btn btn-secondary btn-sm btn-link-action" style="display: none;" title="Consulter ce projet">↗ Projet</button>
               </div>
-              <select id="event-input-project" class="form-control event-select-link" style="width: 100%; height: 34px; font-size: 0.82rem;"></select>
+              <select id="event-input-project" class="form-control event-select-link" style="width: 100%; height: 34px; font-size: 0.82rem;" data-i18n-skip-children="true"></select>
             </div>
 
             <!-- Ligne 1 : Tâche rattachée (Pleine largeur pour afficher le titre complet sans coupure) -->
@@ -3734,7 +3765,7 @@
                 </label>
                 <button type="button" id="btn-event-open-task" class="btn btn-secondary btn-sm btn-link-action" style="display: none;" title="Consulter cette tâche dans la liste">↗ Voir</button>
               </div>
-              <select id="event-input-task" class="form-control event-select-link" style="width: 100%; height: 34px; font-size: 0.82rem;"></select>
+              <select id="event-input-task" class="form-control event-select-link" style="width: 100%; height: 34px; font-size: 0.82rem;" data-i18n-skip-children="true"></select>
 
               <!-- Création directe de tâche depuis la modale -->
               <div id="event-create-task-container" style="margin-top: 6px;">
@@ -3774,7 +3805,7 @@
                   <button type="button" id="btn-event-open-note" class="btn btn-secondary btn-sm btn-link-action" style="display: none;" title="Ouvrir cette note dans l'éditeur">↗ Ouvrir</button>
                 </div>
               </div>
-              <select id="event-input-note" class="form-control event-select-link" style="width: 100%; height: 34px; font-size: 0.82rem;"></select>
+              <select id="event-input-note" class="form-control event-select-link" style="width: 100%; height: 34px; font-size: 0.82rem;" data-i18n-skip-children="true"></select>
               <div class="event-link-hint" style="margin-top: 4px; font-size: 0.68rem; color: var(--text-dim);">
                 Liez ou rédigez le compte-rendu lié à ce créneau.
               </div>
@@ -3817,8 +3848,8 @@
     <div id="constellation-context-items" class="context-menu-items"></div>
   </div>
 
-  <!-- CARTE FLOTTANTE D'INFORMATIONS AU SURVOL (CONSTELLATION RAYONNANTE & ARBRE) -->
-  <div id="constellation-hover-card" class="constellation-hover-card" style="display: none; z-index: 2050;"></div>
+  <!-- CARTE FLOTTANTE D'INFORMATIONS AU SURVOL (CONSTELLATION RAYONNANTE) -->
+  <div id="constellation-hover-card" class="constellation-hover-card" style="display: none; z-index: 2050;" data-i18n-skip="true"></div>
 
   <!-- MODALE CRÉATION / RENOMMAGE DE PLAYLIST -->
   <div id="playlist-form-modal" class="modal-overlay" style="z-index: 1100;">
@@ -4016,7 +4047,7 @@
             </div>
             <div class="whats-new-item-content">
               <div class="whats-new-item-title">Onglet « Système &amp; Performances » &amp; Optimisation</div>
-              <div class="whats-new-item-desc">Profils (<em>Normal</em>, <em>Économie</em>, <em>Mode économie extrême</em>), diagnostic RAM/CPU, vidage du cache, démarrage Windows, maintien en barre de notification, sauvegardes avancées et retour d'usine.</div>
+              <div class="whats-new-item-desc" data-i18n-html="html.block.121">Profils (<em>Normal</em>, <em>Économie</em>, <em>Mode économie extrême</em>), diagnostic RAM/CPU, vidage du cache, démarrage Windows, maintien en barre de notification, sauvegardes avancées et retour d'usine.</div>
             </div>
           </div>
 
@@ -4026,7 +4057,7 @@
             </div>
             <div class="whats-new-item-content">
               <div class="whats-new-item-title">Espace Musique &amp; Mode Focus Pomodoro</div>
-              <div class="whats-new-item-desc">Plus de 50 pistes en dossiers, copie locale de vos morceaux personnels, ajout multi-playlists <code>+</code>, mini-lecteur latéral, et chronomètre Focus/Pause avec playlist ou lecture aléatoire.</div>
+              <div class="whats-new-item-desc" data-i18n-html="html.block.122">Plus de 50 pistes en dossiers, copie locale de vos morceaux personnels, ajout multi-playlists <code>+</code>, mini-lecteur latéral, et chronomètre Focus/Pause avec playlist ou lecture aléatoire.</div>
             </div>
           </div>
 
@@ -4036,7 +4067,7 @@
             </div>
             <div class="whats-new-item-content">
               <div class="whats-new-item-title">Recherche universelle &amp; Raccourcis système</div>
-              <div class="whats-new-item-desc"><code>Ctrl+F</code> / <code>Ctrl+K</code> pour chercher dans toute l'app, <code>Ctrl+Maj+A</code> pour afficher/masquer la fenêtre, <code>Ctrl+B</code> pour le volet latéral et <code>F1</code> vers le guide Aide &amp; Astuces.</div>
+              <div class="whats-new-item-desc" data-i18n-html="html.block.123"><code>Ctrl+F</code> / <code>Ctrl+K</code> pour chercher dans toute l'app, <code>Ctrl+Maj+A</code> pour afficher/masquer la fenêtre, <code>Ctrl+B</code> pour le volet latéral et <code>F1</code> vers le guide Aide &amp; Astuces.</div>
             </div>
           </div>
 
@@ -4046,7 +4077,7 @@
             </div>
             <div class="whats-new-item-content">
               <div class="whats-new-item-title">Agenda interactif &amp; Rappels multi-choix</div>
-              <div class="whats-new-item-desc">Zoom jour, ligne « Heure actuelle », durée live au redimensionnement, clic droit prolongé, semaine lundi–dimanche, rappels <code>1h</code>/<code>30m</code>/<code>à l'heure</code> avec sons et tri des tâches par projet.</div>
+              <div class="whats-new-item-desc" data-i18n-html="html.block.124">Zoom jour, ligne « Heure actuelle », durée live au redimensionnement, clic droit prolongé, semaine lundi–dimanche, rappels <code>1h</code>/<code>30m</code>/<code>à l'heure</code> avec sons et tri des tâches par projet.</div>
             </div>
           </div>
 
@@ -4056,7 +4087,7 @@
             </div>
             <div class="whats-new-item-content">
               <div class="whats-new-item-title">Notes WYSIWYG &amp; Tâches unifiées</div>
-              <div class="whats-new-item-desc">Éditeur riche unique compatible Markdown avec nettoyage du collage HTML, bouton <em>Créer un créneau</em> depuis une note, date/heure prévues en <code>datetime-local</code> et chevrons de sous-tâches rotatifs.</div>
+              <div class="whats-new-item-desc" data-i18n-html="html.block.125">Éditeur riche unique compatible Markdown avec nettoyage du collage HTML, bouton <em>Créer un créneau</em> depuis une note, date/heure prévues en <code>datetime-local</code> et chevrons de sous-tâches rotatifs.</div>
             </div>
           </div>
 
@@ -4101,13 +4132,13 @@
         <input type="text" id="universal-search-input" class="search-modal-input" placeholder="Rechercher une tâche, un projet, un créneau d'agenda, une note..." autocomplete="off" spellcheck="false">
         <kbd class="search-key-badge" style="cursor: pointer;" onclick="if(window.SearchManager) window.SearchManager.close();" title="Fermer la recherche (Échap)">Échap</kbd>
       </div>
-      <div class="search-modal-body" id="universal-search-results">
+      <div class="search-modal-body" id="universal-search-results" data-i18n-skip="true">
         <!-- Résultats dynamiques générés par SearchManager -->
       </div>
       <div class="search-modal-footer">
-        <span class="search-hint"><kbd>↑</kbd> <kbd>↓</kbd> Naviguer</span>
-        <span class="search-hint"><kbd>Entrée</kbd> Ouvrir</span>
-        <span class="search-hint"><kbd>Échap</kbd> Fermer</span>
+        <span class="search-hint" data-i18n-html="html.block.126"><kbd>↑</kbd> <kbd>↓</kbd> Naviguer</span>
+        <span class="search-hint" data-i18n-html="html.block.127"><kbd>Entrée</kbd> Ouvrir</span>
+        <span class="search-hint" data-i18n-html="html.block.128"><kbd>Échap</kbd> Fermer</span>
       </div>
     </div>
   </div>
@@ -4120,12 +4151,12 @@
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--accent-light); border: 1px solid rgba(56, 189, 248, 0.35); font-size: 0.78rem; font-weight: 600; color: var(--accent);">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span id="update-prompt-version-badge">Version 1.2.3 disponible</span>
+            <span id="update-prompt-version-badge" data-i18n-dynamic="true">Version 1.2.3 disponible</span>
           </div>
           <button type="button" class="btn-icon" id="btn-update-prompt-close-x" title="Fermer (Échap)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
-        <h3 id="update-prompt-title" style="margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Une nouvelle version d'Antigravité est prête !</h3>
-        <p id="update-prompt-notes" style="margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-dim);">Des optimisations de fluidité et de nouvelles fonctionnalités sont prêtes à être installées en un clin d'œil.</p>
+        <h3 id="update-prompt-title" style="margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 700; color: var(--text-main);" data-i18n-dynamic="true">Une nouvelle version d'Antigravité est prête !</h3>
+        <p id="update-prompt-notes" style="margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-dim);" data-i18n-dynamic="true">Des optimisations de fluidité et de nouvelles fonctionnalités sont prêtes à être installées en un clin d'œil.</p>
       </div>
 
       <!-- Zone de progression du téléchargement (masquée au départ) -->
@@ -4406,12 +4437,20 @@
     </div>
   </div>
 
+  <!-- POPOVER SÉLECTEUR DATE & HORAIRE SUR MESURE (Charte graphique Antigravité) -->
+  <div id="ag-datetime-popover" class="ag-dt-popover" style="display: none;" role="dialog" aria-label="Sélecteur de date et horaire" data-i18n-skip="true"></div>
+
   <!-- Conteneur de Toasts -->
-  <div id="toast-container"></div>
+  <div id="toast-container" data-i18n-skip="true"></div>
 
   <!-- Scripts JavaScript modulaires (defer pour ne pas bloquer le premier paint) -->
+  <script defer src="./js/locales/en.js"></script>
+  <script defer src="./js/locales/de.js"></script>
+  <script defer src="./js/locales/es.js"></script>
+  <script defer src="./js/i18n.js"></script>
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/trash.js"></script>
+  <script defer src="./js/datetime-picker.js"></script>
   <script defer src="./js/tasks.js"></script>
   <script defer src="./js/projects.js"></script>
   <script defer src="./js/agenda.js"></script>

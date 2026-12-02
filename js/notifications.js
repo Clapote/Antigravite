@@ -6,6 +6,9 @@
  * - Au moment même où commence l'événement
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+
 const AgendaNotificationManager = {
   // Historique des notifications déjà envoyées par événement : { [eventId]: ['60m', '30m', 'now'] }
   sentHistory: {},
@@ -138,8 +141,8 @@ const AgendaNotificationManager = {
       idx = (idx + 1) % list.length;
     }
     this.lastMessageIndex[stage] = idx;
-    const cleanTitle = (title || 'Votre créneau').trim();
-    return list[idx].replace('{title}', cleanTitle);
+    const cleanTitle = (title || _t('Votre créneau')).trim();
+    return _t(list[idx], { title: cleanTitle });
   },
 
   _formatLocalYMD(dateObj) {
@@ -398,10 +401,14 @@ const AgendaNotificationManager = {
       }
     } catch (_) {}
 
-    const title = 'Antigravité • Échéance';
-    const body = dueTasks.length === 1
-      ? `📌 Échéance du jour : « ${(dueTasks[0].title || 'Tâche').trim()} »`
-      : `📌 ${dueTasks.length} tâches arrivent à échéance aujourd'hui (dont « ${(dueTasks[0].title || 'Tâche').trim()} »).`;
+    const title = _t('Antigravité • Échéance');
+    const firstDueTitle = (dueTasks[0].title || _t('Tâche')).trim();
+    const body = _tp(
+      dueTasks.length,
+      '📌 Échéance du jour : « {title} »',
+      '📌 {count} tâches arrivent à échéance aujourd\'hui (dont « {title} »).',
+      { title: firstDueTitle }
+    );
     const action = dueTasks.length === 1
       ? { type: 'open-task', taskId: dueTasks[0].id }
       : { type: 'navigate', screen: 'tasks', statAction: 'deadlines-near' };
@@ -412,7 +419,7 @@ const AgendaNotificationManager = {
     if (window.App && typeof window.App.showToast === 'function') {
       window.App.showToast(body, 'info', {
         duration: 6000,
-        actionLabel: 'Voir',
+        actionLabel: _t('Voir'),
         onAction: () => {
           if (typeof window.App.handleNotificationAction === 'function') {
             window.App.handleNotificationAction(action);
@@ -442,12 +449,12 @@ const AgendaNotificationManager = {
     } catch (_) {}
 
     const msg = avail.mode === 'weekly'
-      ? '🌤️ Votre bilan de semaine est disponible quand vous souhaitez faire le point.'
-      : '🌤️ Votre bilan de fin de journée est prêt quand vous le souhaiterez.';
+      ? _t('🌤️ Votre bilan de semaine est disponible quand vous souhaitez faire le point.')
+      : _t('🌤️ Votre bilan de fin de journée est prêt quand vous le souhaiterez.');
     if (window.App && typeof window.App.showToast === 'function') {
       window.App.showToast(msg, 'info', {
         duration: 6500,
-        actionLabel: 'Ouvrir',
+        actionLabel: _t('Ouvrir'),
         onAction: () => window.App.navigate('debrief')
       });
     }
@@ -456,19 +463,19 @@ const AgendaNotificationManager = {
   testNotification(stage = '30m') {
     const fakeEvent = {
       id: 'demo-sample-event',
-      title: 'Point d\'étape Antigravité'
+      title: _t("Point d'étape Antigravité")
     };
     this.notify(stage, fakeEvent);
   },
 
   notify(stage, event) {
     const titles = {
-      '60m': 'Antigravité • Dans 1 heure',
-      '30m': 'Antigravité • Dans 30 minutes',
-      'now': 'Antigravité • C\'est l\'heure !'
+      '60m': _t('Antigravité • Dans 1 heure'),
+      '30m': _t('Antigravité • Dans 30 minutes'),
+      'now': _t("Antigravité • C'est l'heure !")
     };
 
-    const notificationTitle = titles[stage] || 'Antigravité - Agenda';
+    const notificationTitle = titles[stage] || _t('Antigravité - Agenda');
     const notificationBody = this.getRandomMessage(stage, event.title);
     const hasValidEvent = !!(event && event.id && event.id !== 'demo-sample-event');
     const action = hasValidEvent ? { type: 'open-event', eventId: event.id } : null;
@@ -489,7 +496,7 @@ const AgendaNotificationManager = {
       if (action) {
         window.App.showToast(notificationBody, 'info', {
           duration: 6000,
-          actionLabel: 'Voir',
+          actionLabel: _t('Voir'),
           onAction: () => {
             if (typeof window.App.handleNotificationAction === 'function') {
               window.App.handleNotificationAction(action);

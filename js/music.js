@@ -9,6 +9,10 @@
  * - Design élégant avec icônes vectorielles SVG intégrées à la charte graphique Antigravité.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const MusicManager = {
   tracks: [],
   customTracks: [],
@@ -151,7 +155,7 @@ const MusicManager = {
           this.updatePlayerUI();
           this.updateSidebarMiniPlayer();
           if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Fichier audio non accessible", "error");
+            window.App.showToast(_t("Fichier audio non accessible"), "error");
           }
         }
       });
@@ -465,7 +469,7 @@ const MusicManager = {
       window.App.triggerHapticFeedback();
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Lecture arrêtée", "info");
+      window.App.showToast(_t("Lecture arrêtée"), "info");
     }
   },
 
@@ -698,7 +702,7 @@ const MusicManager = {
       window.App.triggerHapticFeedback();
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(this.isShuffle ? "Mode aléatoire activé" : "Mode séquentiel activé", "info");
+      window.App.showToast(this.isShuffle ? _t("Mode aléatoire activé") : _t("Mode séquentiel activé"), "info");
     }
   },
 
@@ -716,9 +720,9 @@ const MusicManager = {
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
       const labels = {
-        all: "Répétition : Toute la playlist en boucle 🔁",
-        one: "Répétition : Morceau unique en boucle 🔂",
-        none: "Répétition désactivée ➡️"
+        all: _t("Répétition : Toute la playlist en boucle 🔁"),
+        one: _t("Répétition : Morceau unique en boucle 🔂"),
+        none: _t("Répétition désactivée ➡️")
       };
       window.App.showToast(labels[this.repeatMode], "info");
     }
@@ -781,7 +785,7 @@ const MusicManager = {
         } catch (err) {
           console.warn("[MusicManager] Erreur lors de la copie des fichiers déposés :", err);
           if (window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Erreur lors de la copie des fichiers musicaux.", "error");
+            window.App.showToast(_t("Erreur lors de la copie des fichiers musicaux."), "error");
           }
         }
         return;
@@ -803,7 +807,7 @@ const MusicManager = {
       } catch (err) {
         console.warn("[MusicManager] Erreur sélection de fichiers audio :", err);
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Erreur lors de l'importation de musique.", "error");
+          window.App.showToast(_t("Erreur lors de l'importation de musique."), "error");
         }
       }
       return;
@@ -829,22 +833,22 @@ const MusicManager = {
     const errorsCount = (res.errors || []).length;
 
     if (copiedCount > 0) {
-      let msg = `${copiedCount} morceau(x) copié(s) dans « musique personnelle » !`;
+      let msg = _tp(copiedCount, '{count} morceau copié dans « musique personnelle » !', '{count} morceaux copiés dans « musique personnelle » !');
       if (dupsCount > 0) {
-        msg += ` (${dupsCount} doublon(s) déjà présent(s) ignoré(s))`;
+        msg += ' ' + _tp(dupsCount, '({count} doublon déjà présent ignoré)', '({count} doublons déjà présents ignorés)');
       }
       if (window.App && typeof window.App.showToast === 'function') {
         window.App.showToast(msg, "success");
       }
     } else if (dupsCount > 0 && errorsCount === 0) {
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Ce(s) morceau(x) est/sont déjà présent(s) dans votre musique personnelle.", "info");
+        window.App.showToast(_tp(dupsCount, "Ce morceau est déjà présent dans votre musique personnelle.", "Ces morceaux sont déjà présents dans votre musique personnelle."), "info");
       }
     }
 
     if (errorsCount > 0) {
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`${errorsCount} fichier(s) n'ont pas pu être copiés.`, "error");
+        window.App.showToast(_tp(errorsCount, "{count} fichier n'a pas pu être copié.", "{count} fichiers n'ont pas pu être copiés."), "error");
       }
     }
 
@@ -910,7 +914,7 @@ const MusicManager = {
 
     if (addedCount > 0) {
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`${addedCount} morceau(x) ajouté(s) à la liste !`, "success");
+        window.App.showToast(_tp(addedCount, "{count} morceau ajouté à la liste !", "{count} morceaux ajoutés à la liste !"), "success");
       }
       // Règle absolue v1.2.0 : L'importation ne doit JAMAIS déclencher automatiquement la lecture
     }
@@ -932,7 +936,7 @@ const MusicManager = {
       try {
         await window.AntigraviteAPI.music.openPersonalMusicFolder();
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Dossier « musique personnelle » ouvert dans l'explorateur", "info");
+          window.App.showToast(_t("Dossier « musique personnelle » ouvert dans l'explorateur"), "info");
         }
         return;
       } catch (e) {
@@ -945,7 +949,7 @@ const MusicManager = {
       try {
         await window.AntigraviteAPI.music.openMusicFolder();
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Dossier music/ ouvert dans l'explorateur", "info");
+          window.App.showToast(_t("Dossier music/ ouvert dans l'explorateur"), "info");
         }
       } catch (e) {
         console.warn("Échec ouverture dossier:", e);
@@ -953,8 +957,8 @@ const MusicManager = {
     } else {
       if (typeof window !== 'undefined' && window.App && typeof window.App.alert === 'function') {
         window.App.alert({
-          title: "Emplacement du dossier musique",
-          message: "Déposez vos musiques dans le dossier :\nAntigravité/music/\n\nFormats pris en charge : MP3, FLAC, WAV, M4A, OGG, AAC.",
+          title: _t("Emplacement du dossier musique"),
+          message: _t("Déposez vos musiques dans le dossier :\nAntigravité/music/\n\nFormats pris en charge : MP3, FLAC, WAV, M4A, OGG, AAC."),
           icon: "📁"
         });
       }
@@ -965,7 +969,7 @@ const MusicManager = {
     await this.loadTracks();
     this.render();
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Liste des morceaux actualisée", "info");
+      window.App.showToast(_t("Liste des morceaux actualisée"), "info");
     }
   },
 
@@ -974,8 +978,8 @@ const MusicManager = {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.title,
-          artist: track.artist || 'Antigravité Musique',
-          album: 'Productivité Locale',
+          artist: this._formatArtistLabel(track.artist) || _t('Antigravité Musique'),
+          album: _t('Productivité Locale'),
           artwork: [
             { src: './assets/icon-256.png', sizes: '256x256', type: 'image/png' }
           ]
@@ -1056,11 +1060,11 @@ const MusicManager = {
       "Musique personnelle": "🎵"
     };
 
-    let optionsHtml = `<option value="all">${icons.all} Tous les dossiers (${counts.all || 0})</option>`;
+    let optionsHtml = `<option value="all">${icons.all} ${_t('Tous les dossiers ({count})', { count: counts.all || 0 })}</option>`;
     this.CATEGORIES.forEach(cat => {
       const cnt = counts[cat] || 0;
       const ic = icons[cat] || '📁';
-      optionsHtml += `<option value="${this.escapeHtml(cat)}"${this.selectedFolder === cat ? ' selected' : ''}>${ic} ${this.escapeHtml(cat)} (${cnt})</option>`;
+      optionsHtml += `<option value="${this.escapeHtml(cat)}"${this.selectedFolder === cat ? ' selected' : ''}>${ic} ${this.escapeHtml(cat === 'Musique personnelle' ? _t('Musique personnelle') : cat)} (${cnt})</option>`;
     });
 
     select.innerHTML = optionsHtml;
@@ -1111,7 +1115,7 @@ const MusicManager = {
 
   getPresetPlaylists() {
     const list = [
-      { id: 'all', name: 'Toutes les musiques', icon: '📁', isPreset: true, count: this.tracks.length }
+      { id: 'all', name: _t('Toutes les musiques'), icon: '📁', isPreset: true, count: this.tracks.length }
     ];
     const icons = {
       "Focus, Rituals & Daily Routines": "☕",
@@ -1131,7 +1135,7 @@ const MusicManager = {
       const count = this.tracks.filter(t => (t.folder || 'Focus, Rituals & Daily Routines') === cat).length;
       list.push({
         id: 'preset:' + cat,
-        name: cat,
+        name: cat === 'Musique personnelle' ? _t('Musique personnelle') : cat,
         folder: cat,
         icon: icons[cat] || '📁',
         isPreset: true,
@@ -1174,10 +1178,10 @@ const MusicManager = {
     const inputName = document.getElementById('input-playlist-name');
     const inputId = document.getElementById('input-playlist-id');
 
-    if (titleEl) titleEl.textContent = 'Nouvelle Playlist';
+    if (titleEl) titleEl.textContent = _t('Nouvelle Playlist');
     if (inputName) {
       inputName.value = '';
-      inputName.placeholder = 'ex : Ma Sélection Focus, Nuit Calme...';
+      inputName.placeholder = _t('ex : Ma Sélection Focus, Nuit Calme...');
     }
     if (inputId) inputId.value = '';
     this._stagedTrackKey = defaultTrackKey;
@@ -1198,7 +1202,7 @@ const MusicManager = {
     const inputName = document.getElementById('input-playlist-name');
     const inputId = document.getElementById('input-playlist-id');
 
-    if (titleEl) titleEl.textContent = 'Renommer la Playlist';
+    if (titleEl) titleEl.textContent = _t('Renommer la Playlist');
     if (inputName) inputName.value = pl.name;
     if (inputId) inputId.value = pl.id;
 
@@ -1229,7 +1233,7 @@ const MusicManager = {
         pl.name = name;
         this.savePlaylists();
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`Playlist renommée en « ${name} »`, "success");
+          window.App.showToast(_t("Playlist renommée en « {name} »", { name }), "success");
         }
       }
     } else {
@@ -1249,7 +1253,7 @@ const MusicManager = {
       this.savePlaylists();
 
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Playlist « ${name} » créée avec succès !`, "success");
+        window.App.showToast(_t("Playlist « {name} » créée avec succès !", { name }), "success");
       }
     }
 
@@ -1264,14 +1268,14 @@ const MusicManager = {
     let confirmed = false;
     if (window.App && typeof window.App.confirm === 'function') {
       confirmed = await window.App.confirm({
-        title: "Supprimer la playlist",
-        message: `Voulez-vous vraiment supprimer la playlist « ${pl.name} » ?\n(Vos fichiers audio restent bien évidemment conservés dans votre bibliothèque locale).`,
-        confirmText: "Supprimer la playlist",
+        title: _t("Supprimer la playlist"),
+        message: _t("Voulez-vous vraiment supprimer la playlist « {name} » ?\n(Vos fichiers audio restent bien évidemment conservés dans votre bibliothèque locale).", { name: pl.name }),
+        confirmText: _t("Supprimer la playlist"),
         danger: true,
         icon: "🗑️"
       });
     } else {
-      confirmed = typeof confirm === 'function' ? confirm(`Supprimer la playlist ${pl.name} ?`) : true;
+      confirmed = typeof confirm === 'function' ? confirm(_t("Supprimer la playlist {name} ?", { name: pl.name })) : true;
     }
 
     if (!confirmed) return;
@@ -1284,7 +1288,7 @@ const MusicManager = {
     this.render();
 
     if (window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(`Playlist supprimée`, "info");
+      window.App.showToast(_t("Playlist supprimée"), "info");
     }
   },
 
@@ -1292,7 +1296,7 @@ const MusicManager = {
     if (!this.playlists || this.playlists.length === 0) {
       this.openCreatePlaylistModal(trackKey);
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Créez votre première playlist pour y ajouter ce morceau !", "info");
+        window.App.showToast(_t("Créez votre première playlist pour y ajouter ce morceau !"), "info");
       }
       return;
     }
@@ -1311,11 +1315,11 @@ const MusicManager = {
 
     const track = this.tracks.find(t => (t.id && t.id === trackKey) || (t.filename && t.filename === trackKey));
 
-    if (titleEl) titleEl.textContent = 'Ajouter à des playlists';
+    if (titleEl) titleEl.textContent = _t('Ajouter à des playlists');
     if (subtitleEl) {
       subtitleEl.textContent = track 
-        ? `« ${track.title} » • ${track.artist}`
-        : 'Sélectionnez une ou plusieurs playlists';
+        ? `« ${track.title} » • ${this._formatArtistLabel(track.artist)}`
+        : _t('Sélectionnez une ou plusieurs playlists');
     }
 
     this.renderPlaylistSelectList(trackKey);
@@ -1335,7 +1339,7 @@ const MusicManager = {
     if (!this.playlists || this.playlists.length === 0) {
       listEl.innerHTML = `
         <div style="text-align: center; padding: 24px 10px; color: var(--text-muted); font-size: 0.85rem;">
-          Aucune playlist personnalisée existante.
+          ${_t('Aucune playlist personnalisée existante.')}
         </div>
       `;
       return;
@@ -1348,10 +1352,13 @@ const MusicManager = {
                           (track && track.id && trackIds.includes(track.id)) || 
                           (track && track.filename && trackIds.includes(track.filename));
 
+      const plTooltip = isAlreadyIn
+        ? _t('Cliquer pour retirer de « {name} »', { name: pl.name })
+        : _t('Cliquer pour ajouter à « {name} »', { name: pl.name });
       html += `
         <div class="playlist-select-row ${isAlreadyIn ? 'already-added' : ''}" 
              onclick="MusicManager.toggleTargetPlaylist('${pl.id}', '${trackKey}')"
-             title="${isAlreadyIn ? 'Cliquer pour retirer de « ' + this.escapeHtml(pl.name) + ' »' : 'Cliquer pour ajouter à « ' + this.escapeHtml(pl.name) + ' »'}">
+             title="${this.escapeHtml(plTooltip)}">
           <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
             <span style="font-size: 1.15rem; line-height: 1;">${isAlreadyIn ? '⭐' : '📁'}</span>
             <div style="min-width: 0;">
@@ -1359,14 +1366,14 @@ const MusicManager = {
                 ${this.escapeHtml(pl.name)}
               </div>
               <div style="font-size: 0.75rem; color: var(--text-muted);">
-                ${trackIds.length} morceau${trackIds.length > 1 ? 'x' : ''}
+                ${_tp(trackIds.length, '{count} morceau', '{count} morceaux')}
               </div>
             </div>
           </div>
           <div style="flex-shrink: 0; margin-left: 10px;">
             ${isAlreadyIn 
-              ? `<span class="badge" style="background: rgba(16, 185, 129, 0.18); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 600; font-size: 0.74rem;">✓ Ajouté</span>`
-              : `<span class="btn btn-secondary btn-xs" style="pointer-events: none; opacity: 0.8;">Ajouter ➕</span>`
+              ? `<span class="badge" style="background: rgba(16, 185, 129, 0.18); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 600; font-size: 0.74rem;">${_t('✓ Ajouté')}</span>`
+              : `<span class="btn btn-secondary btn-xs" style="pointer-events: none; opacity: 0.8;">${_t('Ajouter ➕')}</span>`
             }
           </div>
         </div>
@@ -1395,7 +1402,7 @@ const MusicManager = {
       this.savePlaylists();
       this.render();
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Morceau ajouté à « ${pl.name} » !`, "success");
+        window.App.showToast(_t("Morceau ajouté à « {name} » !", { name: pl.name }), "success");
       }
     } else {
       // Retirer de la playlist
@@ -1403,7 +1410,7 @@ const MusicManager = {
       this.savePlaylists();
       this.render();
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Morceau retiré de « ${pl.name} »`, "info");
+        window.App.showToast(_t("Morceau retiré de « {name} »", { name: pl.name }), "info");
       }
     }
 
@@ -1434,11 +1441,11 @@ const MusicManager = {
       this.savePlaylists();
       this.render();
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Morceau ajouté à « ${pl.name} » !`, "success");
+        window.App.showToast(_t("Morceau ajouté à « {name} » !", { name: pl.name }), "success");
       }
     } else {
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Ce morceau est déjà présent dans « ${pl.name} »`, "info");
+        window.App.showToast(_t("Ce morceau est déjà présent dans « {name} »", { name: pl.name }), "info");
       }
     }
   },
@@ -1452,7 +1459,7 @@ const MusicManager = {
     this.render();
 
     if (window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(`Morceau retiré de « ${pl.name} »`, "info");
+      window.App.showToast(_t("Morceau retiré de « {name} »", { name: pl.name }), "info");
     }
   },
 
@@ -1469,8 +1476,8 @@ const MusicManager = {
     const subtitleEl = document.getElementById('playlist-picker-subtitle');
     const searchInput = document.getElementById('playlist-picker-search');
 
-    if (titleEl) titleEl.textContent = `Morceaux de « ${pl.name} »`;
-    if (subtitleEl) subtitleEl.textContent = `Cochez ou décochez les morceaux pour personnaliser cette playlist.`;
+    if (titleEl) titleEl.textContent = _t("Morceaux de « {name} »", { name: pl.name });
+    if (subtitleEl) subtitleEl.textContent = _t('Cochez ou décochez les morceaux pour personnaliser cette playlist.');
     if (searchInput) searchInput.value = '';
 
     this.renderPickerTracksList('');
@@ -1493,10 +1500,22 @@ const MusicManager = {
       this.savePlaylists();
       this.render();
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`${pl.trackIds.length} morceau(x) enregistrés dans « ${pl.name} »`, "success");
+        window.App.showToast(_tp(pl.trackIds.length, "1 morceau enregistré dans « {name} »", "{count} morceaux enregistrés dans « {name} »", { name: pl.name }), "success");
       }
     }
     this.closePlaylistPickerModal();
+  },
+
+  _formatArtistLabel(artist) {
+    if (!artist) return _t('Antigravité Lofi');
+    return (artist === 'Musique personnelle' || artist === 'Antigravité Lofi' || artist === 'Mes morceaux')
+      ? _t(artist)
+      : artist;
+  },
+
+  _formatFolderLabel(folder) {
+    if (!folder) return _t('Général');
+    return (folder === 'Musique personnelle' || folder === 'Général') ? _t(folder) : folder;
   },
 
   renderPickerTracksList(searchFilter = '') {
@@ -1514,19 +1533,21 @@ const MusicManager = {
     });
 
     if (countBadge) {
-      countBadge.textContent = `${this._pickerSelectedTrackIds.size} sélectionné${this._pickerSelectedTrackIds.size > 1 ? 's' : ''}`;
+      countBadge.textContent = _tp(this._pickerSelectedTrackIds.size, '{count} sélectionné', '{count} sélectionnés');
     }
 
     let html = '';
     visibleTracks.forEach(t => {
       const trackKey = t.id || t.filename;
       const isChecked = this._pickerSelectedTrackIds.has(trackKey);
+      const artistLabel = this._formatArtistLabel(t.artist);
+      const folderLabel = this._formatFolderLabel(t.folder);
       html += `
         <div class="playlist-picker-row ${isChecked ? 'selected' : ''}" onclick="MusicManager.togglePickerTrack('${trackKey}')">
           <input type="checkbox" class="playlist-picker-checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); MusicManager.togglePickerTrack('${trackKey}')">
           <div style="flex: 1; min-width: 0;">
             <div style="font-size: 0.86rem; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(t.title)}</div>
-            <div style="font-size: 0.74rem; color: var(--text-muted);">${this.escapeHtml(t.artist)} • <span style="color: var(--accent);">${this.escapeHtml(t.folder || 'Général')}</span></div>
+            <div style="font-size: 0.74rem; color: var(--text-muted);">${this.escapeHtml(artistLabel)} • <span style="color: var(--accent);">${this.escapeHtml(folderLabel)}</span></div>
           </div>
           <span style="font-size: 0.75rem; color: var(--text-dim); font-variant-numeric: tabular-nums;">${t.durationFormatted || '--:--'}</span>
         </div>
@@ -1584,7 +1605,7 @@ const MusicManager = {
 
     // Mettre à jour le select
     if (select) {
-      let optHtml = `<optgroup label="Playlists Préfaites (Dossiers)">`;
+      let optHtml = `<optgroup label="${this.escapeHtml(_t("Playlists Préfaites (Dossiers)"))}">`;
       presets.forEach(p => {
         const isSel = (this.activePlaylistId === p.id);
         optHtml += `<option value="${p.id}"${isSel ? ' selected' : ''}>${p.icon || '📁'} ${this.escapeHtml(p.name)} (${p.count})</option>`;
@@ -1592,7 +1613,7 @@ const MusicManager = {
       optHtml += `</optgroup>`;
 
       if (this.playlists.length > 0) {
-        optHtml += `<optgroup label="Mes Playlists Personnalisées">`;
+        optHtml += `<optgroup label="${this.escapeHtml(_t("Mes Playlists Personnalisées"))}">`;
         this.playlists.forEach(pl => {
           const isSel = (this.activePlaylistId === pl.id);
           const count = (pl.trackIds || []).length;
@@ -1614,7 +1635,7 @@ const MusicManager = {
         pillsHtml += `
           <div class="playlist-pill ${isActive ? 'active' : ''} ${pl.isPreset ? 'is-preset' : 'is-custom'}"
                onclick="MusicManager.selectPlaylist('${pl.id}')"
-               title="${this.escapeHtml(pl.name)} (${count} morceaux)">
+               title="${this.escapeHtml(pl.name)} (${_tp(count, '{count} morceau', '{count} morceaux')})">
             <span>${icon}</span>
             <span>${this.escapeHtml(pl.name)}</span>
             <span style="opacity: 0.8; font-size: 0.65rem;">(${count})</span>
@@ -1628,11 +1649,12 @@ const MusicManager = {
     const activePl = this.playlists.find(p => p.id === this.activePlaylistId);
     if (activePl) {
       const count = (activePl.trackIds || []).length;
-      if (infoCountEl) infoCountEl.textContent = `${count} morceau${count > 1 ? 'x' : ''} • Personnalisée`;
+      if (infoCountEl) infoCountEl.textContent = _tp(count, '{count} morceau • Personnalisée', '{count} morceaux • Personnalisée');
       if (customActions) customActions.style.display = 'flex';
     } else {
       const activePreset = presets.find(p => p.id === this.activePlaylistId) || presets[0];
-      if (infoCountEl) infoCountEl.textContent = `${activePreset.count || 0} morceau${(activePreset.count || 0) > 1 ? 'x' : ''} • Préfaite`;
+      const pCount = activePreset.count || 0;
+      if (infoCountEl) infoCountEl.textContent = _tp(pCount, '{count} morceau • Préfaite', '{count} morceaux • Préfaite');
       if (customActions) customActions.style.display = 'none';
     }
   },
@@ -1640,7 +1662,8 @@ const MusicManager = {
   _getRenderSig() {
     const tCount = Array.isArray(this.tracks) ? this.tracks.length : 0;
     const pCount = Array.isArray(this.playlists) ? this.playlists.length : 0;
-    return `${tCount}:${pCount}:${this.currentIndex}:${this.selectedFolder}:${this.activePlaylistId}:${this.sortBy}:${this.searchQuery}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    return `${lang}:${tCount}:${pCount}:${this.currentIndex}:${this.selectedFolder}:${this.activePlaylistId}:${this.sortBy}:${this.searchQuery}`;
   },
 
   renderIfNeeded() {
@@ -1709,22 +1732,25 @@ const MusicManager = {
         const idxA = (catA === -1 ? 999 : catA);
         const idxB = (catB === -1 ? 999 : catB);
         if (idxA !== idxB) return idxA - idxB;
-        return (a.title || '').localeCompare(b.title || '', 'fr', { sensitivity: 'base' });
+        const sortLoc = _tl().slice(0, 2);
+        return (a.title || '').localeCompare(b.title || '', sortLoc, { sensitivity: 'base' });
       });
     } else if (this.sortBy === 'title-asc') {
-      sorted.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'fr', { sensitivity: 'base' }));
+      const sortLoc = _tl().slice(0, 2);
+      sorted.sort((a, b) => (a.title || '').localeCompare(b.title || '', sortLoc, { sensitivity: 'base' }));
     } else if (this.sortBy === 'artist-asc') {
-      sorted.sort((a, b) => (a.artist || '').localeCompare(b.artist || '', 'fr', { sensitivity: 'base' }));
+      const sortLoc = _tl().slice(0, 2);
+      sorted.sort((a, b) => (a.artist || '').localeCompare(b.artist || '', sortLoc, { sensitivity: 'base' }));
     }
 
     // 3. Mise à jour du compteur
     if (countEl) {
       if (activePl) {
-        countEl.textContent = `${sorted.length} morceau${sorted.length > 1 ? 'x' : ''} (Playlist : ${activePl.name})`;
+        countEl.textContent = `${_tp(sorted.length, '{count} morceau', '{count} morceaux')} (${_t('Playlist : {name}', { name: activePl.name })})`;
       } else if (this.selectedFolder !== 'all') {
-        countEl.textContent = `${sorted.length} / ${this.tracks.length} morceau${this.tracks.length > 1 ? 'x' : ''}`;
+        countEl.textContent = _tp(this.tracks.length, '{shown} / {count} morceau', '{shown} / {count} morceaux', { shown: sorted.length });
       } else {
-        countEl.textContent = `${this.tracks.length} morceau${this.tracks.length > 1 ? 'x' : ''}`;
+        countEl.textContent = _tp(this.tracks.length, '{count} morceau', '{count} morceaux');
       }
     }
 
@@ -1732,9 +1758,9 @@ const MusicManager = {
       container.innerHTML = `
         <div style="text-align: center; padding: 36px 16px; color: var(--text-dim);">
           <div style="font-size: 2.2rem; margin-bottom: 8px;">📑</div>
-          <p style="margin: 0; font-size: 0.92rem;">Aucun morceau trouvé ${activePl ? 'dans cette playlist' : 'dans ce dossier'}.</p>
+          <p style="margin: 0; font-size: 0.92rem;">${activePl ? _t('Aucun morceau trouvé dans cette playlist.') : _t('Aucun morceau trouvé dans ce dossier.')}</p>
           <p style="margin-top: 6px; font-size: 0.8rem; color: var(--text-muted);">
-            ${activePl ? 'Cliquez sur « ➕ Morceaux » pour composer votre playlist.' : 'Sélectionnez un autre dossier ou ajoutez de nouvelles musiques.'}
+            ${activePl ? _t('Cliquez sur « ➕ Morceaux » pour composer votre playlist.') : _t('Sélectionnez un autre dossier ou ajoutez de nouvelles musiques.')}
           </p>
         </div>
       `;
@@ -1755,10 +1781,11 @@ const MusicManager = {
       if (!activePl && this.sortBy === 'folder' && this.selectedFolder === 'all' && trackFolder !== currentFolderGroup) {
         currentFolderGroup = trackFolder;
         const countInGroup = sorted.filter(x => (x.folder || 'Focus, Rituals & Daily Routines') === currentFolderGroup).length;
+        const folderLabel = currentFolderGroup === 'Musique personnelle' ? _t('Musique personnelle') : currentFolderGroup;
         html += `
           <div class="music-folder-divider">
             <span>📁</span>
-            <span>${this.escapeHtml(currentFolderGroup)}</span>
+            <span>${this.escapeHtml(folderLabel)}</span>
             <span style="font-size: 0.72rem; color: var(--text-dim); font-weight: normal; margin-left: 6px;">(${countInGroup})</span>
           </div>
         `;
@@ -1766,12 +1793,16 @@ const MusicManager = {
 
       const badgeType = track.ext || 'MP3';
       const durationDisplay = track.durationFormatted || '--:--';
+      const artistDisplay = this._formatArtistLabel(track.artist);
+      const folderDisplay = this._formatFolderLabel(trackFolder);
+      const folderTooltip = _t('Dossier : {folder}', { folder: folderDisplay });
+      const rowTooltip = _t('{title} - {artist} [Dossier : {folder}]', { title: track.title, artist: artistDisplay, folder: folderDisplay });
 
       html += `
         <div class="music-track-item ${isCurrent ? 'active' : ''} ${isPlayingCurrent ? 'playing' : ''}" 
              data-track-index="${globalIndex}"
              onclick="MusicManager.play(${globalIndex})"
-             title="${this.escapeHtml(track.title)} - ${this.escapeHtml(track.artist)} [Dossier: ${this.escapeHtml(trackFolder)}]">
+             title="${this.escapeHtml(rowTooltip)}">
           <div class="track-number-col">
             ${isPlayingCurrent 
               ? `<div class="sound-wave-bars"><span></span><span></span><span></span></div>` 
@@ -1779,15 +1810,15 @@ const MusicManager = {
           </div>
           <div class="track-info-col">
             <span class="track-title">${this.escapeHtml(track.title)}</span>
-            <span class="track-artist">${this.escapeHtml(track.artist)}</span>
+            <span class="track-artist">${this.escapeHtml(artistDisplay)}</span>
           </div>
           <div class="track-meta-col">
-            <span class="badge track-folder-badge" title="Dossier : ${this.escapeHtml(trackFolder)}">${this.escapeHtml(trackFolder)}</span>
+            <span class="badge track-folder-badge" title="${this.escapeHtml(folderTooltip)}">${this.escapeHtml(folderDisplay)}</span>
             <span class="badge track-ext-badge">${badgeType}</span>
             <span class="track-duration">${durationDisplay}</span>
             ${activePl 
-              ? `<button type="button" class="btn-track-action remove" onclick="event.stopPropagation(); MusicManager.removeTrackFromPlaylist('${activePl.id}', '${trackKey}')" title="Retirer de « ${this.escapeHtml(activePl.name)} »">✕</button>`
-              : `<button type="button" class="btn-track-action add" onclick="event.stopPropagation(); MusicManager.promptAddTrackToPlaylist('${trackKey}')" title="Ajouter à une playlist personnalisée">➕</button>`
+              ? `<button type="button" class="btn-track-action remove" onclick="event.stopPropagation(); MusicManager.removeTrackFromPlaylist('${activePl.id}', '${trackKey}')" title="${this.escapeHtml(_t('Retirer de « {name} »', { name: activePl.name }))}">✕</button>`
+              : `<button type="button" class="btn-track-action add" onclick="event.stopPropagation(); MusicManager.promptAddTrackToPlaylist('${trackKey}')" title="${this.escapeHtml(_t('Ajouter à une playlist personnalisée'))}">➕</button>`
             }
           </div>
         </div>
@@ -1809,11 +1840,11 @@ const MusicManager = {
 
     if (current) {
       if (titleEl) titleEl.textContent = current.title;
-      if (artistEl) artistEl.textContent = current.artist || 'Antigravité Lofi';
+      if (artistEl) artistEl.textContent = this._formatArtistLabel(current.artist);
       if (badgeEl) badgeEl.textContent = current.ext || 'MP3';
     } else {
-      if (titleEl) titleEl.textContent = 'Aucun morceau sélectionné';
-      if (artistEl) artistEl.textContent = 'Choisissez un titre dans la playlist';
+      if (titleEl) titleEl.textContent = _t('Aucun morceau sélectionné');
+      if (artistEl) artistEl.textContent = _t('Choisissez un titre dans la playlist');
       if (badgeEl) badgeEl.textContent = 'LOCAL';
     }
 
@@ -1826,7 +1857,7 @@ const MusicManager = {
       playBtn.innerHTML = this.isPlaying 
         ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`
         : `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>`;
-      playBtn.title = this.isPlaying ? 'Mettre en pause (Espace)' : 'Reprendre la lecture (Espace)';
+      playBtn.title = this.isPlaying ? _t('Mettre en pause (Espace)') : _t('Reprendre la lecture (Espace)');
       playBtn.classList.toggle('is-playing', this.isPlaying);
     }
 
@@ -1869,13 +1900,13 @@ const MusicManager = {
     if (muteBtn) {
       if (effectiveVol === 0 || this.isMuted) {
         muteBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" x2="17" y1="9" y2="15"/><line x1="17" x2="23" y1="9" y2="15"/></svg>`;
-        muteBtn.title = "Rétablir le son";
+        muteBtn.title = _t("Rétablir le son");
       } else if (effectiveVol < 50) {
         muteBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
-        muteBtn.title = "Couper le son";
+        muteBtn.title = _t("Couper le son");
       } else {
         muteBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
-        muteBtn.title = "Couper le son";
+        muteBtn.title = _t("Couper le son");
       }
     }
   },
@@ -1888,7 +1919,7 @@ const MusicManager = {
       btn.style.color = this.isShuffle ? 'var(--accent)' : 'var(--text-main)';
       btn.style.borderColor = this.isShuffle ? 'var(--accent)' : 'var(--border-color)';
       btn.style.background = this.isShuffle ? 'var(--accent-light)' : 'transparent';
-      btn.title = this.isShuffle ? 'Mode aléatoire : Activé 🔀' : 'Mode aléatoire : Désactivé';
+      btn.title = this.isShuffle ? _t('Mode aléatoire : Activé 🔀') : _t('Mode aléatoire : Désactivé');
     }
   },
 
@@ -1904,13 +1935,13 @@ const MusicManager = {
 
       if (this.repeatMode === 'one') {
         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><text x="10" y="15" font-size="8" font-family="sans-serif" font-weight="700" fill="currentColor">1</text></svg>`;
-        btn.title = 'Répétition : Morceau en boucle 🔂';
+        btn.title = _t('Répétition : Morceau en boucle 🔂');
       } else if (this.repeatMode === 'all') {
         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>`;
-        btn.title = 'Répétition : Toute la playlist 🔁';
+        btn.title = _t('Répétition : Toute la playlist 🔁');
       } else {
         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" x2="19" y1="12" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
-        btn.title = 'Répétition : Désactivée ➡️';
+        btn.title = _t('Répétition : Désactivée ➡️');
       }
     }
   },
@@ -1950,8 +1981,7 @@ const MusicManager = {
       ? widget.querySelector('.sidebar-music-disc-mini') 
       : null;
 
-    if (titleEl) titleEl.textContent = current.title;
-    if (artistEl) artistEl.textContent = current.artist || 'Antigravité Lofi';
+    if (artistEl) artistEl.textContent = this._formatArtistLabel(current.artist);
 
     if (playIcon) {
       if (this.isPlaying) {

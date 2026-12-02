@@ -4,6 +4,10 @@
  * Suppression directe sans interruption modale + conservation pendant 30 jours.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const TrashManager = {
   currentFilter: 'all',
   initialized: false,
@@ -81,7 +85,7 @@ const TrashManager = {
     const trashRecord = {
       id: 'trash-' + now.getTime() + '-' + Math.random().toString(36).slice(2, 7),
       type: type, // 'task' | 'note' | 'project'
-      title: item.title || '(Sans titre)',
+      title: item.title || _t('(Sans titre)'),
       deletedAt: now.toISOString(),
       expiresAt: expiresAt.toISOString(),
       data: JSON.parse(JSON.stringify(item))
@@ -97,6 +101,26 @@ const TrashManager = {
     }
 
     return trashRecord;
+  },
+
+  buildUndoToastOptions(trashRecord, restoredLabel = null, afterRestore = null) {
+    if (!trashRecord || !trashRecord.id || typeof this.restore !== 'function') {
+      return {};
+    }
+    const finalRestoredLabel = restoredLabel || _t('Élément restauré');
+    return {
+      actionLabel: _t('Annuler'),
+      onAction: () => {
+        if (this.restore(trashRecord.id)) {
+          if (typeof afterRestore === 'function') {
+            try { afterRestore(trashRecord); } catch (_) {}
+          }
+          if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
+            window.App.showToast(finalRestoredLabel, 'success');
+          }
+        }
+      }
+    };
   },
 
   // Restaurer un élément vers son module d'origine
@@ -316,8 +340,8 @@ const TrashManager = {
     }
 
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      const label = item.type === 'task' ? 'Tâche' : item.type === 'note' ? 'Note' : 'Projet';
-      window.App.showToast(`${label} « ${item.title || '(Sans titre)'} » restauré(e) avec succès`, 'success');
+      const label = item.type === 'task' ? _t('Tâche') : item.type === 'note' ? _t('Note') : _t('Projet');
+      window.App.showToast(_t('{label} « {title} » restauré(e) avec succès', { label, title: item.title || _t('(Sans titre)') }), 'success');
     }
 
     return true;
@@ -331,7 +355,7 @@ const TrashManager = {
     this.render();
 
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Élément définitivement supprimé", "info");
+      window.App.showToast(_t("Élément définitivement supprimé"), "info");
     }
   },
 
@@ -340,14 +364,18 @@ const TrashManager = {
     const trash = this.getAll();
     if (trash.length === 0) return false;
 
-    const msg = `Voulez-vous supprimer définitivement les ${trash.length} élément${trash.length > 1 ? 's' : ''} de la corbeille ? Cette action est irréversible.`;
+    const msg = _tp(
+      trash.length,
+      "Voulez-vous supprimer définitivement cet élément de la corbeille ? Cette action est irréversible.",
+      "Voulez-vous supprimer définitivement les {count} éléments de la corbeille ? Cette action est irréversible."
+    );
     let confirmed = true;
     if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
       confirmed = await window.App.confirm({
-        title: "Vider la corbeille",
+        title: _t("Vider la corbeille"),
         message: msg,
-        confirmText: "Vider définitivement",
-        cancelText: "Annuler",
+        confirmText: _t("Vider définitivement"),
+        cancelText: _t("Annuler"),
         danger: true
       });
     } else if (typeof confirm === 'function') {
@@ -359,7 +387,7 @@ const TrashManager = {
     this.render();
 
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("La corbeille a été entièrement vidée", "info");
+      window.App.showToast(_t("La corbeille a été entièrement vidée"), "info");
     }
     return true;
   },
@@ -395,7 +423,8 @@ const TrashManager = {
     const rev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function')
       ? StorageManager.getRevision('trash')
       : -1;
-    const sig = `${rev}:${this.currentFilter}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    const sig = `${rev}:${lang}:${this.currentFilter}`;
     if (rev !== -1 && this._lastRenderedSig === sig) return;
     this.render();
   },
@@ -412,7 +441,8 @@ const TrashManager = {
 
     if (!container) return;
     if (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') {
-      this._lastRenderedSig = `${StorageManager.getRevision('trash')}:${this.currentFilter}`;
+      const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+      this._lastRenderedSig = `${StorageManager.getRevision('trash')}:${lang}:${this.currentFilter}`;
     }
 
     this.cleanExpired();
@@ -443,8 +473,8 @@ const TrashManager = {
       if (emptyState) {
         emptyState.style.display = 'flex';
         const msg = (allItems.length > 0)
-          ? "Aucun élément de ce type dans la corbeille."
-          : "La corbeille est vide. Vos suppressions récentes apparaîtront ici.";
+          ? _t("Aucun élément de ce type dans la corbeille.")
+          : _t("La corbeille est vide. Vos suppressions récentes apparaîtront ici.");
         const subtext = (typeof emptyState.querySelector === 'function')
           ? emptyState.querySelector('.trash-empty-subtext')
           : null;
@@ -459,9 +489,9 @@ const TrashManager = {
     const fragment = (typeof document.createDocumentFragment === 'function') ? document.createDocumentFragment() : container;
 
     const typeIcons = {
-      task: '<svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;" aria-hidden="true"><use href="#ico-task"/></svg><span>Tâche</span>',
-      note: '<svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;" aria-hidden="true"><use href="#ico-note"/></svg><span>Note</span>',
-      project: '<svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;" aria-hidden="true"><use href="#ico-folder"/></svg><span>Projet</span>'
+      task: `<svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;" aria-hidden="true"><use href="#ico-task"/></svg><span>${this.escapeHtml(_t('Tâche'))}</span>`,
+      note: `<svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;" aria-hidden="true"><use href="#ico-note"/></svg><span>${this.escapeHtml(_t('Note'))}</span>`,
+      project: `<svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;" aria-hidden="true"><use href="#ico-folder"/></svg><span>${this.escapeHtml(_t('Projet'))}</span>`
     };
 
     const typeColors = {
@@ -475,7 +505,7 @@ const TrashManager = {
       card.className = 'trash-item-card';
 
       const daysLeft = this.getDaysRemaining(item.expiresAt);
-      const delDate = new Date(item.deletedAt).toLocaleDateString('fr-FR', {
+      const delDate = new Date(item.deletedAt).toLocaleDateString(_tl(), {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
@@ -483,14 +513,15 @@ const TrashManager = {
       });
 
       const badgeColor = typeColors[item.type] || '#94a3b8';
-      const typeLabel = typeIcons[item.type] || 'Élément';
+      const typeLabel = typeIcons[item.type] || this.escapeHtml(_t('Élément'));
 
       // Détails contextuels selon le type
       let extraInfo = '';
       if (item.type === 'task' && item.data && item.data.subtasks && item.data.subtasks.length > 0) {
-        extraInfo = ` • ${item.data.subtasks.length} sous-tâche(s)`;
+        extraInfo = ` • ${this.escapeHtml(_tp(item.data.subtasks.length, '{count} sous-tâche', '{count} sous-tâches'))}`;
       } else if (item.type === 'note' && item.data && item.data.folder) {
-        extraInfo = ` • Dossier : ${this.escapeHtml(item.data.folder)}`;
+        const dispFolder = (item.data.folder === 'Général' || item.data.folder === 'Bilans') ? _t(item.data.folder) : item.data.folder;
+        extraInfo = ` • ${this.escapeHtml(_t('Dossier : {folder}', { folder: dispFolder }))}`;
       }
 
       const safeId = this.escapeHtml(item.id);
@@ -502,17 +533,17 @@ const TrashManager = {
           <div class="trash-item-main">
             <div class="trash-item-title">${this.escapeHtml(item.title)}</div>
             <div class="trash-item-meta">
-              <span>Supprimé le ${delDate}${extraInfo}</span>
-              <span class="trash-item-expiry">• Suppression définitive dans ${daysLeft} jour(s)</span>
+              <span>${this.escapeHtml(_t('Supprimé le {date}', { date: delDate }))}${extraInfo}</span>
+              <span class="trash-item-expiry">• ${this.escapeHtml(_tp(daysLeft, 'Suppression définitive dans {count} jour', 'Suppression définitive dans {count} jours'))}</span>
             </div>
           </div>
         </div>
         <div class="trash-item-actions">
-          <button class="btn btn-secondary btn-sm btn-restore-trash" data-trash-action="restore" data-trash-id="${safeId}" title="Restaurer cet élément">
+          <button class="btn btn-secondary btn-sm btn-restore-trash" data-trash-action="restore" data-trash-id="${safeId}" title="${this.escapeHtml(_t('Restaurer cet élément'))}">
             <svg class="app-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-restore"/></svg>
-            <span>Restaurer</span>
+            <span>${this.escapeHtml(_t('Restaurer'))}</span>
           </button>
-          <button class="btn-icon btn-action-delete" data-trash-action="delete" data-trash-id="${safeId}" title="Supprimer définitivement">
+          <button class="btn-icon btn-action-delete" data-trash-action="delete" data-trash-id="${safeId}" title="${this.escapeHtml(_t('Supprimer définitivement'))}">
             <svg class="app-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-trash"/></svg>
           </button>
         </div>

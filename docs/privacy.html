@@ -28,7 +28,7 @@
     <article class="doc-article">
       <h1>Politique de confidentialité / Privacy Policy</h1>
       <p class="doc-meta">
-        Application : <strong>Antigravité</strong> (éditeur : Lucas Peutot) · Dernière mise à jour : 27 novembre 2026 · Contact :
+        Application : <strong>Antigravité</strong> (éditeur : Lucas Peutot) · Dernière mise à jour : 2 décembre 2026 · Contact :
         <a href="mailto:Antigravite@proton.me">Antigravite@proton.me</a>
       </p>
 
@@ -58,43 +58,45 @@
             <td>Afficher votre nom et votre adresse e-mail dans l'écran Paramètres afin d'identifier le compte connecté.</td>
           </tr>
           <tr>
-            <td><code>https://www.googleapis.com/auth/calendar.readonly</code></td>
-            <td>Lister vos calendriers Google pour vous permettre de choisir celui à synchroniser, et lire les événements à afficher dans l'Agenda Antigravité.</td>
+            <td><code>https://www.googleapis.com/auth/calendar.calendarlist.readonly</code></td>
+            <td>Consulter uniquement la liste de vos calendriers Google (identifiant et nom) afin de vous permettre de choisir celui à synchroniser avec l'Agenda Antigravité.</td>
           </tr>
           <tr>
             <td><code>https://www.googleapis.com/auth/calendar.events</code></td>
-            <td>Créer, modifier ou supprimer un événement dans le calendrier Google sélectionné lorsque vous effectuez une action dans l'Agenda Antigravité.</td>
+            <td>Lire, créer, modifier et supprimer des événements dans le calendrier Google sélectionné lorsque vous consultez ou modifiez votre Agenda Antigravité.</td>
           </tr>
         </tbody>
       </table>
 
-      <h2>3. Stockage, sécurité et absence de partage</h2>
+      <h2>3. Stockage, protection et absence de transfert</h2>
       <ul>
-        <li><strong>Stockage exclusivement local :</strong> Vos événements synchronisés, tâches, notes et jetons OAuth restent enregistrés uniquement sur votre ordinateur.</li>
-        <li><strong>Chiffrement des jetons :</strong> Les jetons OAuth Google sont chiffrés localement à l'aide de l'API système Windows DPAPI (via Electron <code>safeStorage</code>) et conservés dans le dossier privé de l'application (<code>userData/google_auth/auth_data.enc</code>).</li>
-        <li><strong>Aucun partage ni transfert tiers :</strong> Vos données Google ne sont jamais vendues, louées, transférées à des tiers, ni utilisées à des fins publicitaires ou d'entraînement d'IA.</li>
+        <li><strong>Stockage exclusivement local :</strong> Vos événements synchronisés, tâches, notes et jetons OAuth restent enregistrés uniquement sur votre ordinateur Windows.</li>
+        <li><strong>Chiffrement et sécurité des transferts :</strong> Les communications s'effectuent en HTTPS directement entre votre appareil et les serveurs officiels Google (flux loopback RFC 8252 sur <code>127.0.0.1</code>). Les jetons OAuth Google sont chiffrés localement à l'aide de l'API système Windows DPAPI (via Electron <code>safeStorage</code>) dans <code>userData/google_auth/auth_data.enc</code>.</li>
+        <li><strong>Aucun partage ni transfert tiers :</strong> Aucune donnée brute, dérivée ou agrégée issue des API Google n'est vendue, louée, transférée à des tiers, utilisée pour de la publicité ciblée, ni transmise à des modèles ou services d'intelligence artificielle (IA/ML).</li>
       </ul>
 
       <h2>4. Conservation et suppression des données</h2>
       <ul>
-        <li>Vous pouvez déconnecter votre compte Google à tout moment depuis <em>Paramètres &gt; Connexion Google &amp; Mises à jour</em> : cela supprime immédiatement les jetons OAuth locaux et les événements importés depuis Google.</li>
-        <li>Vous pouvez également révoquer l'accès d'Antigravité à tout moment depuis votre compte Google :
-          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.
+        <li><strong>Durée de conservation :</strong> Antigravité ne dispose d'aucun serveur distant (durée de conservation côté serveur : <strong>0 jour</strong>). Sur votre ordinateur, les jetons OAuth et les événements importés ne sont conservés localement que tant que votre compte Google reste connecté dans l'application.</li>
+        <li><strong>Suppression immédiate :</strong> Vous pouvez déconnecter votre compte Google à tout moment depuis <em>Paramètres &gt; Connexion Google &amp; Mises à jour</em> : cela révoque le jeton actif auprès de Google et supprime immédiatement les jetons OAuth locaux ainsi que les événements importés depuis Google.</li>
+        <li><strong>Révocation externe :</strong> Vous pouvez également révoquer l'accès d'Antigravité à tout moment depuis votre compte Google :
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>, ou supprimer les fichiers locaux en désinstallant l'application.
         </li>
       </ul>
 
-      <h2>5. Conformité Google API Services (Limited Use Disclosure — English)</h2>
+      <h2>5. Google API Services Compliance &amp; Limited Use Disclosure (English)</h2>
       <p>
         Antigravité's use and transfer to any other app of information received from Google APIs will adhere to the
         <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>,
         including the Limited Use requirements.
       </p>
       <ul>
-        <li><strong>Data Accessed:</strong> Google Account email/name (for connection status display), Google Calendar list, and calendar events in the user-selected calendar.</li>
-        <li><strong>Data Usage:</strong> Used strictly to display the user's schedule inside the local desktop Agenda view and synchronize user-initiated event creations, edits, or deletions back to their selected Google Calendar.</li>
-        <li><strong>Data Storage &amp; Protection:</strong> All data and OAuth credentials are stored solely on the user's local Windows machine. OAuth tokens are encrypted via Windows DPAPI (Electron <code>safeStorage</code>). No developer backend or external server receives user Google data.</li>
-        <li><strong>Data Sharing:</strong> None. Google user data is never sold or shared with any third parties.</li>
-        <li><strong>Data Deletion:</strong> Disconnecting inside the app clears local OAuth tokens and synced Google event caches immediately; access can also be revoked via Google Account security settings.</li>
+        <li><strong>Data Accessed (Raw &amp; Aggregated/Anonymized):</strong> Raw user data accessed via Google OAuth 2.0 is strictly limited to your Google Account email address and display profile (<code>userinfo.email</code>, <code>userinfo.profile</code>), your subscribed Google Calendar list metadata (<code>calendar.calendarlist.readonly</code>), and calendar events in the single calendar you select (<code>calendar.events</code>). Antigravité does <strong>not</strong> collect, generate, or access any aggregated or anonymized Google user data or telemetry.</li>
+        <li><strong>Data Use:</strong> Accessed data is used solely to display the signed-in account status in Settings, let you choose which calendar to sync, display your schedule inside the local desktop Agenda view, and perform user-initiated two-way event synchronization (create, edit, delete). Google user data is never used for targeted advertising, creditworthiness/lending, or any purpose unrelated to the user-facing calendar feature.</li>
+        <li><strong>Data Transfer &amp; Sharing:</strong> <strong>None.</strong> Raw or aggregated/anonymized Google user data is never sold, rented, disclosed, or transferred to any third parties, advertisers, data brokers, or developer-operated servers. All API requests happen directly from the user's Windows device to official Google API endpoints.</li>
+        <li><strong>Data Protection &amp; Security:</strong> OAuth 2.0 tokens are encrypted at rest on the user's local Windows machine using Windows DPAPI via Electron <code>safeStorage</code> (<code>userData/google_auth/auth_data.enc</code>), and all Google API traffic uses HTTPS/TLS. Authorization uses a local RFC 8252 loopback listener on <code>127.0.0.1</code> protected by cryptographic random <code>state</code> validation.</li>
+        <li><strong>Data Retention &amp; Deletion:</strong> Developer server retention is <strong>0 days</strong> (there is no backend server). Locally, encrypted OAuth credentials and synced Google events are retained on the user's device only for as long as the user keeps their Google account connected in Antigravité. Clicking <em>Disconnect</em> inside <em>Settings &gt; Google Connection &amp; Updates</em> attempts remote token revocation via Google's revocation endpoint and immediately deletes local OAuth tokens and Google-sourced events. Users can also revoke access at any time via <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a> or delete all local storage upon uninstallation.</li>
+        <li><strong>AI/ML Model Training Compliance:</strong> Antigravité does <strong>not</strong> use any raw, derived, aggregated, or anonymized Google Workspace or Calendar API user data to develop, train, fine-tune, or improve any AI/ML models (whether generalized or personalized), and does <strong>not</strong> transfer any Google user data to third-party AI/ML services.</li>
       </ul>
 
       <h2>6. Contact</h2>

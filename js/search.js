@@ -2,6 +2,8 @@
  * Antigravité - Module de Recherche Rapide Universelle (Spotlight / Ctrl+F)
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+
 const SearchManager = {
   initialized: false,
   _isOpen: false,
@@ -160,13 +162,13 @@ const SearchManager = {
       this.resultsEl.innerHTML = `
         <div class="search-empty-state">
           <div style="display: flex; justify-content: center; margin-bottom: 8px; color: var(--text-dim);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
-          <div style="font-weight: 500; color: var(--text-main); margin-bottom: 4px;">Recherche rapide universelle</div>
-          <div>Tapez un mot-clé pour chercher dans vos tâches, projets, agenda et notes.</div>
+          <div style="font-weight: 500; color: var(--text-main); margin-bottom: 4px;">${_t('Recherche rapide universelle')}</div>
+          <div>${_t('Tapez un mot-clé pour chercher dans vos tâches, projets, agenda et notes.')}</div>
           <div style="display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap;">
-            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Tâches &amp; Sous-tâches</span></span>
-            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Projets</span></span>
-            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Agenda</span></span>
-            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Notes</span></span>
+            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>${_t('Tâches & Sous-tâches')}</span></span>
+            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>${_t('Projets')}</span></span>
+            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>${_t('Agenda')}</span></span>
+            <span class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>${_t('Notes')}</span></span>
           </div>
         </div>
       `;
@@ -322,9 +324,9 @@ const SearchManager = {
 
     taskMatches.forEach(t => {
       const proj = t.projectId ? projectMap.get(t.projectId) : null;
-      const statusText = t.completed ? 'Terminée' : 'À faire';
-      const parentInfo = t.parentTitle ? ` (dans : ${t.parentTitle})` : '';
-      const projInfo = proj ? ` • ${proj.title}${proj.archived ? ' (Archivé)' : ''}` : '';
+      const statusText = t.completed ? _t('Terminée') : _t('À faire');
+      const parentInfo = t.parentTitle ? ` (${_t('dans : {title}', { title: t.parentTitle })})` : '';
+      const projInfo = proj ? ` • ${proj.title}${proj.archived ? ` (${_t('Archivé')})` : ''}` : '';
       flatList.push({
         type: 'task',
         id: t.id,
@@ -339,12 +341,12 @@ const SearchManager = {
     });
 
     projectMatches.forEach(p => {
-      const archTag = p.archived ? ' • Archivé' : '';
+      const archTag = p.archived ? ` • ${_t('Archivé')}` : '';
       flatList.push({
         type: 'project',
         id: p.id,
         title: p.title,
-        subtitle: `${p.description ? p.description : 'Projet'}${archTag}`,
+        subtitle: `${p.description ? p.description : _t('Projet')}${archTag}`,
         icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
         color: p.color,
         data: p
@@ -358,15 +360,15 @@ const SearchManager = {
       const startTime = e.startTime || (typeof e.start === 'string' && e.start.length >= 16 ? e.start.slice(11, 16) : '');
       const endTime = e.endTime || (typeof e.end === 'string' && e.end.length >= 16 ? e.end.slice(11, 16) : '');
       const timeStr = e.isAllDay
-        ? 'Journée entière'
-        : ((startTime || endTime) ? `${startTime} - ${endTime}`.trim() : 'Horaire libre');
-      const dateStr = startDate ? `le ${startDate}` : '';
+        ? _t('Journée entière')
+        : ((startTime || endTime) ? `${startTime} - ${endTime}`.trim() : _t('Horaire libre'));
+      const dateStr = startDate ? _t('le {date}', { date: startDate }) : '';
       const locInfo = e.location ? ` • ${e.location}` : '';
       const projInfo = proj ? ` • ${proj.title}` : '';
       flatList.push({
         type: 'event',
         id: e.id,
-        title: e.title || '(Sans titre)',
+        title: e.title || _t('(Sans titre)'),
         subtitle: `${dateStr ? `${dateStr} • ${timeStr}` : timeStr}${locInfo}${projInfo}`,
         icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
         color: (proj && proj.color) ? proj.color : (e.color || ''),
@@ -385,8 +387,8 @@ const SearchManager = {
       flatList.push({
         type: 'note',
         id: n.id,
-        title: n.title || '(Sans titre)',
-        subtitle: `${folderTag}${snippet || 'Note personnelle'}${projInfo}`,
+        title: n.title || _t('(Sans titre)'),
+        subtitle: `${folderTag}${snippet || _t('Note personnelle')}${projInfo}`,
         icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
         color: proj ? proj.color : '',
         data: n
@@ -400,8 +402,8 @@ const SearchManager = {
       this.resultsEl.innerHTML = `
         <div class="search-empty-state">
           <div style="display:flex; justify-content:center; margin-bottom: 8px; color: var(--text-dim);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
-          <div style="font-weight: 500; color: var(--text-main); margin-bottom: 4px;">Aucun résultat pour « ${this.escapeHtml(q)} »</div>
-          <div>Vérifiez l'orthographe ou essayez avec un autre mot-clé.</div>
+          <div style="font-weight: 500; color: var(--text-main); margin-bottom: 4px;">${_t('Aucun résultat pour « {query} »', { query: this.escapeHtml(q) })}</div>
+          <div>${_t("Vérifiez l'orthographe ou essayez avec un autre mot-clé.")}</div>
         </div>
       `;
       return;
@@ -443,10 +445,10 @@ const SearchManager = {
 
     // Grouper par catégorie pour un affichage soigné
     const categories = [
-      { type: 'task', label: 'Tâches', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
-      { type: 'project', label: 'Projets', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>' },
-      { type: 'event', label: 'Agenda & Créneaux', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
-      { type: 'note', label: 'Notes & Carnets', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' }
+      { type: 'task', label: _t('Tâches'), icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+      { type: 'project', label: _t('Projets'), icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>' },
+      { type: 'event', label: _t('Agenda & Créneaux'), icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+      { type: 'note', label: _t('Notes & Carnets'), icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' }
     ];
 
     let html = '';
@@ -473,7 +475,7 @@ const SearchManager = {
                   <div class="search-result-subtitle">${highlight(item.subtitle)}</div>
                 </div>
               </div>
-              <span class="search-result-action">↵ Ouvrir</span>
+              <span class="search-result-action">↵ ${_t('Ouvrir')}</span>
             </div>
           `;
         });
@@ -605,7 +607,7 @@ const SearchManager = {
     }
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(`Ouverture : ${item.title}`, 'info');
+      App.showToast(_t('Ouverture : {title}', { title: item.title }), 'info');
     }
   },
 

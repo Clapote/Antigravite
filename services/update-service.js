@@ -14,6 +14,9 @@
 
 const { EventEmitter } = require('node:events');
 
+let i18n = null;
+try { i18n = require('../js/i18n.js'); } catch (_) {}
+
 class UpdateService extends EventEmitter {
   constructor(options = {}) {
     super();
@@ -36,6 +39,17 @@ class UpdateService extends EventEmitter {
     this.isInitialized = false;
     this.isMockMode = !!options.mock;
     this.onBeforeQuitInstall = options.onBeforeQuitInstall || null;
+    this.language = options.language || null;
+  }
+
+  setLanguage(lang) {
+    this.language = i18n ? i18n.normalizeLanguage(lang) : (lang || 'fr');
+  }
+
+  _t(s, v) {
+    if (i18n && typeof i18n.t === 'function') return i18n.t(s, v, this.language || undefined);
+    if (!v || typeof s !== 'string') return s;
+    return s.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _);
   }
 
   /**
@@ -185,7 +199,7 @@ class UpdateService extends EventEmitter {
 
       updater.on('error', (err) => {
         this.lastError = err;
-        this._setStatus('error', { error: err ? err.message : 'Erreur inconnue' });
+        this._setStatus('error', { error: err ? err.message : this._t('Erreur inconnue') });
         if (this.listenerCount('error') > 0) {
           this.emit('error', err);
         }
@@ -243,7 +257,7 @@ class UpdateService extends EventEmitter {
       const mockInfo = {
         version: targetMockVer,
         releaseDate: new Date().toISOString(),
-        releaseNotes: "Améliorations de la fluidité, téléchargement transparent et installation sans fenêtre d'assistant.",
+        releaseNotes: this._t("Améliorations de la fluidité, téléchargement transparent et installation sans fenêtre d'assistant."),
         files: [{ url: `Antigravite.Setup.${targetMockVer}.exe`, size: 84500000 }]
       };
       const isNewer = this.isNewerVersion(mockInfo.version, currentVer);
@@ -265,13 +279,13 @@ class UpdateService extends EventEmitter {
       return {
         success: false,
         reason: 'dev-mode',
-        message: 'La recherche automatique de mises à jour est désactivée en mode développement.'
+        message: this._t('La recherche automatique de mises à jour est désactivée en mode développement.')
       };
     }
 
     const updater = this._resolveAutoUpdater();
     if (!updater || typeof updater.checkForUpdates !== 'function') {
-      throw new Error("electron-updater n'est pas disponible.");
+      throw new Error(this._t("electron-updater n'est pas disponible."));
     }
 
     if (!isPackaged && force) {
@@ -308,9 +322,9 @@ class UpdateService extends EventEmitter {
       this.lastError = err;
       if (wasDownloaded && prevUpdateInfo) {
         this.updateInfo = prevUpdateInfo;
-        this._setStatus('downloaded', { updateInfo: prevUpdateInfo, error: err ? err.message : 'Erreur inconnue' });
+        this._setStatus('downloaded', { updateInfo: prevUpdateInfo, error: err ? err.message : this._t('Erreur inconnue') });
       } else {
-        this._setStatus('error', { error: err ? err.message : 'Erreur inconnue' });
+        this._setStatus('error', { error: err ? err.message : this._t('Erreur inconnue') });
       }
       throw err;
     }
@@ -322,7 +336,7 @@ class UpdateService extends EventEmitter {
   async downloadUpdate() {
     const currentVersion = this._getCurrentVersion();
     if (this.status === 'not-available' || (this.updateInfo && this.updateInfo.version && !this.isNewerVersion(this.updateInfo.version, currentVersion))) {
-      throw new Error(`Aucune mise à jour plus récente disponible (version actuelle : ${currentVersion}).`);
+      throw new Error(this._t("Aucune mise à jour plus récente disponible (version actuelle : {version}).", { version: currentVersion }));
     }
 
     if (this.isMockMode) {
@@ -344,11 +358,11 @@ class UpdateService extends EventEmitter {
 
     const updater = this._resolveAutoUpdater();
     if (!updater || typeof updater.downloadUpdate !== 'function') {
-      throw new Error("electron-updater n'est pas disponible.");
+      throw new Error(this._t("electron-updater n'est pas disponible."));
     }
 
     if ((this.status !== 'available' && this.status !== 'error') || (this.status === 'error' && (!this.updateInfo || !this.updateInfo.version))) {
-      throw new Error(`Téléchargement impossible dans l'état actuel : ${this.status}`);
+      throw new Error(this._t("Téléchargement impossible dans l'état actuel : {status}", { status: this.status }));
     }
 
     this._setStatus('downloading');
@@ -357,7 +371,7 @@ class UpdateService extends EventEmitter {
       return { success: true };
     } catch (err) {
       this.lastError = err;
-      this._setStatus('error', { error: err ? err.message : 'Erreur inconnue' });
+      this._setStatus('error', { error: err ? err.message : this._t('Erreur inconnue') });
       throw err;
     }
   }
@@ -369,7 +383,7 @@ class UpdateService extends EventEmitter {
    */
   quitAndInstall(isSilent = true, isForceRunAfter = true) {
     if (this.status !== 'downloaded') {
-      throw new Error("Aucune mise à jour téléchargée n'est prête à être installée.");
+      throw new Error(this._t("Aucune mise à jour téléchargée n'est prête à être installée."));
     }
 
     this.emit('before-quit-and-install');

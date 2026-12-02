@@ -1233,6 +1233,17 @@ async function runTests() {
       await assert.rejects(() => auth.saveCredentials('   ', '   '), /requis/, "saveCredentials valide après .trim()");
       assert(auth._escapeHtml('<script>x</script>').includes('&lt;script&gt;'), "OAuth échappe les erreurs HTML");
 
+      const authSrc = fs.readFileSync(path.join(__dirname, '..', 'services', 'google-auth-service.js'), 'utf8');
+      const privacyHtml = fs.readFileSync(path.join(__dirname, '..', 'docs', 'privacy.html'), 'utf8');
+      assert(authSrc.includes('https://www.googleapis.com/auth/calendar.calendarlist.readonly') &&
+             !authSrc.includes('https://www.googleapis.com/auth/calendar.readonly'),
+        "OAuth demande le scope minimal calendar.calendarlist.readonly (principe du moindre privilège)");
+      assert(privacyHtml.includes('calendar.calendarlist.readonly') &&
+             privacyHtml.includes('Limited Use') &&
+             privacyHtml.includes('Data Retention') &&
+             privacyHtml.includes('AI/ML'),
+        "docs/privacy.html couvre les exigences de conformité OAuth Google (scopes minimaux, rétention, Limited Use, IA/ML)");
+
       // Mutex refresh + purge tokens sur invalid_grant
       auth.saveAuthData = async () => {};
       auth.authCache.clientId = 'cid';

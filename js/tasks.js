@@ -10,6 +10,9 @@
  *   3. Créneau de travail (géré dans l'agenda)
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+
 const TasksManager = {
   currentFilter: 'active',
   currentProjectFilter: 'all',
@@ -130,10 +133,10 @@ const TasksManager = {
 
   getSortModeLabel() {
     switch (this.currentSortMode) {
-      case 'created': return '« Date de création »';
-      case 'priority': return '« Priorité »';
-      case 'project': return '« Par projet »';
-      default: return '« Mon ordre »';
+      case 'created': return _t('« Date de création »');
+      case 'priority': return _t('« Priorité »');
+      case 'project': return _t('« Par projet »');
+      default: return _t('« Mon ordre »');
     }
   },
 
@@ -184,6 +187,23 @@ const TasksManager = {
     const btnNew = document.getElementById('btn-new-task');
     if (btnNew) {
       btnNew.addEventListener('click', () => this.openTaskModal());
+    }
+
+    // Barre d'ajout express en 1 ligne (Entrée)
+    const quickInput = document.getElementById('task-quick-add-input');
+    const quickBtn = document.getElementById('btn-task-quick-add-submit');
+    if (quickInput && !quickInput._hasQuickAddBound) {
+      quickInput._hasQuickAddBound = true;
+      quickInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          this.quickAddTask();
+        }
+      });
+    }
+    if (quickBtn && !quickBtn._hasQuickAddBound) {
+      quickBtn._hasQuickAddBound = true;
+      quickBtn.addEventListener('click', () => this.quickAddTask());
     }
 
     // Bouton unique de bascule Tout replier / Tout déplier
@@ -413,8 +433,8 @@ const TasksManager = {
     const btn = document.getElementById('btn-tasks-toggle-collapse') || document.getElementById('btn-tasks-expand-all');
     if (!btn) return;
     const hasCollapsed = this.collapsedTasks.size > 0;
-    const label = hasCollapsed ? 'Tout déplier' : 'Tout replier';
-    const title = hasCollapsed ? "Tout déplier dans l'arborescence" : "Tout replier au premier niveau";
+    const label = hasCollapsed ? _t('Tout déplier') : _t('Tout replier');
+    const title = hasCollapsed ? _t("Tout déplier dans l'arborescence") : _t("Tout replier au premier niveau");
     const icon = hasCollapsed
       ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
       : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
@@ -428,7 +448,7 @@ const TasksManager = {
     this.render();
     this.updateToggleCollapseButton();
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Toutes les branches ont été dépliées", 'info');
+      window.App.showToast(_t("Toutes les branches ont été dépliées"), 'info');
     }
   },
 
@@ -450,7 +470,7 @@ const TasksManager = {
     this.render();
     this.updateToggleCollapseButton();
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Arborescence repliée au niveau racine", 'info');
+      window.App.showToast(_t("Arborescence repliée au niveau racine"), 'info');
     }
   },
 
@@ -497,16 +517,67 @@ const TasksManager = {
         chip.innerHTML = `${label} <span class="filter-count-badge">${count}</span>`;
       }
     };
-    updateChipCount(chipAll, 'Toutes', total);
-    updateChipCount(chipActive, 'À faire', active);
-    updateChipCount(chipCompleted, 'Terminées', completed);
+    updateChipCount(chipAll, _t('Toutes'), total);
+    updateChipCount(chipActive, _t('À faire'), active);
+    updateChipCount(chipCompleted, _t('Terminées'), completed);
   },
 
   // Notification Toast sécurisée (environnement navigateur et tests)
-  _showToast(msg, type = 'info') {
+  _showToast(msg, type = 'info', options = {}) {
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(msg, type);
+      window.App.showToast(msg, type, options);
     }
+  },
+
+  // Ajout express d'une tâche en 1 ligne (respecte le projet filtré et réactive le filtre actif si besoin)
+  quickAddTask(rawTitle = null) {
+    const quickInput = (typeof document !== 'undefined') ? document.getElementById('task-quick-add-input') : null;
+    const title = (typeof rawTitle === 'string' ? rawTitle : (quickInput ? quickInput.value : '')).trim();
+    if (!title) {
+      this._showToast(_t("Saisissez un titre pour créer la tâche."), "info");
+      if (quickInput && typeof quickInput.focus === 'function') quickInput.focus();
+      return null;
+    }
+
+    if (this.currentFilter === 'completed') {
+      this.currentFilter = 'active';
+      if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.task-filter-chip').forEach(chip => {
+          chip.classList.toggle('active', chip.dataset && chip.dataset.filter === 'active');
+        });
+      }
+    }
+
+    const activeProjectId = (this.currentProjectFilter && this.currentProjectFilter !== 'all')
+      ? this.currentProjectFilter
+      : null;
+
+    const created = this.addTask({
+      title,
+      projectId: activeProjectId,
+      priority: 'medium'
+    });
+
+    if (created && quickInput) {
+      quickInput.value = '';
+      if (typeof quickInput.focus === 'function') quickInput.focus();
+    }
+    return created;
+  },
+
+  resetFilters() {
+    this.currentFilter = 'all';
+    this.currentProjectFilter = 'all';
+    if (typeof document !== 'undefined') {
+      if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.task-filter-chip').forEach(chip => {
+          chip.classList.toggle('active', chip.dataset && chip.dataset.filter === 'all');
+        });
+      }
+      const projSelect = document.getElementById('task-project-filter');
+      if (projSelect) projSelect.value = 'all';
+    }
+    this.render();
   },
 
   // Récupère toutes les tâches
@@ -602,7 +673,7 @@ const TasksManager = {
       }
 
       this.saveAll(tasks);
-      this._showToast(`« ${removedTask.title} » placée au niveau principal`, 'info');
+      this._showToast(_t("« {title} » placée au niveau principal", { title: removedTask.title }), 'info');
       return true;
     }
 
@@ -611,7 +682,7 @@ const TasksManager = {
 
     // Protection anti-récursivité : impossible d'imbriquer une tâche dans elle-même ou dans l'un de ses descendants
     if (this.isDescendant(draggedFound.task, targetId)) {
-      this._showToast("Action impossible : une tâche ne peut pas devenir la sous-tâche d'elle-même ou de ses descendants", "error");
+      this._showToast(_t("Action impossible : une tâche ne peut pas devenir la sous-tâche d'elle-même ou de ses descendants"), "error");
       return false;
     }
 
@@ -627,7 +698,7 @@ const TasksManager = {
       targetFound.task.subtasks.push(removedTask);
       this.collapsedTasks.delete(targetId); // S'assurer que le parent est déplié
       this.saveAll(tasks);
-      this._showToast(`« ${removedTask.title} » placée en sous-tâche de « ${targetFound.task.title} »`, 'info');
+      this._showToast(_t("« {child} » placée en sous-tâche de « {parent} »", { child: removedTask.title, parent: targetFound.task.title }), 'info');
       return true;
     }
 
@@ -640,7 +711,7 @@ const TasksManager = {
         toList.unshift(removedTask);
       }
       this.saveAll(tasks);
-      this._showToast("Ordre des tâches mis à jour", 'info');
+      this._showToast(_t("Ordre des tâches mis à jour"), 'info');
       return true;
     }
 
@@ -653,7 +724,7 @@ const TasksManager = {
         toList.push(removedTask);
       }
       this.saveAll(tasks);
-      this._showToast("Ordre des tâches mis à jour", 'info');
+      this._showToast(_t("Ordre des tâches mis à jour"), 'info');
       return true;
     }
 
@@ -665,7 +736,7 @@ const TasksManager = {
     const tasks = this.getAll();
     const found = this.findTaskWithParent(tasks, id);
     if (!found || !found.parentTask) {
-      this._showToast("Cette tâche est déjà au niveau principal", 'info');
+      this._showToast(_t("Cette tâche est déjà au niveau principal"), 'info');
       return false;
     }
 
@@ -680,7 +751,7 @@ const TasksManager = {
     parentInfo.parentList.splice(parentInfo.index + 1, 0, removedTask);
 
     this.saveAll(tasks);
-    this._showToast(`« ${removedTask.title} » montée de niveau`, 'info');
+    this._showToast(_t("« {title} » montée de niveau", { title: removedTask.title }), 'info');
     return true;
   },
 
@@ -693,7 +764,7 @@ const TasksManager = {
     const list = found.parentList;
     const index = list.findIndex(t => t.id === id);
     if (index <= 0) {
-      this._showToast("Aucune tâche précédente au même niveau pour l'imbriquer", 'info');
+      this._showToast(_t("Aucune tâche précédente au même niveau pour l'imbriquer"), 'info');
       return false;
     }
 
@@ -705,7 +776,7 @@ const TasksManager = {
     this.collapsedTasks.delete(prevTask.id);
 
     this.saveAll(tasks);
-    this._showToast(`« ${removedTask.title} » placée en sous-tâche de « ${prevTask.title} »`, 'info');
+    this._showToast(_t("« {child} » placée en sous-tâche de « {parent} »", { child: removedTask.title, parent: prevTask.title }), 'info');
     return true;
   },
 
@@ -713,7 +784,7 @@ const TasksManager = {
   addTask(taskData, parentId = null) {
     const safeTitle = (taskData && typeof taskData.title === 'string') ? taskData.title.trim() : '';
     if (!safeTitle) {
-      this._showToast("Le titre de la tâche est requis.", "warning");
+      this._showToast(_t("Le titre de la tâche est requis."), "warning");
       return null;
     }
 
@@ -760,7 +831,7 @@ const TasksManager = {
       this.syncPlannedDateToAgenda(newTask);
     }
 
-    this._showToast("Tâche ajoutée avec succès", "success");
+    this._showToast(_t("Tâche ajoutée avec succès"), "success");
     return newTask;
   },
 
@@ -808,7 +879,7 @@ const TasksManager = {
 
     const nextTitle = updatedData && updatedData.title !== undefined ? String(updatedData.title).trim() : found.task.title;
     if (!nextTitle) {
-      this._showToast("Le titre de la tâche est requis.", "warning");
+      this._showToast(_t("Le titre de la tâche est requis."), "warning");
       return false;
     }
     found.task.title = nextTitle;
@@ -836,7 +907,7 @@ const TasksManager = {
       this.detachPlannedDateFromAgenda(found.task.id);
     }
 
-    this._showToast("Tâche mise à jour", "info");
+    this._showToast(_t("Tâche mise à jour"), "info");
     return true;
   },
 
@@ -1021,7 +1092,7 @@ const TasksManager = {
     found.task.completedAt = found.task.completed ? new Date().toISOString() : null;
 
     this.saveAll(tasks);
-    const msg = found.task.completed ? "Tâche terminée !" : "Tâche rouverte";
+    const msg = found.task.completed ? _t("Tâche terminée !") : _t("Tâche rouverte");
     this._showToast(msg, "info");
   },
 
@@ -1057,6 +1128,7 @@ const TasksManager = {
       return undefined;
     };
 
+    let trashRecord = null;
     if (targetFound && targetFound.task) {
       collectIdsRecursive(targetFound.task);
       const prevParentId = findParentTaskId(tasks, id, null) || null;
@@ -1073,7 +1145,7 @@ const TasksManager = {
       });
       // Déplacement automatique dans la corbeille avec métadonnées de restauration
       if (typeof TrashManager !== 'undefined' && typeof TrashManager.moveToTrash === 'function') {
-        TrashManager.moveToTrash('task', trashPayload);
+        trashRecord = TrashManager.moveToTrash('task', trashPayload);
       }
     } else {
       deletedIds.add(id);
@@ -1143,7 +1215,19 @@ const TasksManager = {
       } catch (_) {}
     }
 
-    this._showToast("Tâche déplacée dans la corbeille", "info");
+    const undoOptions = (trashRecord && typeof TrashManager !== 'undefined' && typeof TrashManager.buildUndoToastOptions === 'function')
+      ? TrashManager.buildUndoToastOptions(trashRecord, _t("Tâche restaurée"))
+      : (trashRecord && trashRecord.id && typeof TrashManager !== 'undefined' && typeof TrashManager.restore === 'function')
+        ? {
+            actionLabel: _t('Annuler'),
+            onAction: () => {
+              if (TrashManager.restore(trashRecord.id)) {
+                this._showToast(_t("Tâche restaurée"), "success");
+              }
+            }
+          }
+        : {};
+    this._showToast(_t("Tâche déplacée dans la corbeille"), "info", undoOptions);
   },
 
   // Réorganisation manuelle : Monter
@@ -1192,7 +1276,7 @@ const TasksManager = {
         const subContainer = node.querySelector('.subtasks-container');
         if (toggleBtn) {
           toggleBtn.classList.toggle('collapsed', isNowCollapsed);
-          toggleBtn.title = isNowCollapsed ? 'Déplier les sous-tâches' : 'Réduire les sous-tâches';
+          toggleBtn.title = isNowCollapsed ? _t('Déplier les sous-tâches') : _t('Réduire les sous-tâches');
         }
         if (subContainer) {
           subContainer.classList.toggle('collapsed', isNowCollapsed);
@@ -1208,7 +1292,8 @@ const TasksManager = {
   _getRenderSig() {
     const tRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('tasks') : -1;
     const pRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('projects') : -1;
-    return `${tRev}:${pRev}:${this.currentFilter}:${this.currentProjectFilter}:${this.currentSortMode}:${this.collapsedTasks ? this.collapsedTasks.size : 0}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    return `${lang}:${tRev}:${pRev}:${this.currentFilter}:${this.currentProjectFilter}:${this.currentSortMode}:${this.collapsedTasks ? this.collapsedTasks.size : 0}`;
   },
 
   renderIfNeeded() {
@@ -1256,9 +1341,9 @@ const TasksManager = {
           <div class="empty-state-illustration">
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
           </div>
-          <h3 class="empty-state-title">Esprit libre</h3>
-          <p class="empty-state-text">Toutes vos pensées sont ordonnées. Prenez un instant pour souffler ou définissez votre prochain objectif.</p>
-          <button class="btn btn-primary btn-sm" style="margin-top: 14px;" onclick="TasksManager.openTaskModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>Créer une première tâche</span></button>
+          <h3 class="empty-state-title">${_t("Esprit libre")}</h3>
+          <p class="empty-state-text">${_t("Toutes vos pensées sont ordonnées. Prenez un instant pour souffler ou définissez votre prochain objectif.")}</p>
+          <button class="btn btn-primary btn-sm" style="margin-top: 14px;" onclick="TasksManager.openTaskModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>${_t("Créer une première tâche")}</span></button>
         </div>
       `;
       return;
@@ -1271,6 +1356,8 @@ const TasksManager = {
     const nowTime = Date.now();
     const isManualSort = this.currentSortMode === 'manual';
     
+    let visibleRootNodesCount = 0;
+
     // Rendu récursif sous forme d'arborescence structurée
     const renderTaskList = (list, parentEl, level = 0) => {
       list.forEach((task, index) => {
@@ -1290,6 +1377,7 @@ const TasksManager = {
         if ((!matchesFilter || !matchesProject) && !hasMatchingSubtask) {
           return;
         }
+        if (level === 0) visibleRootNodesCount++;
 
         const isCollapsed = this.collapsedTasks.has(task.id);
 
@@ -1323,20 +1411,25 @@ const TasksManager = {
           const completedCount = task.subtasks.filter(s => s.completed).length;
           const totalCount = task.subtasks.length;
           const allDone = completedCount === totalCount && totalCount > 0;
-          subtasksBadge = `<span class="badge ${allDone ? 'badge-subtasks-all' : 'badge-subtasks-progress'}" title="${completedCount}/${totalCount} sous-tâche(s) terminée(s)">${allDone ? '✓ ' : ''}${completedCount}/${totalCount}</span>`;
+          const subtasksTitle = this.escapeHtml(_t('{done}/{total} sous-tâche(s) terminée(s)', { done: completedCount, total: totalCount }));
+          subtasksBadge = `<span class="badge ${allDone ? 'badge-subtasks-all' : 'badge-subtasks-progress'}" title="${subtasksTitle}">${allDone ? '✓ ' : ''}${completedCount}/${totalCount}</span>`;
         }
+
+        const dragTitle = isManualSort
+          ? this.escapeHtml(_t('Glisser pour réorganiser, imbriquer en sous-tâche ou monter de niveau'))
+          : this.escapeHtml(_t('Le tri actif est {sort}. Activez « Mon ordre » pour réorganiser manuellement.', { sort: this.getSortModeLabel() }));
 
         item.innerHTML = `
           <div class="task-row">
-            <div class="task-drag-handle" ${!isManualSort ? 'style="opacity:0.25; cursor:not-allowed;"' : ''} title="${isManualSort ? 'Glisser pour réorganiser, imbriquer en sous-tâche ou monter de niveau' : 'Le tri actif est ' + this.getSortModeLabel() + '. Activez « Mon ordre » pour réorganiser manuellement.'}">⠿</div>
+            <div class="task-drag-handle" ${!isManualSort ? 'style="opacity:0.25; cursor:not-allowed;"' : ''} title="${dragTitle}">⠿</div>
 
             ${hasSubtasks ? `
-              <button type="button" class="task-toggle ${isCollapsed ? 'collapsed' : ''}" draggable="false" onmousedown="event.stopPropagation();" onclick="event.preventDefault(); event.stopPropagation(); TasksManager.toggleCollapse('${task.id}');" title="${isCollapsed ? 'Déplier les sous-tâches' : 'Réduire les sous-tâches'}" aria-label="Déplier / replier">
+              <button type="button" class="task-toggle ${isCollapsed ? 'collapsed' : ''}" draggable="false" onmousedown="event.stopPropagation();" onclick="event.preventDefault(); event.stopPropagation(); TasksManager.toggleCollapse('${task.id}');" title="${this.escapeHtml(isCollapsed ? _t('Déplier les sous-tâches') : _t('Réduire les sous-tâches'))}" aria-label="${this.escapeHtml(_t('Déplier / replier'))}">
                 <span class="task-toggle-icon" style="pointer-events: none;"><svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-chevron-down"/></svg></span>
               </button>
             ` : '<div class="task-toggle-spacer"><span class="tree-bullet">•</span></div>'}
             
-            <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="TasksManager.toggleCompleted('${task.id}')" title="${task.completed ? 'Marquer comme non terminée' : 'Marquer comme terminée'}">
+            <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="TasksManager.toggleCompleted('${task.id}')" title="${this.escapeHtml(task.completed ? _t('Marquer comme non terminée') : _t('Marquer comme terminée'))}">
               ${task.completed ? '✓' : ''}
             </div>
 
@@ -1345,26 +1438,26 @@ const TasksManager = {
             </div>
 
             <div class="task-badges">
-              ${project ? `<span class="badge badge-project badge-clickable" style="border:1px solid ${project.color}70; color:${project.color}; background-color:${project.color}1c; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${project.id}');" title="Ouvrir le projet : ${this.escapeHtml(project.title)}"><span style="display:inline-block; width:7px; height:7px; border-radius:50%; background-color:${project.color};"></span><span>${this.escapeHtml(project.title)}</span></span>` : ''}
+              ${project ? `<span class="badge badge-project badge-clickable" style="border:1px solid ${project.color}70; color:${project.color}; background-color:${project.color}1c; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${project.id}');" title="${this.escapeHtml(_t('Ouvrir le projet : {title}', { title: project.title }))}"><span style="display:inline-block; width:7px; height:7px; border-radius:50%; background-color:${project.color};"></span><span>${this.escapeHtml(project.title)}</span></span>` : ''}
               ${this.getPriorityBadge(task.priority)}
-              ${task.plannedDate ? `<span class="badge badge-planned badge-clickable" style="cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('agenda'); if (window.AgendaManager) { const d = new Date('${task.plannedDate.slice(0, 10)}'); if (!isNaN(d.getTime())) { AgendaManager.zoomToDay('${task.plannedDate.slice(0, 10)}'); } }" title="Consulter dans l'agenda (${task.plannedDate})"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Prévu : ${task.plannedDate}</span></span>` : ''}
-              ${task.noteId ? `<span class="badge badge-clickable" style="cursor:pointer; border:1px solid rgba(56,189,248,0.4); color:var(--accent); background:rgba(56,189,248,0.12);" onclick="event.stopPropagation(); if (window.App) window.App.openNoteFromDashboard('${task.noteId}');" title="Ouvrir la note associée">${typeof App !== 'undefined' && typeof App.getSvgIcon === 'function' ? App.getSvgIcon('note', 11) : '📝'}<span>Note</span></span>` : ''}
-              ${task.deadline ? `<span class="badge badge-deadline ${isOverdue ? 'overdue' : ''}" title="Échéance limite">${isOverdue ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>'}<span>Échéance : ${task.deadline.replace('T', ' ')}</span></span>` : ''}
+              ${task.plannedDate ? `<span class="badge badge-planned badge-clickable" style="cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('agenda'); if (window.AgendaManager) { const d = new Date('${task.plannedDate.slice(0, 10)}'); if (!isNaN(d.getTime())) { AgendaManager.zoomToDay('${task.plannedDate.slice(0, 10)}'); } }" title="${this.escapeHtml(_t("Consulter dans l'agenda ({date})", { date: task.plannedDate }))}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>${this.escapeHtml(_t('Prévu : {date}', { date: task.plannedDate }))}</span></span>` : ''}
+              ${task.noteId ? `<span class="badge badge-clickable" style="cursor:pointer; border:1px solid rgba(56,189,248,0.4); color:var(--accent); background:rgba(56,189,248,0.12);" onclick="event.stopPropagation(); if (window.App) window.App.openNoteFromDashboard('${task.noteId}');" title="${this.escapeHtml(_t('Ouvrir la note associée'))}">${typeof App !== 'undefined' && typeof App.getSvgIcon === 'function' ? App.getSvgIcon('note', 11) : '📝'}<span>${this.escapeHtml(_t('Note'))}</span></span>` : ''}
+              ${task.deadline ? `<span class="badge badge-deadline ${isOverdue ? 'overdue' : ''}" title="${this.escapeHtml(_t('Échéance limite'))}">${isOverdue ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>'}<span>${this.escapeHtml(_t('Échéance : {date}', { date: task.deadline.replace('T', ' ') }))}</span></span>` : ''}
               ${subtasksBadge}
             </div>
 
             <div class="task-actions">
-              <div class="task-action-group order-group" style="${!isManualSort ? 'display:none;' : ''}" title="Déplacer dans l'arborescence">
-                <button class="btn-icon" title="Monter d'un niveau (outdent)" onclick="TasksManager.outdentTask('${task.id}')" ${level === 0 ? 'disabled style="opacity:0.25; cursor:default;"' : ''}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-                <button class="btn-icon" title="Mettre en sous-tâche de la précédente (indent)" onclick="TasksManager.indentTask('${task.id}')" ${index === 0 ? 'disabled style="opacity:0.25; cursor:default;"' : ''}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
-                <button class="btn-icon" title="Monter" onclick="TasksManager.moveUp('${task.id}')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
-                <button class="btn-icon" title="Descendre" onclick="TasksManager.moveDown('${task.id}')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <div class="task-action-group order-group" style="${!isManualSort ? 'display:none;' : ''}" title="${this.escapeHtml(_t("Déplacer dans l'arborescence"))}">
+                <button class="btn-icon" title="${this.escapeHtml(_t("Monter d'un niveau (outdent)"))}" onclick="TasksManager.outdentTask('${task.id}')" ${level === 0 ? 'disabled style="opacity:0.25; cursor:default;"' : ''}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <button class="btn-icon" title="${this.escapeHtml(_t('Mettre en sous-tâche de la précédente (indent)'))}" onclick="TasksManager.indentTask('${task.id}')" ${index === 0 ? 'disabled style="opacity:0.25; cursor:default;"' : ''}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                <button class="btn-icon" title="${this.escapeHtml(_t('Monter'))}" onclick="TasksManager.moveUp('${task.id}')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+                <button class="btn-icon" title="${this.escapeHtml(_t('Descendre'))}" onclick="TasksManager.moveDown('${task.id}')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
               </div>
               <div class="task-action-group item-group">
-                ${!task.completed ? `<button class="btn-icon btn-action-focus" title="Démarrer une session Focus sur cette tâche" onclick="event.stopPropagation(); if (window.App && typeof window.App.startFocusOn === 'function') window.App.startFocusOn('task', '${task.id}');"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></button>` : ''}
-                <button class="btn-icon btn-action-add" title="Ajouter une sous-tâche" onclick="TasksManager.openTaskModal(null, '${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-                <button class="btn-icon btn-action-edit" title="Modifier" onclick="TasksManager.openTaskModal('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                <button class="btn-icon btn-action-delete" title="Supprimer" onclick="TasksManager.deleteTask('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                ${!task.completed ? `<button class="btn-icon btn-action-focus" title="${this.escapeHtml(_t('Démarrer une session Focus sur cette tâche'))}" onclick="event.stopPropagation(); if (window.App && typeof window.App.startFocusOn === 'function') window.App.startFocusOn('task', '${task.id}');"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></button>` : ''}
+                <button class="btn-icon btn-action-add" title="${this.escapeHtml(_t('Ajouter une sous-tâche'))}" onclick="TasksManager.openTaskModal(null, '${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                <button class="btn-icon btn-action-edit" title="${this.escapeHtml(_t('Modifier'))}" onclick="TasksManager.openTaskModal('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn-icon btn-action-delete" title="${this.escapeHtml(_t('Supprimer'))}" onclick="TasksManager.deleteTask('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
               </div>
             </div>
           </div>
@@ -1420,7 +1513,7 @@ const TasksManager = {
         headerEl.innerHTML = `
           <span class="tasks-project-group-indicator" style="background-color: ${proj.color || '#6366f1'}; color: ${proj.color || '#6366f1'};"></span>
           <span class="tasks-project-group-title">${this.escapeHtml(proj.title)}</span>
-          <span class="tasks-project-group-count">${projTasks.length} tâche${projTasks.length > 1 ? 's' : ''}</span>
+          <span class="tasks-project-group-count">${this.escapeHtml(_tp(projTasks.length, '{count} tâche', '{count} tâches'))}</span>
         `;
         groupEl.appendChild(headerEl);
 
@@ -1452,8 +1545,8 @@ const TasksManager = {
             unassignedHeader.className = 'tasks-project-group-header';
             unassignedHeader.innerHTML = `
               <span class="tasks-project-group-indicator" style="background-color: var(--text-muted); color: var(--text-muted);"></span>
-              <span class="tasks-project-group-title">Sans projet</span>
-              <span class="tasks-project-group-count">${unassignedTasks.length} tâche${unassignedTasks.length > 1 ? 's' : ''}</span>
+              <span class="tasks-project-group-title">${this.escapeHtml(_t('Sans projet'))}</span>
+              <span class="tasks-project-group-count">${this.escapeHtml(_tp(unassignedTasks.length, '{count} tâche', '{count} tâches'))}</span>
             `;
             unassignedGroupEl.appendChild(unassignedHeader);
 
@@ -1468,13 +1561,7 @@ const TasksManager = {
       }
 
       if (renderedGroupsCount === 0) {
-        const emptyNotice = document.createElement('div');
-        emptyNotice.className = 'antigravite-empty-state tasks-empty-state';
-        emptyNotice.style.padding = '32px 20px';
-        emptyNotice.innerHTML = `
-          <p class="empty-state-text">Aucune tâche ne correspond aux critères de filtre sélectionnés.</p>
-        `;
-        rootTarget.appendChild(emptyNotice);
+        rootTarget.appendChild(this._buildFilteredEmptyNotice());
       }
     } else {
       let tasksToRender = tasks;
@@ -1484,16 +1571,19 @@ const TasksManager = {
         tasksToRender = this._sortTasksByPriority(tasks);
       }
       renderTaskList(tasksToRender, rootTarget, 0);
+      if (visibleRootNodesCount === 0) {
+        rootTarget.appendChild(this._buildFilteredEmptyNotice());
+      }
     }
 
     // Bouton "+" d'ajout rapide au pied de l'arborescence
     const bottomAddBtn = document.createElement('div');
     bottomAddBtn.id = 'tasks-bottom-add-btn';
     bottomAddBtn.className = 'tasks-bottom-add-btn';
-    bottomAddBtn.title = 'Créer une nouvelle tâche';
+    bottomAddBtn.title = _t('Créer une nouvelle tâche');
     bottomAddBtn.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      <span>Ajouter une nouvelle tâche</span>
+      <span>${_t('Ajouter une nouvelle tâche')}</span>
     `;
     bottomAddBtn.onclick = () => this.openTaskModal();
     rootTarget.appendChild(bottomAddBtn);
@@ -1503,7 +1593,7 @@ const TasksManager = {
       const rootDropZone = document.createElement('div');
       rootDropZone.id = 'tasks-root-dropzone';
       rootDropZone.className = 'tasks-root-dropzone';
-      rootDropZone.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Glisser ici pour placer au niveau principal (racine)</span>`;
+      rootDropZone.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>${_t('Glisser ici pour placer au niveau principal (racine)')}</span>`;
 
       rootDropZone.addEventListener('dragover', (e) => {
         if (!this.draggedTaskId) return;
@@ -1561,10 +1651,10 @@ const TasksManager = {
 
   getPriorityBadge(priority) {
     switch (priority) {
-      case 'urgent': return '<span class="badge badge-priority-urgent"><svg class="app-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-flame"/></svg><span>Urgent</span></span>';
-      case 'high': return '<span class="badge badge-priority-high"><svg class="app-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-zap"/></svg><span>Élevée</span></span>';
-      case 'medium': return '<span class="badge badge-priority-medium">Normale</span>';
-      case 'low': return '<span class="badge badge-priority-low">Basse</span>';
+      case 'urgent': return `<span class="badge badge-priority-urgent"><svg class="app-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-flame"/></svg><span>${this.escapeHtml(_t('Urgent'))}</span></span>`;
+      case 'high': return `<span class="badge badge-priority-high"><svg class="app-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-zap"/></svg><span>${this.escapeHtml(_t('Élevée'))}</span></span>`;
+      case 'medium': return `<span class="badge badge-priority-medium">${this.escapeHtml(_t('Normale'))}</span>`;
+      case 'low': return `<span class="badge badge-priority-low">${this.escapeHtml(_t('Basse'))}</span>`;
       default: return '';
     }
   },
@@ -1573,7 +1663,7 @@ const TasksManager = {
     const select = document.getElementById('task-project-filter');
     if (!select) return;
     const currentVal = select.value;
-    select.innerHTML = '<option value="all">Tous les projets actifs</option>';
+    select.innerHTML = `<option value="all">${this.escapeHtml(_t('Tous les projets actifs'))}</option>`;
 
     const activeProjects = (projects || []).filter(p => !p.archived);
     const archivedProjects = (projects || []).filter(p => p.archived);
@@ -1591,14 +1681,14 @@ const TasksManager = {
 
     if (archivedProjects.length > 0) {
       const group = document.createElement('optgroup');
-      group.label = 'Projets archivés';
+      group.label = _t('Projets archivés');
       const archHier = (typeof StorageManager !== 'undefined' && typeof StorageManager.getProjectsHierarchy === 'function')
         ? StorageManager.getProjectsHierarchy(archivedProjects)
         : archivedProjects.map(p => ({ project: p, displayTitle: p.title }));
       archHier.forEach(({ project: p, displayTitle }) => {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = `${displayTitle} (Archivé)`;
+        opt.textContent = `${displayTitle} (${_t('Archivé')})`;
         group.appendChild(opt);
       });
       select.appendChild(group);
@@ -1610,8 +1700,23 @@ const TasksManager = {
     }
   },
 
+  _buildFilteredEmptyNotice() {
+    const emptyNotice = document.createElement('div');
+    emptyNotice.className = 'antigravite-empty-state tasks-empty-state';
+    emptyNotice.style.padding = '32px 20px';
+    emptyNotice.innerHTML = `
+      <h3 class="empty-state-title">${_t('Aucune tâche ici')}</h3>
+      <p class="empty-state-text">${_t('Aucune tâche ne correspond aux filtres sélectionnés.')}</p>
+      <div style="display:flex; justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="TasksManager.resetFilters()">${_t('Afficher toutes les tâches')}</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="TasksManager.openTaskModal()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>${_t('Nouvelle tâche')}</span></button>
+      </div>
+    `;
+    return emptyNotice;
+  },
+
   // Modale de création / édition
-  openTaskModal(taskId = null, parentId = null) {
+  openTaskModal(taskId = null, parentId = null, defaults = null) {
     const modal = document.getElementById('task-modal');
     if (!modal) return;
 
@@ -1634,11 +1739,11 @@ const TasksManager = {
     const hierProjects = (typeof StorageManager.getProjectsHierarchy === 'function')
       ? StorageManager.getProjectsHierarchy(projects)
       : projects.map(p => ({ project: p, displayTitle: p.title }));
-    inputProject.innerHTML = '<option value="">(Aucun projet)</option>';
+    inputProject.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucun projet)'))}</option>`;
     hierProjects.forEach(({ project: p, displayTitle }) => {
       const opt = document.createElement('option');
       opt.value = p.id;
-      opt.textContent = displayTitle + (p.archived ? ' (Archivé)' : '');
+      opt.textContent = displayTitle + (p.archived ? ` (${_t('Archivé')})` : '');
       inputProject.appendChild(opt);
     });
 
@@ -1657,12 +1762,12 @@ const TasksManager = {
     };
     if (inputNote && typeof StorageManager.getNotes === 'function') {
       const notesList = [...StorageManager.getNotes()].sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
-      inputNote.innerHTML = '<option value="">(Aucune note associée)</option>';
+      inputNote.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucune note associée)'))}</option>`;
       notesList.forEach(n => {
         if (!n) return;
         const opt = document.createElement('option');
         opt.value = n.id;
-        opt.textContent = `📝 ${n.title || 'Note sans titre'}`;
+        opt.textContent = `📝 ${n.title || _t('Note sans titre')}`;
         inputNote.appendChild(opt);
       });
       inputNote.onchange = () => updateTaskNoteOpenBtn(inputNote.value);
@@ -1670,7 +1775,7 @@ const TasksManager = {
     if (btnCreateNote) {
       btnCreateNote.onclick = (e) => {
         e.preventDefault();
-        const titleVal = (inputTitle && inputTitle.value && inputTitle.value.trim()) ? inputTitle.value.trim() : 'Note de tâche';
+        const titleVal = (inputTitle && inputTitle.value && inputTitle.value.trim()) ? inputTitle.value.trim() : _t('Note de tâche');
         const projVal = inputProject ? (inputProject.value || null) : null;
         if (typeof NotesManager !== 'undefined' && typeof NotesManager.getAll === 'function') {
           const newNote = {
@@ -1696,7 +1801,7 @@ const TasksManager = {
             inputNote.value = newNote.id;
             updateTaskNoteOpenBtn(newNote.id);
           }
-          this._showToast(`Note « ${newNote.title} » créée et sélectionnée`, 'success');
+          this._showToast(_t('Note « {title} » créée et sélectionnée', { title: newNote.title }), 'success');
         }
       };
     }
@@ -1726,7 +1831,7 @@ const TasksManager = {
       const found = this.findTaskRecursive(this.getAll(), taskId);
       if (!found) return;
       const t = found.task;
-      modalTitle.textContent = "Modifier la tâche";
+      modalTitle.textContent = _t("Modifier la tâche");
       inputTitle.value = t.title;
       inputDesc.value = t.description || '';
       inputProject.value = t.projectId || '';
@@ -1756,9 +1861,9 @@ const TasksManager = {
       btnSave.onclick = () => {
         if (!inputTitle.value.trim()) {
           if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Le titre de la tâche est requis.", "warning");
+            window.App.showToast(_t("Le titre de la tâche est requis."), "warning");
           } else if (typeof alert === 'function') {
-            alert("Le titre est requis.");
+            alert(_t("Le titre est requis."));
           }
           return;
         }
@@ -1777,14 +1882,22 @@ const TasksManager = {
       };
     } else {
       // Mode création
-      modalTitle.textContent = parentId ? "Ajouter une sous-tâche" : "Nouvelle tâche";
-      inputTitle.value = '';
-      inputDesc.value = '';
-      inputProject.value = '';
-      inputPriority.value = 'medium';
-      inputPlanned.value = '';
-      if (inputPlannedTime) inputPlannedTime.value = '09:00';
-      inputDeadline.value = '';
+      modalTitle.textContent = parentId ? _t("Ajouter une sous-tâche") : _t("Nouvelle tâche");
+      inputTitle.value = (defaults && defaults.title) ? defaults.title : '';
+      inputDesc.value = (defaults && defaults.description) ? defaults.description : '';
+      inputProject.value = (defaults && defaults.projectId) ? defaults.projectId : '';
+      inputPriority.value = (defaults && defaults.priority) ? defaults.priority : 'medium';
+
+      const defPlanned = (defaults && defaults.plannedDate) ? String(defaults.plannedDate).trim() : '';
+      if (defPlanned) {
+        const defTime = defPlanned.length >= 16 ? defPlanned.slice(11, 16) : ((defaults && defaults.plannedTime) || '09:00');
+        inputPlanned.value = `${defPlanned.slice(0, 10)}T${defTime}`;
+        if (inputPlannedTime) inputPlannedTime.value = defTime;
+      } else {
+        inputPlanned.value = '';
+        if (inputPlannedTime) inputPlannedTime.value = '09:00';
+      }
+      inputDeadline.value = (defaults && defaults.deadline) ? defaults.deadline : '';
       if (inputNote) {
         inputNote.value = '';
         updateTaskNoteOpenBtn('');
@@ -1802,9 +1915,9 @@ const TasksManager = {
       btnSave.onclick = () => {
         if (!inputTitle.value.trim()) {
           if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Le titre de la tâche est requis.", "warning");
+            window.App.showToast(_t("Le titre de la tâche est requis."), "warning");
           } else if (typeof alert === 'function') {
-            alert("Le titre est requis.");
+            alert(_t("Le titre est requis."));
           }
           return;
         }
@@ -1823,11 +1936,18 @@ const TasksManager = {
       };
     }
 
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncAll === 'function') {
+      DateTimePickerManager.syncAll();
+    }
+
     modal.classList.add('active');
     inputTitle.focus();
   },
 
   closeTaskModal() {
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.close === 'function') {
+      DateTimePickerManager.close(false);
+    }
     const modal = document.getElementById('task-modal');
     if (modal) modal.classList.remove('active');
   },

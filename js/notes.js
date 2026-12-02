@@ -9,6 +9,10 @@
  * 4. Rétro-compatibilité intégrale avec les notes créées dans les versions antérieures.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const NotesManager = {
   currentNoteId: null,
   searchQuery: '',
@@ -102,6 +106,63 @@ const NotesManager = {
       }
     });
     this._annotateHighlightContrast(editor);
+  },
+
+  _unwrapElement(el) {
+    if (!el || !el.parentNode) return null;
+    const parent = el.parentNode;
+    const firstMoved = el.firstChild || null;
+    while (el.firstChild) {
+      parent.insertBefore(el.firstChild, el);
+    }
+    parent.removeChild(el);
+    return firstMoved;
+  },
+
+  _stripUnsafeLayoutStyles(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const unsafeProps = [
+      'display', 'float', 'position', 'columns', 'column-count', 'column-width',
+      'column-gap', 'column-rule', 'width', 'max-width', 'min-width',
+      'grid-template-columns', 'grid-column', 'flex', 'flex-direction',
+      'flex-basis', 'writing-mode'
+    ];
+    root.querySelectorAll('[style]').forEach(el => {
+      if (!el.style) return;
+      if (typeof el.style.removeProperty === 'function') {
+        unsafeProps.forEach(prop => el.style.removeProperty(prop));
+      } else {
+        unsafeProps.forEach(prop => {
+          const camel = prop.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+          try { delete el.style[camel]; } catch (_) {}
+        });
+      }
+      const rem = (el.getAttribute('style') || '').trim();
+      if (!rem) el.removeAttribute('style');
+    });
+  },
+
+  _normalizeEditorLayout(editor) {
+    if (!editor || typeof editor.querySelectorAll !== 'function' || typeof document === 'undefined') return;
+    this._stripUnsafeLayoutStyles(editor);
+    editor.querySelectorAll('.note-task-item, .obsidian-task-item').forEach(item => {
+      const hasCheckbox = !!(item.querySelector && item.querySelector('input[type="checkbox"]'));
+      if (hasCheckbox) return;
+      const p = document.createElement('p');
+      while (item.firstChild) {
+        const ch = item.firstChild;
+        if (ch.nodeType === 1 && ch.classList && ch.classList.contains('task-text')) {
+          while (ch.firstChild) p.appendChild(ch.firstChild);
+          item.removeChild(ch);
+        } else {
+          p.appendChild(ch);
+        }
+      }
+      if (!p.textContent && (!p.querySelector || !p.querySelector('br, *'))) {
+        p.innerHTML = '<br>';
+      }
+      if (item.parentNode) item.parentNode.replaceChild(p, item);
+    });
   },
 
   _updateWordColorIndicators() {
@@ -409,14 +470,14 @@ const NotesManager = {
     let name = '';
     if (typeof window !== 'undefined' && window.App && typeof window.App.prompt === 'function') {
       name = await window.App.prompt({
-        title: 'Nouveau dossier de notes',
-        message: 'Entrez le nom du nouveau dossier :',
-        placeholder: 'Ex: Personnel, Idées, Travail...',
-        confirmText: 'Créer',
-        cancelText: 'Annuler'
+        title: _t('Nouveau dossier de notes'),
+        message: _t('Entrez le nom du nouveau dossier :'),
+        placeholder: _t('Ex: Personnel, Idées, Travail...'),
+        confirmText: _t('Créer'),
+        cancelText: _t('Annuler')
       });
     } else if (typeof prompt === 'function') {
-      name = prompt('Nom du nouveau dossier de notes :', '');
+      name = prompt(_t('Nom du nouveau dossier de notes :'), '');
     }
     if (!name || !name.trim()) return null;
     const created = this.createFolder(name.trim());
@@ -425,7 +486,7 @@ const NotesManager = {
       this.renderFolderFilter();
       this.renderNotesList();
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Dossier « ${created} » créé`, 'success');
+        window.App.showToast(_t('Dossier « {name} » créé', { name: created }), 'success');
       }
     }
     return created;
@@ -442,23 +503,24 @@ const NotesManager = {
     if (!menu || !headerEl || !itemsEl) return;
 
     const cleanFolder = (folderName || 'Général').trim();
+    const displayFolder = (cleanFolder === 'Général' || cleanFolder === 'Bilans') ? _t(cleanFolder) : cleanFolder;
     const isGeneral = cleanFolder.toLowerCase() === 'général';
     const notesCount = this.getAll().filter(n => (n.folder || 'Général').trim().toLowerCase() === cleanFolder.toLowerCase()).length;
 
     headerEl.innerHTML = `
       <div style="font-weight:700; color:var(--text-main); font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:5px;">
         <span style="color:var(--accent); display:inline-flex; align-items:center;">${this.getSvgIcon('folder', 14)}</span>
-        <span>${this.escapeHtml(cleanFolder)}</span>
+        <span>${this.escapeHtml(displayFolder)}</span>
       </div>
       <div style="font-size:0.72rem; color:var(--text-dim); margin-top:2px;">
-        ${notesCount} note${notesCount > 1 ? 's' : ''} ${isGeneral ? '• Dossier principal' : ''}
+        ${this.escapeHtml(_tp(notesCount, '{count} note', '{count} notes'))} ${isGeneral ? '• ' + this.escapeHtml(_t('Dossier principal')) : ''}
       </div>
     `;
 
     let html = `
       <div class="context-menu-item" id="cmenu-folder-rename">
         <span class="item-icon">${this.getSvgIcon('edit', 15)}</span>
-        <span>Renommer le dossier</span>
+        <span>${this.escapeHtml(_t('Renommer le dossier'))}</span>
       </div>
     `;
 
@@ -467,15 +529,15 @@ const NotesManager = {
         <div class="context-menu-divider"></div>
         <div class="context-menu-item danger" id="cmenu-folder-delete">
           <span class="item-icon">${this.getSvgIcon('trash', 15)}</span>
-          <span>Supprimer le dossier</span>
+          <span>${this.escapeHtml(_t('Supprimer le dossier'))}</span>
         </div>
       `;
     } else {
       html += `
         <div class="context-menu-divider"></div>
-        <div class="context-menu-item" style="opacity: 0.55; cursor: default;" title="Le dossier Général est le dossier de repli de l'application et ne peut pas être supprimé.">
+        <div class="context-menu-item" style="opacity: 0.55; cursor: default;" title="${this.escapeHtml(_t("Le dossier Général est le dossier de repli de l'application et ne peut pas être supprimé."))}">
           <span class="item-icon">${this.getSvgIcon('lock', 15)}</span>
-          <span style="font-size:0.8rem;">Dossier par défaut non supprimable</span>
+          <span style="font-size:0.8rem;">${this.escapeHtml(_t('Dossier par défaut non supprimable'))}</span>
         </div>
       `;
     }
@@ -528,18 +590,18 @@ const NotesManager = {
         this.hideFolderMenu();
         const newName = await (window.App && typeof window.App.prompt === 'function'
           ? window.App.prompt({
-              title: 'Renommer le dossier',
-              message: `Entrez le nouveau nom pour le dossier « ${cleanFolder} » :`,
+              title: _t('Renommer le dossier'),
+              message: _t('Entrez le nouveau nom pour le dossier « {name} » :', { name: displayFolder }),
               defaultValue: cleanFolder,
-              placeholder: 'Nouveau nom...',
-              confirmText: 'Renommer',
-              cancelText: 'Annuler'
+              placeholder: _t('Nouveau nom...'),
+              confirmText: _t('Renommer'),
+              cancelText: _t('Annuler')
             })
           : null);
         if (newName && newName.trim() && newName.trim() !== cleanFolder) {
           const ok = this.renameFolder(cleanFolder, newName.trim());
           if (ok && typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast(`Dossier renommé en « ${newName.trim()} »`, 'success');
+            window.App.showToast(_t('Dossier renommé en « {name} »', { name: newName.trim() }), 'success');
           }
         }
       };
@@ -553,10 +615,10 @@ const NotesManager = {
         this.hideFolderMenu();
         const confirmed = await (window.App && typeof window.App.confirm === 'function'
           ? window.App.confirm({
-              title: 'Supprimer le dossier',
-              message: `Supprimer le dossier « ${cleanFolder} » ?\n\nToutes les notes qu'il contient (${notesCount}) seront conservées et déplacées dans le dossier « Général ».\nAucun lien ne sera perdu.`,
-              confirmText: 'Supprimer le dossier',
-              cancelText: 'Annuler',
+              title: _t('Supprimer le dossier'),
+              message: _t("Supprimer le dossier « {name} » ?\n\nToutes les notes qu'il contient ({count}) seront conservées et déplacées dans le dossier « Général ».\nAucun lien ne sera perdu.", { name: displayFolder, count: notesCount }),
+              confirmText: _t('Supprimer le dossier'),
+              cancelText: _t('Annuler'),
               danger: true,
               icon: '🗑️'
             })
@@ -564,7 +626,7 @@ const NotesManager = {
         if (confirmed) {
           this.deleteFolder(cleanFolder);
           if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast(`Dossier « ${cleanFolder} » supprimé`, 'info');
+            window.App.showToast(_t('Dossier « {name} » supprimé', { name: displayFolder }), 'info');
           }
         }
       };
@@ -607,7 +669,8 @@ const NotesManager = {
       this.renderFoldersOverview();
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(`Note déplacée vers « ${targetFolder} »`, 'info');
+      const displayTarget = (targetFolder.trim() === 'Général' || targetFolder.trim() === 'Bilans') ? _t(targetFolder.trim()) : targetFolder;
+      window.App.showToast(_t('Note déplacée vers « {folder} »', { folder: displayTarget }), 'info');
     }
   },
 
@@ -676,10 +739,10 @@ const NotesManager = {
       if (isToday) {
         const h = String(d.getHours()).padStart(2, '0');
         const m = String(d.getMinutes()).padStart(2, '0');
-        return `Aujourd'hui ${h}:${m}`;
+        return _t("Aujourd'hui {time}", { time: `${h}:${m}` });
       }
       const day = String(d.getDate()).padStart(2, '0');
-      const month = d.toLocaleDateString('fr-FR', { month: 'short' });
+      const month = d.toLocaleDateString(_tl(), { month: 'short' });
       return `${day} ${month}`;
     } catch (e) {
       return '';
@@ -728,23 +791,24 @@ const NotesManager = {
       });
 
       const count = folderNotes.length;
-      const countLabel = count === 1 ? '1 note' : `${count} notes`;
+      const countLabel = _tp(count, '{count} note', '{count} notes');
+      const folderDisplay = (folder === 'Général' || folder === 'Bilans') ? _t(folder) : folder;
 
       html += `
         <div class="notes-folder-card" data-folder="${this.escapeHtml(folder)}">
           <div class="notes-folder-color-bar"></div>
           <div class="notes-folder-card-header">
-            <div class="notes-folder-title-area" title="Dossier : ${this.escapeHtml(folder)}">
+            <div class="notes-folder-title-area" title="${this.escapeHtml(_t('Dossier : {name}', { name: folderDisplay }))}">
               <span class="notes-folder-icon">${this.getSvgIcon('folder', 16)}</span>
-              <span class="notes-folder-name">${this.escapeHtml(folder)}</span>
-              <span class="notes-folder-count-badge">${countLabel}</span>
+              <span class="notes-folder-name">${this.escapeHtml(folderDisplay)}</span>
+              <span class="notes-folder-count-badge">${this.escapeHtml(countLabel)}</span>
             </div>
             <div class="notes-folder-card-actions">
-              <button type="button" class="btn btn-secondary btn-sm notes-folder-add-btn" data-folder-action="new-note" title="Créer une nouvelle note dans ce dossier">
+              <button type="button" class="btn btn-secondary btn-sm notes-folder-add-btn" data-folder-action="new-note" title="${this.escapeHtml(_t('Créer une nouvelle note dans ce dossier'))}">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Note</span>
+                <span>${this.escapeHtml(_t('Note'))}</span>
               </button>
-              <button type="button" class="btn-icon notes-folder-menu-btn" data-folder-action="menu" title="Options du dossier">
+              <button type="button" class="btn-icon notes-folder-menu-btn" data-folder-action="menu" title="${this.escapeHtml(_t('Options du dossier'))}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
               </button>
             </div>
@@ -756,13 +820,13 @@ const NotesManager = {
         html += `
           <div class="notes-folder-empty-state" data-folder-action="new-note">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4; margin-bottom:6px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            <div style="font-weight: 600; font-size: 0.82rem; margin-bottom: 2px;">Dossier vide</div>
-            <div style="font-size: 0.74rem; opacity: 0.7;">Glissez une note ici ou cliquez pour en créer une.</div>
+            <div style="font-weight: 600; font-size: 0.82rem; margin-bottom: 2px;">${this.escapeHtml(_t('Dossier vide'))}</div>
+            <div style="font-size: 0.74rem; opacity: 0.7;">${this.escapeHtml(_t('Glissez une note ici ou cliquez pour en créer une.'))}</div>
           </div>
         `;
       } else {
         folderNotes.forEach(note => {
-          const title = note.title ? this.escapeHtml(note.title) : '<em>Note sans titre</em>';
+          const title = note.title ? this.escapeHtml(note.title) : `<em>${this.escapeHtml(_t('Note sans titre'))}</em>`;
           const dateStr = note.updatedAt ? this.formatDate(note.updatedAt) : '';
           const project = note.projectId ? projectMap.get(note.projectId) : null;
           const linkedEvent = note.linkedEventId ? eventMap.get(note.linkedEventId) : null;
@@ -770,18 +834,18 @@ const NotesManager = {
 
           let badgesHtml = '';
           if (isPinned) {
-            badgesHtml += `<span class="note-overview-badge badge-pinned" title="Note épinglée">${this.getSvgIcon('pin', 10)}</span>`;
+            badgesHtml += `<span class="note-overview-badge badge-pinned" title="${this.escapeHtml(_t('Note épinglée'))}">${this.getSvgIcon('pin', 10)}</span>`;
           }
           if (project) {
             const pColor = project.color || 'var(--accent)';
-            badgesHtml += `<span class="note-overview-badge badge-project badge-clickable" style="border-left: 2px solid ${pColor}; cursor: pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${project.id}');" title="Ouvrir le projet : ${this.escapeHtml(project.title)}">${this.escapeHtml(project.title)}</span>`;
+            badgesHtml += `<span class="note-overview-badge badge-project badge-clickable" style="border-left: 2px solid ${pColor}; cursor: pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${project.id}');" title="${this.escapeHtml(_t('Ouvrir le projet : {title}', { title: project.title }))}">${this.escapeHtml(project.title)}</span>`;
           }
           if (linkedEvent) {
-            badgesHtml += `<span class="note-overview-badge badge-event badge-clickable" style="cursor: pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('agenda'); if (window.AgendaManager) AgendaManager.openEventModal('${linkedEvent.id}');" title="Ouvrir le créneau lié : ${this.escapeHtml(linkedEvent.title)}">${this.getSvgIcon('calendar', 10)} ${this.escapeHtml(linkedEvent.title)}</span>`;
+            badgesHtml += `<span class="note-overview-badge badge-event badge-clickable" style="cursor: pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('agenda'); if (window.AgendaManager) AgendaManager.openEventModal('${linkedEvent.id}');" title="${this.escapeHtml(_t('Ouvrir le créneau lié : {title}', { title: linkedEvent.title }))}">${this.getSvgIcon('calendar', 10)} ${this.escapeHtml(linkedEvent.title)}</span>`;
           }
 
           html += `
-            <div class="notes-folder-note-item" draggable="true" data-note-id="${note.id}" onclick="NotesManager.selectNote('${note.id}'); NotesManager.setLayoutMode('editor');" title="Ouvrir cette note dans l'éditeur">
+            <div class="notes-folder-note-item" draggable="true" data-note-id="${note.id}" onclick="NotesManager.selectNote('${note.id}'); NotesManager.setLayoutMode('editor');" title="${this.escapeHtml(_t("Ouvrir cette note dans l'éditeur"))}">
               <div class="notes-folder-note-header">
                 <span class="notes-folder-note-title">${title}</span>
                 <span class="notes-folder-note-date">${dateStr}</span>
@@ -800,13 +864,13 @@ const NotesManager = {
 
     // Carte "+" pour ajouter un nouveau dossier (style project-card-add)
     html += `
-      <div class="notes-folder-card notes-folder-card-add" onclick="NotesManager.promptNewFolder();" title="Créer un nouveau dossier de notes">
+      <div class="notes-folder-card notes-folder-card-add" onclick="NotesManager.promptNewFolder();" title="${this.escapeHtml(_t('Créer un nouveau dossier de notes'))}">
         <div class="notes-folder-add-content">
           <div class="notes-folder-add-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
           </div>
-          <div style="font-weight: 600; font-size: 0.95rem; margin-top: 6px;">Nouveau dossier</div>
-          <div style="font-size: 0.78rem; color: var(--text-dim);">Créer un espace pour vos notes</div>
+          <div style="font-weight: 600; font-size: 0.95rem; margin-top: 6px;">${this.escapeHtml(_t('Nouveau dossier'))}</div>
+          <div style="font-size: 0.78rem; color: var(--text-dim);">${this.escapeHtml(_t('Créer un espace pour vos notes'))}</div>
         </div>
       </div>
     `;
@@ -995,6 +1059,7 @@ const NotesManager = {
         const isRich = editor.isContentEditable || (typeof editor.getAttribute === 'function' && editor.getAttribute('contenteditable') === 'true');
         if (isRich) {
           this._linkifyWikilinksInEditor(editor);
+          this._normalizeEditorLayout(editor);
         }
         this.saveEditorSelection();
         this.flushPendingSave();
@@ -1019,9 +1084,13 @@ const NotesManager = {
           } else {
             e.target.removeAttribute('checked');
           }
-          const item = e.target.closest('.note-task-item');
+          const item = e.target.closest('.note-task-item, .obsidian-task-item');
           if (item) {
             item.classList.toggle('checked', e.target.checked);
+            const taskText = item.querySelector ? item.querySelector('.task-text') : null;
+            if (taskText && taskText.classList) {
+              taskText.classList.toggle('task-completed', e.target.checked);
+            }
           }
           const isRich = editor.isContentEditable || (typeof editor.getAttribute === 'function' && editor.getAttribute('contenteditable') === 'true');
           const content = isRich
@@ -1138,8 +1207,8 @@ const NotesManager = {
           App.openColorPicker({
             targetElement: btnColorApply || btnColorMenu,
             initialColor: this._currentTextColor || '#38BDF8',
-            title: 'Couleur du texte',
-            applyLabel: 'Appliquer',
+            title: _t('Couleur du texte'),
+            applyLabel: _t('Appliquer'),
             showNameInput: false,
             onApply: (hex) => {
               this._currentTextColor = hex;
@@ -1209,7 +1278,7 @@ const NotesManager = {
     if (projectSelect) {
       projectSelect.addEventListener('change', (e) => {
         const opt = (projectSelect.options && projectSelect.selectedIndex >= 0) ? projectSelect.options[projectSelect.selectedIndex] : null;
-        projectSelect.title = opt && projectSelect.value ? (opt.textContent || '') : "Associer à un projet";
+        projectSelect.title = opt && projectSelect.value ? (opt.textContent || '') : _t("Associer à un projet");
         this.linkCurrentNoteToProject(e.target.value || null);
       });
     }
@@ -1219,7 +1288,7 @@ const NotesManager = {
     if (eventSelect) {
       eventSelect.addEventListener('change', (e) => {
         const opt = (eventSelect.options && eventSelect.selectedIndex >= 0) ? eventSelect.options[eventSelect.selectedIndex] : null;
-        eventSelect.title = opt && eventSelect.value ? (opt.textContent || '') : "Lier cette note à un créneau d'agenda";
+        eventSelect.title = opt && eventSelect.value ? (opt.textContent || '') : _t("Lier cette note à un créneau d'agenda");
         this.linkCurrentNoteToEvent(e.target.value || null);
       });
     }
@@ -1289,7 +1358,7 @@ const NotesManager = {
         : 'Général');
     const newNote = {
       id: 'note-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      title: 'Nouvelle note',
+      title: _t('Nouvelle note'),
       folder: activeFolder,
       tags: [],
       projectId: null,
@@ -1304,7 +1373,8 @@ const NotesManager = {
     this.renderFolderFilter();
     this.selectNote(newNote.id);
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(folderOverride ? `Note créée dans « ${activeFolder} »` : "Note créée", "success");
+      const displayFolder = (activeFolder === 'Général' || activeFolder === 'Bilans') ? _t(activeFolder) : activeFolder;
+      window.App.showToast(folderOverride ? _t('Note créée dans « {folder} »', { folder: displayFolder }) : _t('Note créée'), "success");
     }
     return newNote;
   },
@@ -1340,6 +1410,7 @@ const NotesManager = {
         if (isRich) {
           editor.innerHTML = this.formatNoteContentForEditor(note.content);
           this._normalizeColorElements(editor);
+          this._normalizeEditorLayout(editor);
         } else {
           editor.value = note.content;
           editor.innerHTML = note.content;
@@ -1371,13 +1442,14 @@ const NotesManager = {
       counts[f] = (counts[f] || 0) + 1;
     });
 
-    let html = `<option value="all">📁 Tous les dossiers (${notes.length})</option>`;
+    let html = `<option value="all">${this.escapeHtml(_t('📁 Tous les dossiers ({count})', { count: notes.length }))}</option>`;
     folders.forEach(f => {
       const c = counts[f] || 0;
       const selected = (this.currentFolderFilter === f) ? 'selected' : '';
-      html += `<option value="${this.escapeHtml(f)}" ${selected}>📁 ${this.escapeHtml(f)} (${c})</option>`;
+      const fLabel = (f === 'Général' || f === 'Bilans') ? _t(f) : f;
+      html += `<option value="${this.escapeHtml(f)}" ${selected}>📁 ${this.escapeHtml(fLabel)} (${c})</option>`;
     });
-    html += '<option value="__new__">➕ Nouveau dossier...</option>';
+    html += `<option value="__new__">${this.escapeHtml(_t('➕ Nouveau dossier...'))}</option>`;
     select.innerHTML = html;
   },
 
@@ -1395,9 +1467,10 @@ const NotesManager = {
     let html = '';
     folders.forEach(f => {
       const selected = (f === currentFolder) ? 'selected' : '';
-      html += `<option value="${this.escapeHtml(f)}" ${selected}>📁 ${this.escapeHtml(f)}</option>`;
+      const fLabel = (f === 'Général' || f === 'Bilans') ? _t(f) : f;
+      html += `<option value="${this.escapeHtml(f)}" ${selected}>📁 ${this.escapeHtml(fLabel)}</option>`;
     });
-    html += '<option value="__new__">➕ Nouveau dossier...</option>';
+    html += `<option value="__new__">${this.escapeHtml(_t('➕ Nouveau dossier...'))}</option>`;
     select.innerHTML = html;
   },
 
@@ -1416,7 +1489,8 @@ const NotesManager = {
     this.renderNotesList();
 
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(`Note classée dans « ${clean} »`, 'info');
+      const displayClean = (clean === 'Général' || clean === 'Bilans') ? _t(clean) : clean;
+      window.App.showToast(_t('Note classée dans « {folder} »', { folder: displayClean }), 'info');
     }
   },
 
@@ -1439,13 +1513,13 @@ const NotesManager = {
     const projects = StorageManager.getProjects();
     const hierProjects = (typeof StorageManager.getProjectsHierarchy === 'function')
       ? StorageManager.getProjectsHierarchy(projects)
-      : projects.map(p => ({ project: p, displayTitle: p.title || p.name || 'Projet sans nom' }));
-    select.innerHTML = '<option value="">(Aucun projet)</option>';
+      : projects.map(p => ({ project: p, displayTitle: p.title || p.name || _t('Projet sans nom') }));
+    select.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucun projet)'))}</option>`;
     let selectedProj = null;
     hierProjects.forEach(({ project: p, displayTitle }) => {
       const opt = document.createElement('option');
       opt.value = p.id;
-      opt.textContent = (displayTitle || p.title || p.name || 'Projet sans nom') + (p.archived ? ' (Archivé)' : '');
+      opt.textContent = (displayTitle || p.title || p.name || _t('Projet sans nom')) + (p.archived ? ` (${_t('Archivé')})` : '');
       if (note && note.projectId === p.id) {
         opt.selected = true;
         selectedProj = p;
@@ -1465,7 +1539,7 @@ const NotesManager = {
     }
 
     // Infobulle native pour voir l'intitulé complet au survol
-    select.title = selectedProj ? (selectedProj.title || selectedProj.name || 'Projet') : "Associer à un projet";
+    select.title = selectedProj ? (selectedProj.title || selectedProj.name || _t('Projet')) : _t("Associer à un projet");
   },
 
   linkCurrentNoteToProject(projectId) {
@@ -1485,7 +1559,7 @@ const NotesManager = {
       window.ProjectsManager.render();
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(projectId ? "Note associée au projet" : "Projet dissocié de la note", "info");
+      window.App.showToast(projectId ? _t("Note associée au projet") : _t("Projet dissocié de la note"), "info");
     }
   },
 
@@ -1496,7 +1570,7 @@ const NotesManager = {
     if (!select) return;
 
     const events = StorageManager.getEvents();
-    select.innerHTML = '<option value="">(Aucun créneau lié)</option>';
+    select.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucun créneau lié)'))}</option>`;
 
     const todayIso = new Date().toISOString().slice(0, 10);
     const in7DaysIso = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
@@ -1530,7 +1604,7 @@ const NotesManager = {
     groupPast.sort((a, b) => getEventTimestamp(b) - getEventTimestamp(a)); // Plus récents passés en premier pour se repérer immédiatement
 
     const formatEventOptionLabel = (e) => {
-      if (!e || !e.start) return `${e.title || 'Sans titre'} (Date indéfinie)`;
+      if (!e || !e.start) return _t('{title} (Date indéfinie)', { title: e ? (e.title || _t('Sans titre')) : _t('Sans titre') });
       const rawDate = e.start.slice(0, 10);
       const isAllDay = !e.start.includes('T') || e.allDay || e.isAllDay;
       const timeStr = !isAllDay && e.start.length >= 16 ? e.start.slice(11, 16) : '';
@@ -1540,7 +1614,7 @@ const NotesManager = {
         const [y, m, d] = rawDate.split('-').map(Number);
         const dateObj = new Date(y, m - 1, d);
         if (!isNaN(dateObj.getTime())) {
-          const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+          const dayNames = [_t('Dim.'), _t('Lun.'), _t('Mar.'), _t('Mer.'), _t('Jeu.'), _t('Ven.'), _t('Sam.')];
           const dayName = dayNames[dateObj.getDay()];
           const dd = String(d).padStart(2, '0');
           const mm = String(m).padStart(2, '0');
@@ -1548,10 +1622,10 @@ const NotesManager = {
         }
       } catch (_) {}
 
-      const timeLabel = isAllDay ? 'Journée entière' : timeStr;
+      const timeLabel = isAllDay ? _t('Journée entière') : timeStr;
       const googleTag = e.source === 'google' ? ' [Google]' : '';
-      const timePartFormatted = timeLabel ? `à ${timeLabel}` : '';
-      return `${datePrefix} ${timePartFormatted} — ${e.title || 'Sans titre'}${googleTag}`;
+      const timePartFormatted = timeLabel ? _t('à {time}', { time: timeLabel }) : '';
+      return `${datePrefix} ${timePartFormatted} — ${e.title || _t('Sans titre')}${googleTag}`;
     };
 
     const appendGroup = (label, list) => {
@@ -1570,9 +1644,9 @@ const NotesManager = {
       select.appendChild(grp);
     };
 
-    appendGroup("📅 Cette semaine & Prochains jours", groupThisWeek);
-    appendGroup("⏳ Créneaux à venir (Plus tard)", groupUpcoming);
-    appendGroup("📜 Créneaux passés", groupPast);
+    appendGroup(_t("📅 Cette semaine & Prochains jours"), groupThisWeek);
+    appendGroup(_t("⏳ Créneaux à venir (Plus tard)"), groupUpcoming);
+    appendGroup(_t("📜 Créneaux passés"), groupPast);
 
     const isLinked = !!(note && (note.linkedEventId || events.some(e => e.noteId === note.id)));
     if (btnView) {
@@ -1584,7 +1658,7 @@ const NotesManager = {
     if (selectedOpt && select.value) {
       select.title = selectedOpt.textContent || '';
     } else {
-      select.title = "Lier cette note à un créneau d'agenda";
+      select.title = _t("Lier cette note à un créneau d'agenda");
     }
   },
 
@@ -1633,7 +1707,7 @@ const NotesManager = {
       window.AgendaManager.render();
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(eventId ? "Note liée au créneau d'agenda" : "Liaison retirée", "info");
+      window.App.showToast(eventId ? _t("Note liée au créneau d'agenda") : _t("Liaison retirée"), "info");
     }
   },
 
@@ -1645,7 +1719,7 @@ const NotesManager = {
     const events = StorageManager.getEvents();
     const targetEvt = events.find(e => e.id === note.linkedEventId || e.noteId === note.id);
     if (!targetEvt) {
-      if (typeof window !== 'undefined' && window.App) window.App.showToast("Le créneau d'agenda lié est introuvable", "warning");
+      if (typeof window !== 'undefined' && window.App) window.App.showToast(_t("Le créneau d'agenda lié est introuvable"), "warning");
       return;
     }
 
@@ -1697,7 +1771,7 @@ const NotesManager = {
       }
 
       window.AgendaManager.openEventModal(null, {
-        title: `Note: ${note.title}`,
+        title: _t('Note: {title}', { title: note.title }),
         noteId: note.id,
         projectId: note.projectId || note.linkedProjectId || null,
         color: eventColor || '#8b5cf6'
@@ -1719,7 +1793,7 @@ const NotesManager = {
       : [];
     const archivedProj = new Set(projects.filter(p => p && p.archived).map(p => p.id));
 
-    select.innerHTML = '<option value="">(Aucune tâche liée)</option>';
+    select.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucune tâche liée)'))}</option>`;
     let resolvedLinkedId = note && note.linkedTaskId ? note.linkedTaskId : null;
 
     const activeOpts = [];
@@ -1754,8 +1828,8 @@ const NotesManager = {
       });
       select.appendChild(grp);
     };
-    addGrp('📋 À faire', activeOpts);
-    addGrp('✓ Terminées', doneOpts);
+    addGrp(_t('📋 À faire'), activeOpts);
+    addGrp(_t('✓ Terminées'), doneOpts);
 
     if (resolvedLinkedId && select.value !== resolvedLinkedId) {
       resolvedLinkedId = '';
@@ -1806,7 +1880,7 @@ const NotesManager = {
     const btnView = document.getElementById('btn-note-view-task');
     if (btnView) btnView.style.display = cleanTaskId ? 'inline-flex' : 'none';
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast(cleanTaskId ? "Note liée à la tâche" : "Liaison tâche retirée", "info");
+      window.App.showToast(cleanTaskId ? _t("Note liée à la tâche") : _t("Liaison tâche retirée"), "info");
     }
   },
 
@@ -1831,8 +1905,8 @@ const NotesManager = {
     if (typeof TasksManager === 'undefined' || typeof TasksManager.addTask !== 'function') return;
 
     const created = TasksManager.addTask({
-      title: note.title && note.title.trim() ? note.title.trim() : 'Action depuis note',
-      description: `Liée à la note : ${note.title || 'Sans titre'}`,
+      title: note.title && note.title.trim() ? note.title.trim() : _t('Action depuis note'),
+      description: _t('Liée à la note : {title}', { title: note.title || _t('Sans titre') }),
       projectId: note.projectId || note.linkedProjectId || null,
       priority: 'medium',
       noteId: note.id
@@ -1863,7 +1937,7 @@ const NotesManager = {
     const notes = this.getAll();
     const note = notes.find(n => n.id === this.currentNoteId);
     if (!note) return;
-    note.title = title.trim() || 'Sans titre';
+    note.title = title.trim() || _t('Sans titre');
     note.updatedAt = new Date().toISOString();
     this._scheduleSave(notes);
 
@@ -1893,8 +1967,9 @@ const NotesManager = {
 
     let notes = this.getAll();
     const noteToDelete = notes.find(n => n.id === this.currentNoteId);
+    let trashRecord = null;
     if (noteToDelete && typeof TrashManager !== 'undefined' && typeof TrashManager.moveToTrash === 'function') {
-      TrashManager.moveToTrash('note', noteToDelete);
+      trashRecord = TrashManager.moveToTrash('note', noteToDelete);
     }
 
     // Détacher la note des événements d'agenda liés
@@ -1950,7 +2025,14 @@ const NotesManager = {
     this.currentNoteId = notes.length > 0 ? notes[0].id : null;
     this.render();
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Note déplacée dans la corbeille", "info");
+      const undoOpts = (trashRecord && typeof TrashManager !== 'undefined' && typeof TrashManager.buildUndoToastOptions === 'function')
+        ? TrashManager.buildUndoToastOptions(trashRecord, _t('Note restaurée'), () => {
+            if (noteToDelete && typeof this.selectNote === 'function') {
+              this.selectNote(noteToDelete.id);
+            }
+          })
+        : {};
+      window.App.showToast(_t("Note déplacée dans la corbeille"), "info", undoOpts);
     }
   },
 
@@ -1960,7 +2042,7 @@ const NotesManager = {
     if (!note) return;
 
     if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof document !== 'undefined') {
-      const safeTitle = note.title || 'Note sans titre';
+      const safeTitle = note.title || _t('Note sans titre');
       const rawContent = note.content || '';
       const isHtml = /<[a-z][\s\S]*>/i.test(rawContent);
       const ext = isHtml ? 'html' : 'txt';
@@ -1977,7 +2059,7 @@ const NotesManager = {
       a.click();
       URL.revokeObjectURL(url);
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Note exportée (${ext})`, "success");
+        window.App.showToast(_t('Note exportée ({ext})', { ext }), "success");
       }
     }
   },
@@ -2010,14 +2092,15 @@ const NotesManager = {
     const isSpecificFolder = (this.currentFolderFilter && this.currentFolderFilter !== 'all');
     if (filtered.length === 0 && (this.searchQuery || isSpecificFolder)) {
       const targetFolder = isSpecificFolder ? this.currentFolderFilter : 'Général';
+      const displayTargetFolder = (targetFolder === 'Général' || targetFolder === 'Bilans') ? _t(targetFolder) : targetFolder;
       listEl.innerHTML = `
         <div class="antigravite-empty-state notes-empty-state" style="margin: 16px 10px; padding: 26px 14px;">
           <div class="empty-state-illustration" style="margin-bottom: 8px;">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           </div>
-          <div class="empty-state-title" style="font-size: 0.92rem;">${this.searchQuery ? 'Aucun résultat' : 'Dossier « ' + this.escapeHtml(targetFolder) + ' » vide'}</div>
-          <p class="empty-state-text" style="font-size: 0.76rem; margin: 0 0 10px 0;">${this.searchQuery ? 'Aucune note ne correspond à votre recherche.' : 'Ce dossier ne contient encore aucune note. Créez-en une en un clic :'}</p>
-          ${!this.searchQuery ? `<button type="button" class="btn btn-primary btn-sm" onclick="NotesManager.createNoteInFolder('${this.escapeHtml(targetFolder).replace(/'/g, "\\'")}')" style="font-size: 0.74rem; padding: 4px 10px;"><svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>Nouvelle note dans ce dossier</span></button>` : ''}
+          <div class="empty-state-title" style="font-size: 0.92rem;">${this.searchQuery ? this.escapeHtml(_t('Aucun résultat')) : this.escapeHtml(_t('Dossier « {folder} » vide', { folder: displayTargetFolder }))}</div>
+          <p class="empty-state-text" style="font-size: 0.76rem; margin: 0 0 10px 0;">${this.searchQuery ? this.escapeHtml(_t('Aucune note ne correspond à votre recherche.')) : this.escapeHtml(_t('Ce dossier ne contient encore aucune note. Créez-en une en un clic :'))}</p>
+          ${!this.searchQuery ? `<button type="button" class="btn btn-primary btn-sm" onclick="NotesManager.createNoteInFolder('${this.escapeHtml(targetFolder).replace(/'/g, "\\'")}')" style="font-size: 0.74rem; padding: 4px 10px;"><svg class="app-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>${this.escapeHtml(_t('Nouvelle note dans ce dossier'))}</span></button>` : ''}
         </div>
       `;
       return;
@@ -2038,8 +2121,10 @@ const NotesManager = {
       if (p.id) projectById.set(p.id, p);
     }
 
-    if (!this._shortDateFmt && typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
-      this._shortDateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+    const curLocale = _tl();
+    if ((!this._shortDateFmt || this._shortDateFmtLocale !== curLocale) && typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+      this._shortDateFmt = new Intl.DateTimeFormat(curLocale, { day: 'numeric', month: 'short' });
+      this._shortDateFmtLocale = curLocale;
     }
     const _frag = typeof document.createDocumentFragment === 'function' ? document.createDocumentFragment() : null;
     const useFrag = !!(_frag && (_frag.nodeType === 11 || typeof DocumentFragment !== 'undefined'));
@@ -2071,25 +2156,28 @@ const NotesManager = {
         if (note.id === this.currentNoteId) {
           item.style.backgroundColor = `${projColor}16`;
         }
-        projectBadge = `<span class="badge badge-project badge-clickable" style="background:${projColor}20; color:${projColor}; border:1px solid ${projColor}60; font-size:0.72rem; padding:1px 7px; border-radius:4px; font-weight:600; display:inline-flex; align-items:center; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${proj.id}');" title="Ouvrir le projet : ${this.escapeHtml(proj.title)}"><span style="display:inline-block; width:7px; height:7px; border-radius:50%; background-color:${projColor}; margin-right:4px;"></span>${this.getSvgIcon('folder', 11)}<span style="margin-left:3px;">${this.escapeHtml(proj.title)}</span></span>`;
+        projectBadge = `<span class="badge badge-project badge-clickable" style="background:${projColor}20; color:${projColor}; border:1px solid ${projColor}60; font-size:0.72rem; padding:1px 7px; border-radius:4px; font-weight:600; display:inline-flex; align-items:center; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${proj.id}');" title="${this.escapeHtml(_t('Ouvrir le projet : {title}', { title: proj.title }))}"><span style="display:inline-block; width:7px; height:7px; border-radius:50%; background-color:${projColor}; margin-right:4px;"></span>${this.getSvgIcon('folder', 11)}<span style="margin-left:3px;">${this.escapeHtml(proj.title)}</span></span>`;
       }
 
       const rawDate = note.updatedAt || note.createdAt;
       const dObj = rawDate ? new Date(rawDate) : null;
       const updatedDate = (dObj && !isNaN(dObj.getTime()))
-        ? (this._shortDateFmt ? this._shortDateFmt.format(dObj) : dObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))
+        ? (this._shortDateFmt ? this._shortDateFmt.format(dObj) : dObj.toLocaleDateString(_tl(), { day: 'numeric', month: 'short' }))
         : '';
       const linkedEvt = (note.linkedEventId ? eventByNoteOrId.get(note.linkedEventId) : null) || eventByNoteOrId.get(note.id);
       let eventBadge = '';
       if (linkedEvt) {
         const timeStr = linkedEvt.start ? linkedEvt.start.slice(5, 10).replace('-', '/') : '';
-        eventBadge = `<span class="badge badge-clickable" style="background:rgba(56,189,248,0.15); color:var(--accent); font-size:0.7rem; padding:1px 6px; border-radius:4px; display:inline-flex; align-items:center; gap:3px; cursor:pointer;" onclick="event.stopPropagation(); NotesManager.selectNote('${note.id}'); NotesManager.viewLinkedEventInAgenda();" title="Créneau lié : ${this.escapeHtml(linkedEvt.title)} (cliquer pour voir dans l'agenda)">${this.getSvgIcon('calendar', 11)} <span>${timeStr || 'Agenda'}</span></span>`;
+        eventBadge = `<span class="badge badge-clickable" style="background:rgba(56,189,248,0.15); color:var(--accent); font-size:0.7rem; padding:1px 6px; border-radius:4px; display:inline-flex; align-items:center; gap:3px; cursor:pointer;" onclick="event.stopPropagation(); NotesManager.selectNote('${note.id}'); NotesManager.viewLinkedEventInAgenda();" title="${this.escapeHtml(_t("Créneau lié : {title} (cliquer pour voir dans l'agenda)", { title: linkedEvt.title }))}">${this.getSvgIcon('calendar', 11)} <span>${timeStr || this.escapeHtml(_t('Agenda'))}</span></span>`;
       }
+
+      const rawItemFolder = note.folder || 'Général';
+      const displayItemFolder = (rawItemFolder === 'Général' || rawItemFolder === 'Bilans') ? _t(rawItemFolder) : rawItemFolder;
 
       item.innerHTML = `
         <div class="note-item-title">${this.escapeHtml(note.title)}</div>
         <div class="note-item-meta" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <span style="display:inline-flex; align-items:center; gap:3px;">${this.getSvgIcon('folder', 12)} ${this.escapeHtml(note.folder || 'Général')}</span>
+          <span style="display:inline-flex; align-items:center; gap:3px;">${this.getSvgIcon('folder', 12)} ${this.escapeHtml(displayItemFolder)}</span>
           <span>• ${updatedDate}</span>
           ${projectBadge}
           ${eventBadge}
@@ -2112,13 +2200,17 @@ const NotesManager = {
 
       notesByFolder.forEach((folderNotes, folderName) => {
         const isCollapsed = this._collapsedFolders && this._collapsedFolders.has(folderName);
+        const displayFolderName = (folderName === 'Général' || folderName === 'Bilans') ? _t(folderName) : folderName;
         const groupEl = document.createElement('div');
         groupEl.className = 'note-folder-group';
         if (groupEl.dataset) groupEl.dataset.folder = folderName;
 
         const headerEl = document.createElement('div');
         headerEl.className = 'note-folder-header';
-        headerEl.title = `Dossier « ${folderName} » (${folderNotes.length} note${folderNotes.length > 1 ? 's' : ''}) - Glissez une note pour la ranger ici`;
+        headerEl.title = _t('Dossier « {folder} » ({countLabel}) - Glissez une note pour la ranger ici', {
+          folder: displayFolderName,
+          countLabel: _tp(folderNotes.length, '{count} note', '{count} notes')
+        });
 
         headerEl.onclick = () => {
           this.toggleFolderCollapse(folderName);
@@ -2144,9 +2236,9 @@ const NotesManager = {
 
         headerEl.innerHTML = `
           <span class="note-folder-chevron">${isCollapsed ? '▸' : '▾'}</span>
-          <span class="note-folder-title">${this.getSvgIcon('folder', 14)} ${this.escapeHtml(folderName)}</span>
+          <span class="note-folder-title">${this.getSvgIcon('folder', 14)} ${this.escapeHtml(displayFolderName)}</span>
           <span class="note-folder-count">${folderNotes.length}</span>
-          <button type="button" class="note-folder-actions-btn" title="Options du dossier (Renommer / Supprimer)">⋯</button>
+          <button type="button" class="note-folder-actions-btn" title="${this.escapeHtml(_t('Options du dossier (Renommer / Supprimer)'))}">⋯</button>
         `;
         const btnActions = headerEl.querySelector ? headerEl.querySelector('.note-folder-actions-btn') : null;
         if (btnActions) {
@@ -2168,8 +2260,8 @@ const NotesManager = {
           if (folderNotes.length === 0) {
             const emptyEl = document.createElement('div');
             emptyEl.className = 'note-folder-empty-placeholder';
-            emptyEl.title = `Créer une première note dans « ${folderName} » ou glissez-y une note existante`;
-            emptyEl.innerHTML = `<span style="font-weight:600; opacity:0.8;">＋</span> <span>Nouvelle note dans ce dossier</span>`;
+            emptyEl.title = _t('Créer une première note dans « {folder} » ou glissez-y une note existante', { folder: displayFolderName });
+            emptyEl.innerHTML = `<span style="font-weight:600; opacity:0.8;">＋</span> <span>${this.escapeHtml(_t('Nouvelle note dans ce dossier'))}</span>`;
             emptyEl.onclick = (e) => {
               if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
               this.createNoteInFolder(folderName);
@@ -2270,7 +2362,7 @@ const NotesManager = {
       if (match) {
         this.selectNote(match.id);
         if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`Ouverture : ${match.title}`, 'info');
+          window.App.showToast(_t('Ouverture : {title}', { title: match.title }), 'info');
         }
         return true;
       }
@@ -2337,7 +2429,7 @@ const NotesManager = {
         const span = document.createElement('span');
         span.className = 'obsidian-wikilink';
         span.dataset.target = match[1].trim();
-        span.title = `Ouvrir : ${match[1].trim()}`;
+        span.title = _t('Ouvrir : {title}', { title: match[1].trim() });
         span.textContent = match[0];
         frag.appendChild(span);
         lastIdx = match.index + match[0].length;
@@ -2381,7 +2473,7 @@ const NotesManager = {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       if (typeof e.stopPropagation === 'function') e.stopPropagation();
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Les images lourdes ne peuvent pas être intégrées directement dans les notes (protection du stockage local).", "warning");
+        window.App.showToast(_t("Les images lourdes ne peuvent pas être intégrées directement dans les notes (protection du stockage local)."), "warning");
       }
     }
   },
@@ -2402,7 +2494,7 @@ const NotesManager = {
     if (hasImageFile && (!text || !text.trim()) && (!html || /<img\b/i.test(html))) {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Collage d'image directe désactivé pour préserver le stockage local sur le long terme.", "warning");
+        window.App.showToast(_t("Collage d'image directe désactivé pour préserver le stockage local sur le long terme."), "warning");
       }
       return;
     }
@@ -2471,6 +2563,9 @@ const NotesManager = {
 
       if (editor) {
         const isRich = editor.isContentEditable || (typeof editor.getAttribute === 'function' && editor.getAttribute('contenteditable') === 'true');
+        if (isRich) {
+          this._normalizeEditorLayout(editor);
+        }
         const content = isRich
           ? editor.innerHTML
           : (editor.value !== undefined ? editor.value : editor.innerHTML);
@@ -2478,6 +2573,49 @@ const NotesManager = {
         this.updatePreview(content);
       }
     }
+  },
+
+  _flattenPastedLayoutElements(body, doc) {
+    if (!body || !doc || typeof body.querySelectorAll !== 'function') return;
+
+    const tables = Array.from(body.querySelectorAll('table')).reverse();
+    tables.forEach(table => {
+      const role = (table.getAttribute('role') || '').trim().toLowerCase();
+      const directRows = Array.from(table.querySelectorAll('tr')).filter(tr => tr.closest('table') === table);
+      const maxCols = directRows.reduce((max, tr) => {
+        const count = Array.from(tr.children).filter(td => td.tagName === 'TD' || td.tagName === 'TH').length;
+        return Math.max(max, count);
+      }, 0);
+
+      const isLayoutTable = role === 'presentation' || role === 'none' || directRows.length <= 1 || maxCols <= 1;
+      if (!isLayoutTable) return;
+
+      const frag = doc.createDocumentFragment();
+      directRows.forEach(tr => {
+        const cells = Array.from(tr.children).filter(c => c.tagName === 'TD' || c.tagName === 'TH');
+        cells.forEach(cell => {
+          const hasBlockChild = Array.from(cell.childNodes).some(ch =>
+            ch.nodeType === 1 && /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE)$/i.test(ch.tagName)
+          );
+          if (hasBlockChild) {
+            while (cell.firstChild) frag.appendChild(cell.firstChild);
+          } else if (cell.textContent && cell.textContent.trim()) {
+            const p = doc.createElement('p');
+            while (cell.firstChild) p.appendChild(cell.firstChild);
+            frag.appendChild(p);
+          }
+        });
+      });
+
+      if (table.parentNode) {
+        table.parentNode.replaceChild(frag, table);
+      }
+    });
+
+    const wrapperTags = ['section', 'article', 'aside', 'header', 'footer', 'nav', 'main', 'figure', 'figcaption'];
+    wrapperTags.forEach(tag => {
+      Array.from(body.querySelectorAll(tag)).forEach(el => this._unwrapElement(el));
+    });
   },
 
   // Nettoyage rigoureux du code HTML externe collé (Word, sites Web, Google Docs)
@@ -2496,7 +2634,8 @@ const NotesManager = {
       const disallowedTags = [
         'script', 'style', 'iframe', 'object', 'embed', 'applet',
         'form', 'input', 'button', 'select', 'textarea', 'meta',
-        'link', 'head', 'title', 'base', 'svg', 'canvas', 'xml', 'img'
+        'link', 'head', 'title', 'base', 'svg', 'canvas', 'xml', 'img',
+        'colgroup', 'col'
       ];
       disallowedTags.forEach(tag => {
         body.querySelectorAll(tag).forEach(el => el.remove());
@@ -2514,6 +2653,9 @@ const NotesManager = {
         }
       };
       removeComments(body);
+
+      // 2b. Aplatir les tableaux de mise en page et conteneurs web en blocs verticaux normaux
+      this._flattenPastedLayoutElements(body, doc);
 
       // 3. Nettoyer les attributs de tous les éléments restants
       const allElements = body.querySelectorAll('*');
@@ -2539,9 +2681,15 @@ const NotesManager = {
 
           // Supprimer les classes et identifiants parasites (Word MsoNormal, Google Docs spans, etc.)
           if (name === 'class' || name === 'id') {
-            // Conserver uniquement les classes internes à Antigravité (si copié d'une autre note)
-            if (name === 'class' && (attr.value.includes('note-') || attr.value.includes('obsidian-'))) {
-              continue;
+            // Conserver uniquement les classes exactes internes à Antigravité (hors conteneurs de mise en page)
+            if (name === 'class') {
+              const allowedClasses = attr.value
+                .split(/\s+/)
+                .filter(cls => cls && (cls.startsWith('note-') || cls.startsWith('obsidian-') || cls === 'task-text' || cls === 'task-completed'));
+              if (allowedClasses.length > 0) {
+                el.setAttribute('class', allowedClasses.join(' '));
+                continue;
+              }
             }
             el.removeAttribute(attr.name);
             continue;
@@ -2569,15 +2717,19 @@ const NotesManager = {
           el.setAttribute('rel', 'noopener noreferrer');
         }
 
+        // Épurer les anciens wrappers de tâches sans checkbox (puisque <input> est retiré au collage)
+        if (el.classList && (el.classList.contains('note-task-item') || el.classList.contains('obsidian-task-item'))) {
+          el.classList.remove('note-task-item', 'obsidian-task-item', 'checked');
+          if (!el.getAttribute('class')) el.removeAttribute('class');
+        }
+        if (tag === 'span' && el.classList && el.classList.contains('task-text') && !el.closest('.note-task-item, .obsidian-task-item')) {
+          el.classList.remove('task-text', 'task-completed');
+          if (!el.getAttribute('class')) el.removeAttribute('class');
+        }
+
         // Épurer les spans vides ou inutiles n'ayant aucun attribut
         if (tag === 'span' && el.attributes.length === 0) {
-          const parent = el.parentNode;
-          if (parent) {
-            while (el.firstChild) {
-              parent.insertBefore(el.firstChild, el);
-            }
-            parent.removeChild(el);
-          }
+          this._unwrapElement(el);
         }
       });
 
@@ -2649,17 +2801,17 @@ const NotesManager = {
         this.saveEditorSelection();
         if (typeof App !== 'undefined' && typeof App.prompt === 'function') {
           App.prompt({
-            title: 'Insérer un lien',
-            message: "Entrez l'URL de destination (http(s)://, mailto: ou note://) :",
+            title: _t('Insérer un lien'),
+            message: _t("Entrez l'URL de destination (http(s)://, mailto: ou note://) :"),
             defaultValue: 'https://',
             placeholder: 'https://...',
-            confirmText: 'Insérer'
+            confirmText: _t('Insérer')
           }).then((rawUrl) => {
             if (!rawUrl) return;
             const safeUrl = this._normalizeSafeLinkUrl(rawUrl);
             if (!safeUrl) {
               if (typeof App.showToast === 'function') {
-                App.showToast("URL invalide ou protocole non autorisé.", "warning");
+                App.showToast(_t("URL invalide ou protocole non autorisé."), "warning");
               }
               return;
             }
@@ -2745,14 +2897,14 @@ const NotesManager = {
           break;
         case 'code': {
           const selText = typeof window !== 'undefined' && window.getSelection ? window.getSelection().toString() : '';
-          const escaped = selText ? this.escapeHtml(selText) : 'code';
+          const escaped = selText ? this.escapeHtml(selText) : _t('code');
           document.execCommand('insertHTML', false, `<code>${escaped}</code>`);
           break;
         }
         case 'link': {
           let rawUrl = value;
           if (!rawUrl && typeof window !== 'undefined' && typeof window.prompt === 'function') {
-            rawUrl = window.prompt("Entrez l'URL du lien :", "https://");
+            rawUrl = window.prompt(_t("Entrez l'URL du lien :"), "https://");
           }
           const safeUrl = this._normalizeSafeLinkUrl(rawUrl);
           if (safeUrl) {
@@ -2794,7 +2946,7 @@ const NotesManager = {
           newStart = start + prefix.length;
           newEnd = end + prefix.length;
         } else {
-          const placeholder = 'texte en gras';
+          const placeholder = _t('texte en gras');
           newText = text.substring(0, start) + prefix + placeholder + suffix + text.substring(end);
           newStart = start + prefix.length;
           newEnd = newStart + placeholder.length;
@@ -2809,7 +2961,7 @@ const NotesManager = {
           newStart = start + prefix.length;
           newEnd = end + prefix.length;
         } else {
-          const placeholder = 'texte en italique';
+          const placeholder = _t('texte en italique');
           newText = text.substring(0, start) + prefix + placeholder + suffix + text.substring(end);
           newStart = start + prefix.length;
           newEnd = newStart + placeholder.length;
@@ -2824,7 +2976,7 @@ const NotesManager = {
           newStart = start + prefix.length;
           newEnd = end + prefix.length;
         } else {
-          const placeholder = 'texte souligné';
+          const placeholder = _t('texte souligné');
           newText = text.substring(0, start) + prefix + placeholder + suffix + text.substring(end);
           newStart = start + prefix.length;
           newEnd = newStart + placeholder.length;
@@ -2839,7 +2991,7 @@ const NotesManager = {
           newStart = start + prefix.length;
           newEnd = end + prefix.length;
         } else {
-          const placeholder = 'texte barré';
+          const placeholder = _t('texte barré');
           newText = text.substring(0, start) + prefix + placeholder + suffix + text.substring(end);
           newStart = start + prefix.length;
           newEnd = newStart + placeholder.length;
@@ -2854,7 +3006,7 @@ const NotesManager = {
           newStart = start + prefix.length;
           newEnd = end + prefix.length;
         } else {
-          const placeholder = 'texte surligné';
+          const placeholder = _t('texte surligné');
           newText = text.substring(0, start) + prefix + placeholder + suffix + text.substring(end);
           newStart = start + prefix.length;
           newEnd = newStart + placeholder.length;
@@ -2869,7 +3021,7 @@ const NotesManager = {
           newStart = start + prefix.length;
           newEnd = end + prefix.length;
         } else {
-          const placeholder = 'code';
+          const placeholder = _t('code');
           newText = text.substring(0, start) + prefix + placeholder + suffix + text.substring(end);
           newStart = start + prefix.length;
           newEnd = newStart + placeholder.length;
@@ -2883,7 +3035,7 @@ const NotesManager = {
           newStart = start + 14;
           newEnd = newStart + selectedText.length;
         } else {
-          const placeholder = '// Votre code ici';
+          const placeholder = _t('// Votre code ici');
           const insertion = `\n\`\`\`javascript\n${placeholder}\n\`\`\`\n`;
           newText = text.substring(0, start) + insertion + text.substring(end);
           newStart = start + 15;
@@ -2894,10 +3046,11 @@ const NotesManager = {
       case 'link': {
         if (hasSelection) {
           if (/^https?:\/\//i.test(selectedText.trim())) {
-            const insertion = `[titre](${selectedText.trim()})`;
+            const linkLabel = _t('titre');
+            const insertion = `[${linkLabel}](${selectedText.trim()})`;
             newText = text.substring(0, start) + insertion + text.substring(end);
             newStart = start + 1;
-            newEnd = start + 6;
+            newEnd = newStart + linkLabel.length;
           } else {
             const placeholderUrl = 'https://';
             const insertion = `[${selectedText}](${placeholderUrl})`;
@@ -3393,6 +3546,159 @@ const NotesManager = {
     return (li.textContent || '').replace(/[\u200B\u00a0\s]/g, '') === '';
   },
 
+  _isTaskItemEmpty(taskItem) {
+    if (!taskItem) return false;
+    const raw = (taskItem.textContent || '').replace(/[\u200B\u00a0\s]/g, '');
+    if (raw !== '') return false;
+    return !taskItem.querySelector || !taskItem.querySelector('hr, img');
+  },
+
+  _isCaretAtStartOfTaskItem(sel, taskItem) {
+    if (!sel || !sel.isCollapsed || sel.rangeCount === 0 || !taskItem || typeof document === 'undefined') return false;
+    try {
+      const testRange = document.createRange();
+      testRange.setStart(taskItem, 0);
+      testRange.setEnd(sel.anchorNode, sel.anchorOffset);
+      const rawText = (testRange.toString() || '').replace(/\u200B/g, '');
+      if (!/^[\u00a0 ]{0,2}$/.test(rawText)) return false;
+      const frag = testRange.cloneContents();
+      return !frag.querySelector || !frag.querySelector('hr, img');
+    } catch (_) {
+      return false;
+    }
+  },
+
+  _convertTaskItemToParagraph(taskItem, editor) {
+    if (!taskItem || !taskItem.parentNode || typeof document === 'undefined') return null;
+    const p = document.createElement('p');
+    const checkboxes = taskItem.querySelectorAll ? Array.from(taskItem.querySelectorAll('input[type="checkbox"]')) : [];
+    checkboxes.forEach(cb => cb.remove());
+
+    while (taskItem.firstChild) {
+      const ch = taskItem.firstChild;
+      if (ch.nodeType === 1 && ch.classList && ch.classList.contains('task-text')) {
+        while (ch.firstChild) p.appendChild(ch.firstChild);
+        taskItem.removeChild(ch);
+      } else {
+        p.appendChild(ch);
+      }
+    }
+
+    while (p.firstChild && p.firstChild.nodeType === 3) {
+      p.firstChild.textContent = (p.firstChild.textContent || '').replace(/^[\u00a0 ]+/, '');
+      if (p.firstChild.textContent === '') {
+        p.removeChild(p.firstChild);
+      } else {
+        break;
+      }
+    }
+    if (!p.textContent && (!p.querySelector || !p.querySelector('*'))) {
+      p.innerHTML = '<br>';
+    }
+
+    taskItem.parentNode.replaceChild(p, taskItem);
+
+    const sel = (typeof window !== 'undefined' && typeof window.getSelection === 'function') ? window.getSelection() : null;
+    if (sel) {
+      try {
+        const r = document.createRange();
+        if (p.firstChild && p.firstChild.nodeType === 3) {
+          r.setStart(p.firstChild, 0);
+        } else {
+          r.setStart(p, 0);
+        }
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      } catch (_) {}
+    }
+    return p;
+  },
+
+  _splitTaskItemOnEnter(taskItem, sel, editor) {
+    if (!taskItem || !sel || sel.rangeCount === 0 || !taskItem.parentNode || typeof document === 'undefined') return false;
+    const origCheckbox = taskItem.querySelector ? taskItem.querySelector('input[type="checkbox"]') : null;
+    if (!origCheckbox || this._isTaskItemEmpty(taskItem)) {
+      return !!this._convertTaskItemToParagraph(taskItem, editor);
+    }
+
+    const range = sel.getRangeAt(0);
+    const splitRange = document.createRange();
+    splitRange.setStart(range.startContainer, range.startOffset);
+    splitRange.setEnd(taskItem, taskItem.childNodes.length);
+
+    if (typeof splitRange.intersectsNode === 'function' && splitRange.intersectsNode(origCheckbox)) {
+      splitRange.setStartAfter(origCheckbox);
+    }
+
+    const trailingFrag = splitRange.extractContents();
+
+    const origTaskSpan = taskItem.querySelector ? taskItem.querySelector('.task-text') : null;
+    if (origTaskSpan && !(origTaskSpan.textContent || '').replace(/[\u200B\u00a0\s]/g, '') && !origTaskSpan.querySelector('*')) {
+      origTaskSpan.innerHTML = '&nbsp;';
+    } else if (!taskItem.querySelector || !taskItem.querySelector('.task-text')) {
+      const restText = (taskItem.textContent || '').replace(/[\u200B\u00a0\s]/g, '');
+      if (!restText) {
+        const sp = document.createElement('span');
+        sp.className = 'task-text';
+        sp.innerHTML = '&nbsp;';
+        taskItem.appendChild(document.createTextNode(' '));
+        taskItem.appendChild(sp);
+      }
+    }
+
+    const newTask = document.createElement('div');
+    newTask.className = 'note-task-item';
+    const newCheckbox = document.createElement('input');
+    newCheckbox.type = 'checkbox';
+    const newSpan = document.createElement('span');
+    newSpan.className = 'task-text';
+
+    while (trailingFrag.firstChild) {
+      const ch = trailingFrag.firstChild;
+      if (ch.nodeType === 1 && ch.classList && ch.classList.contains('task-text')) {
+        while (ch.firstChild) newSpan.appendChild(ch.firstChild);
+        trailingFrag.removeChild(ch);
+      } else if (ch.nodeType === 1 && ch.tagName === 'INPUT') {
+        trailingFrag.removeChild(ch);
+      } else {
+        newSpan.appendChild(ch);
+      }
+    }
+
+    while (newSpan.firstChild && newSpan.firstChild.nodeType === 3) {
+      newSpan.firstChild.textContent = (newSpan.firstChild.textContent || '').replace(/^[\u00a0 ]+/, '');
+      if (newSpan.firstChild.textContent === '') {
+        newSpan.removeChild(newSpan.firstChild);
+      } else {
+        break;
+      }
+    }
+    if (!(newSpan.textContent || '').replace(/[\u200B\u00a0\s]/g, '') && !newSpan.querySelector('*')) {
+      newSpan.innerHTML = '&nbsp;';
+    }
+
+    newTask.appendChild(newCheckbox);
+    newTask.appendChild(document.createTextNode(' '));
+    newTask.appendChild(newSpan);
+    taskItem.parentNode.insertBefore(newTask, taskItem.nextSibling);
+
+    try {
+      const r = document.createRange();
+      if (newSpan.firstChild && newSpan.firstChild.nodeType === 3) {
+        const txt = newSpan.firstChild.textContent || '';
+        r.setStart(newSpan.firstChild, txt === '\u00a0' ? 1 : 0);
+      } else {
+        r.setStart(newSpan, 0);
+      }
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } catch (_) {}
+
+    return true;
+  },
+
   _isCaretAtStartOfElement(sel, el) {
     if (!sel || !sel.isCollapsed || sel.rangeCount === 0 || !el || typeof document === 'undefined') return false;
     try {
@@ -3621,7 +3927,7 @@ const NotesManager = {
       }
     }
 
-    // Entrée sur une puce vide : remonter d'un niveau ou quitter la liste proprement façon Word
+    // Entrée sur une puce vide ou case à cocher : sortir proprement ou poursuivre la liste de tâches
     if (e.key === 'Enter' && !e.shiftKey && editor && typeof window !== 'undefined' && window.getSelection) {
       const sel = window.getSelection();
       if (sel && sel.isCollapsed && sel.anchorNode) {
@@ -3635,11 +3941,20 @@ const NotesManager = {
           this._updateFormatToolbarState();
           return;
         }
+        const taskItem = (anchorEl && anchorEl.closest) ? anchorEl.closest('.note-task-item, .obsidian-task-item') : null;
+        if (taskItem && editor.contains(taskItem)) {
+          e.preventDefault();
+          this._splitTaskItemOnEnter(taskItem, sel, editor);
+          this.updateCurrentNoteContent((editor.innerHTML || '').replace(/\u200B/g, ''));
+          this.saveEditorSelection();
+          this._updateFormatToolbarState();
+          return;
+        }
       }
       setTimeout(() => this.syncOrderedListsNumbering(editor), 10);
     }
 
-    // Retour arrière tout au début d'une puce : désindenter ou sortir de la puce façon Word
+    // Retour arrière tout au début d'une puce ou case à cocher : convertir proprement en paragraphe normal
     if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && editor && typeof window !== 'undefined' && window.getSelection) {
       const sel = window.getSelection();
       if (sel && sel.isCollapsed && sel.anchorNode) {
@@ -3648,6 +3963,15 @@ const NotesManager = {
         if (li && editor.contains(li) && this._isCaretAtStartOfElement(sel, li)) {
           e.preventDefault();
           this._outdentSingleListItem(li, editor);
+          this.updateCurrentNoteContent((editor.innerHTML || '').replace(/\u200B/g, ''));
+          this.saveEditorSelection();
+          this._updateFormatToolbarState();
+          return;
+        }
+        const taskItem = (anchorEl && anchorEl.closest) ? anchorEl.closest('.note-task-item, .obsidian-task-item') : null;
+        if (taskItem && editor.contains(taskItem) && this._isCaretAtStartOfTaskItem(sel, taskItem)) {
+          e.preventDefault();
+          this._convertTaskItemToParagraph(taskItem, editor);
           this.updateCurrentNoteContent((editor.innerHTML || '').replace(/\u200B/g, ''));
           this.saveEditorSelection();
           this._updateFormatToolbarState();
@@ -3845,7 +4169,7 @@ const NotesManager = {
     if (md === null || md === undefined) return '';
     if (typeof md !== 'string') md = String(md);
     if (!md.trim()) {
-      return '<div class="notes-preview-empty">Rédigez votre note en Markdown pour voir l\'aperçu instantané.</div>';
+      return `<div class="notes-preview-empty">${this.escapeHtml(_t("Rédigez votre note en Markdown pour voir l'aperçu instantané."))}</div>`;
     }
 
     let raw = md;
@@ -3871,7 +4195,7 @@ const NotesManager = {
 
     // 4. Frontmatter YAML au début du document (^---\n...\n---)
     raw = raw.replace(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/, (match, frontmatter) => {
-      return `<div class="obsidian-frontmatter"><div class="obsidian-frontmatter-title">Métadonnées YAML</div><pre style="margin:0; font-family:monospace; font-size:0.8rem;">${frontmatter}</pre></div>\n\n`;
+      return `<div class="obsidian-frontmatter"><div class="obsidian-frontmatter-title">${_t('Métadonnées YAML')}</div><pre style="margin:0; font-family:monospace; font-size:0.8rem;">${frontmatter}</pre></div>\n\n`;
     });
 
     // 5. Callouts et encadrés (> [!NOTE] / > [!WARNING] etc.) et Citations Markdown standard (> )
@@ -4118,13 +4442,13 @@ const NotesManager = {
       : projects.map(p => ({ project: p, pathTitle: p.title }));
 
     let optionsHtml = `
-      <option value="all">📂 Toutes les notes</option>
-      <option value="personal">👤 Notes personnelles (sans projet)</option>
+      <option value="all">${this.escapeHtml(_t('📂 Toutes les notes'))}</option>
+      <option value="personal">${this.escapeHtml(_t('👤 Notes personnelles (sans projet)'))}</option>
     `;
 
     hierProjects.forEach(({ project: p, displayTitle }) => {
-      const archSuffix = p.archived ? ' (Archivé)' : '';
-      optionsHtml += `<option value="${p.id}">📁 Projet : ${this.escapeHtml((displayTitle || p.title) + archSuffix)}</option>`;
+      const archSuffix = p.archived ? ` (${_t('Archivé')})` : '';
+      optionsHtml += `<option value="${p.id}">${this.escapeHtml(_t('📁 Projet : {title}', { title: (displayTitle || p.title) + archSuffix }))}</option>`;
     });
 
     filterSelect.innerHTML = optionsHtml;
@@ -4141,7 +4465,8 @@ const NotesManager = {
     const nRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('notes') : -1;
     const pRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('projects') : -1;
     const sRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('settings') : -1;
-    return `${nRev}:${pRev}:${sRev}:${this.layoutMode}:${this.currentProjectFilter}:${this.currentFolderFilter}:${this.searchQuery}:${this.currentNoteId || ''}:${this._collapsedFolders ? this._collapsedFolders.size : 0}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    return `${lang}:${nRev}:${pRev}:${sRev}:${this.layoutMode}:${this.currentProjectFilter}:${this.currentFolderFilter}:${this.searchQuery}:${this.currentNoteId || ''}:${this._collapsedFolders ? this._collapsedFolders.size : 0}`;
   },
 
   renderIfNeeded() {

@@ -9,6 +9,10 @@
  * - Rétrocompatibilité totale avec les sauvegardes existantes et le mode hors-ligne.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const BackupManager = {
   _autoBackupPendingOnWake: false,
 
@@ -89,7 +93,7 @@ const BackupManager = {
 
   // Récupération sécurisée et rétrocompatible du contenu d'une sauvegarde
   async getBackupPayload(backup) {
-    if (!backup) throw new Error("Sauvegarde non spécifiée ou introuvable.");
+    if (!backup) throw new Error(_t("Sauvegarde non spécifiée ou introuvable."));
 
     // 1. Si le payload est présent en mémoire locale (anciennes sauvegardes ou mode secours navigateur)
     if (backup.payload && typeof backup.payload === 'object') {
@@ -112,11 +116,12 @@ const BackupManager = {
       }
     }
 
-    throw new Error("Le contenu complet de cette sauvegarde est indisponible (fichier physique introuvable et payload absent).");
+    throw new Error(_t("Le contenu complet de cette sauvegarde est indisponible (fichier physique introuvable et payload absent)."));
   },
 
   // Création d'une sauvegarde
-  async createManualBackup(label = "Sauvegarde manuelle") {
+  async createManualBackup(label = null) {
+    const resolvedLabel = label || _t("Sauvegarde manuelle");
     const btnQuick = (typeof document !== 'undefined') ? document.getElementById('sidebar-quick-backup') : null;
     if (btnQuick) {
       btnQuick.classList.add('backup-saving');
@@ -134,9 +139,9 @@ const BackupManager = {
     const backupRecord = {
       id: id,
       filename: filename,
-      label: label,
+      label: resolvedLabel,
       createdAt: now.toISOString(),
-      size: `${sizeKb} Ko`,
+      size: _t('{size} Ko', { size: sizeKb }),
       counts: {
         tasks: (fullData.tasks || []).length,
         projects: (fullData.projects || []).length,
@@ -162,7 +167,7 @@ const BackupManager = {
           backupRecord.hasPhysicalBackup = true;
           physicalSaved = true;
         } else {
-          throw new Error((result && result.error) || "Chemin de sauvegarde manquant dans la réponse.");
+          throw new Error((result && result.error) || _t("Chemin de sauvegarde manquant dans la réponse."));
         }
       }
     } catch (diskErr) {
@@ -213,12 +218,12 @@ const BackupManager = {
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
         if (physicalSaved) {
           window.App.showToast(
-            `Sauvegarde "${backupRecord.filename}" créée avec succès (${sizeKb} Ko)`,
+            _t('Sauvegarde "{filename}" créée avec succès ({size} Ko)', { filename: backupRecord.filename, size: sizeKb }),
             "success"
           );
         } else {
           window.App.showToast(
-            `Avertissement : la sauvegarde physique sur le disque a échoué${diskErrorMsg ? ` (${diskErrorMsg})` : ''}. Les données restent préservées en mémoire locale.`,
+            _t('Avertissement : la sauvegarde physique sur le disque a échoué{err}. Les données restent préservées en mémoire locale.', { err: diskErrorMsg ? ` (${diskErrorMsg})` : '' }),
             "warning"
           );
         }
@@ -236,7 +241,7 @@ const BackupManager = {
 
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
         window.App.showToast(
-          "Échec de l'enregistrement de la sauvegarde : " + err.message,
+          _t("Échec de l'enregistrement de la sauvegarde : {error}", { error: err.message }),
           "error"
         );
       }
@@ -249,17 +254,17 @@ const BackupManager = {
   async restoreBackup(id) {
     const backup = this.getAll().find(b => b.id === id);
     if (!backup) {
-      if (typeof alert === 'function') alert("Sauvegarde introuvable.");
+      if (typeof alert === 'function') alert(_t("Sauvegarde introuvable."));
       return;
     }
 
-    const confirmMsg = `Êtes-vous certain de vouloir restaurer la sauvegarde du ${new Date(backup.createdAt).toLocaleString('fr-FR')} ?\n\nAttention : les données actuelles seront remplacées par celles de la sauvegarde.`;
+    const confirmMsg = _t("Êtes-vous certain de vouloir restaurer la sauvegarde du {date} ?\n\nAttention : les données actuelles seront remplacées par celles de la sauvegarde.", { date: new Date(backup.createdAt).toLocaleString(_tl()) });
     let canConfirm = true;
     if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
       canConfirm = await window.App.confirm({
-        title: "Restauration de sauvegarde",
+        title: _t("Restauration de sauvegarde"),
         message: confirmMsg,
-        confirmText: "Restaurer les données",
+        confirmText: _t("Restaurer les données"),
         danger: true,
         icon: "⏪"
       });
@@ -271,7 +276,7 @@ const BackupManager = {
     try {
       const payload = await this.getBackupPayload(backup);
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-        throw new Error("Le contenu de la sauvegarde est invalide ou corrompu.");
+        throw new Error(_t("Le contenu de la sauvegarde est invalide ou corrompu."));
       }
       const storage = this.getStorage();
       if (storage) storage.restoreFullExport(payload);
@@ -287,15 +292,15 @@ const BackupManager = {
           if (typeof window.App.applyAppearanceSettings === 'function') window.App.applyAppearanceSettings();
           if (typeof window.App.applySidebarTabsVisibility === 'function') window.App.applySidebarTabsVisibility();
           window.App.updateDashboard();
-          window.App.showToast("Restauration réussie !", "success");
+          window.App.showToast(_t("Restauration réussie !"), "success");
         }
         this.render();
       }
     } catch (err) {
       if (typeof window !== 'undefined' && window.App && typeof window.App.alert === 'function') {
-        window.App.alert({ title: "Erreur de restauration", message: err.message, type: "error" });
+        window.App.alert({ title: _t("Erreur de restauration"), message: err.message, type: "error" });
       } else if (typeof alert === 'function') {
-        alert("Erreur lors de la restauration : " + err.message);
+        alert(_t("Erreur lors de la restauration : {error}", { error: err.message }));
       } else {
         console.error("Erreur lors de la restauration :", err.message);
       }
@@ -319,10 +324,10 @@ const BackupManager = {
         URL.revokeObjectURL(url);
       }
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Fichier de sauvegarde téléchargé", "info");
+        window.App.showToast(_t("Fichier de sauvegarde téléchargé"), "info");
       }
     } catch (err) {
-      if (typeof alert === 'function') alert("Impossible de télécharger le fichier de sauvegarde : " + err.message);
+      if (typeof alert === 'function') alert(_t("Impossible de télécharger le fichier de sauvegarde : {error}", { error: err.message }));
       else console.error("Impossible de télécharger :", err.message);
     }
   },
@@ -343,7 +348,7 @@ const BackupManager = {
       URL.revokeObjectURL(url);
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Export complet terminé", "success");
+      window.App.showToast(_t("Export complet terminé"), "success");
     }
   },
 
@@ -364,16 +369,16 @@ const BackupManager = {
         !Array.isArray(parsed.events) ||
         !Array.isArray(parsed.notes)
       ) {
-        throw new Error("La structure du fichier de sauvegarde est invalide.");
+        throw new Error(_t("La structure du fichier de sauvegarde est invalide."));
       }
 
-      const confirmMsg = `Confirmez-vous l'import du fichier "${file.name}" ?\n\nAttention : les données actuelles seront remplacées.`;
+      const confirmMsg = _t('Confirmez-vous l\'import du fichier "{name}" ?\n\nAttention : les données actuelles seront remplacées.', { name: file.name });
       let canConfirm = true;
       if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
         canConfirm = await window.App.confirm({
-          title: "Import de sauvegarde",
+          title: _t("Import de sauvegarde"),
           message: confirmMsg,
-          confirmText: "Importer les données",
+          confirmText: _t("Importer les données"),
           danger: true,
           icon: "📥"
         });
@@ -384,11 +389,11 @@ const BackupManager = {
 
       // Étape 1 : sauvegarder l'état actuel AVANT de le remplacer.
       // Si cette sauvegarde échoue, l'import est interrompu.
-      await this.createManualBackup(`Avant import de ${file.name}`);
+      await this.createManualBackup(_t('Avant import de {name}', { name: file.name }));
 
       // Étape 2 : importer les données seulement après la sauvegarde.
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error("Format de fichier JSON de sauvegarde invalide.");
+        throw new Error(_t("Format de fichier JSON de sauvegarde invalide."));
       }
       const storage = this.getStorage();
       if (storage) storage.restoreFullExport(parsed);
@@ -407,7 +412,7 @@ const BackupManager = {
           if (typeof window.App.applySidebarTabsVisibility === 'function') window.App.applySidebarTabsVisibility();
           window.App.updateDashboard();
           window.App.showToast(
-            "Import réussi ! L'état précédent a été sauvegardé sur le disque.",
+            _t("Import réussi ! L'état précédent a été sauvegardé sur le disque."),
             "success"
           );
         }
@@ -416,9 +421,9 @@ const BackupManager = {
     } catch (err) {
       console.error("Erreur lors de l'import ou de la sauvegarde :", err);
       if (typeof window !== 'undefined' && window.App && typeof window.App.alert === 'function') {
-        window.App.alert({ title: "Échec de l'import", message: err.message, type: "error" });
+        window.App.alert({ title: _t("Échec de l'import"), message: err.message, type: "error" });
       } else if (typeof alert === 'function') {
-        alert("L'import ou la sauvegarde a échoué : " + err.message);
+        alert(_t("L'import ou la sauvegarde a échoué : {error}", { error: err.message }));
       }
     } finally {
       if (event.target) event.target.value = '';
@@ -426,13 +431,13 @@ const BackupManager = {
   },
 
   async deleteBackup(id) {
-    const confirmMsg = "Voulez-vous supprimer cet instantané de sauvegarde ?";
+    const confirmMsg = _t("Voulez-vous supprimer cet instantané de sauvegarde ?");
     let canConfirm = true;
     if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
       canConfirm = await window.App.confirm({
-        title: "Supprimer l'instantané",
+        title: _t("Supprimer l'instantané"),
         message: confirmMsg,
-        confirmText: "Supprimer",
+        confirmText: _t("Supprimer"),
         danger: true,
         icon: "🗑️"
       });
@@ -454,7 +459,7 @@ const BackupManager = {
       }
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Instantané supprimé", "info");
+      window.App.showToast(_t("Instantané supprimé"), "info");
     }
   },
 
@@ -583,7 +588,7 @@ const BackupManager = {
 
       const intervalMs = freqHours * 3600 * 1000;
       const nowMs = Date.now();
-      const label = freqHours === 24 ? "Sauvegarde quotidienne automatique" : "Sauvegarde planifiée automatique";
+      const label = freqHours === 24 ? _t("Sauvegarde quotidienne automatique") : _t("Sauvegarde planifiée automatique");
 
       // Vérifier les sauvegardes réellement présentes sur le disque.
       let diskBackups = [];
@@ -598,7 +603,7 @@ const BackupManager = {
         }
 
         if (!Array.isArray(diskBackups) || diskBackups.length === 0) {
-          await this.createManualBackup("Sauvegarde initiale automatique");
+          await this.createManualBackup(_t("Sauvegarde initiale automatique"));
           return;
         }
 
@@ -611,7 +616,7 @@ const BackupManager = {
         // Hors environnement Electron / IPC disque (ex: mode web direct)
         const localBackups = this.getAll();
         if (localBackups.length === 0) {
-          await this.createManualBackup("Sauvegarde initiale automatique");
+          await this.createManualBackup(_t("Sauvegarde initiale automatique"));
           return;
         }
         const latestLocalMs = new Date(localBackups[0].createdAt).getTime();
@@ -630,7 +635,9 @@ const BackupManager = {
     if (!tbody) return;
     const storage = this.getStorage();
     const rev = storage && typeof storage.getRevision === 'function' ? storage.getRevision('backups') : -1;
-    if (rev !== -1 && this._lastRenderedRev === rev && tbody.childElementCount > 0) return;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    const cacheSig = `${rev}:${lang}`;
+    if (rev !== -1 && this._lastRenderedRev === cacheSig && tbody.childElementCount > 0) return;
     this.render();
   },
 
@@ -641,21 +648,22 @@ const BackupManager = {
     if (!tbody) return;
     const storage = this.getStorage();
     if (storage && typeof storage.getRevision === 'function') {
-      this._lastRenderedRev = storage.getRevision('backups');
+      const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+      this._lastRenderedRev = `${storage.getRevision('backups')}:${lang}`;
     }
 
     const backups = this.getAll();
     if (lastBackupEl) {
       if (backups.length > 0) {
         const last = backups[0];
-        lastBackupEl.textContent = `Dernière sauvegarde : ${new Date(last.createdAt).toLocaleString('fr-FR')} (${last.filename})`;
+        lastBackupEl.textContent = _t("Dernière sauvegarde : {date} ({filename})", { date: new Date(last.createdAt).toLocaleString(_tl()), filename: last.filename });
       } else {
-        lastBackupEl.textContent = "Aucune sauvegarde effectuée pour le moment.";
+        lastBackupEl.textContent = _t("Aucune sauvegarde effectuée pour le moment.");
       }
     }
 
     if (backups.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px; color: var(--text-dim);">Aucun instantané disponible.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px; color: var(--text-dim);">${this.escapeHtml(_t("Aucun instantané disponible."))}</td></tr>`;
       return;
     }
 
@@ -676,18 +684,21 @@ const BackupManager = {
     tbody.innerHTML = '';
     backups.forEach(b => {
       const tr = document.createElement('tr');
-      const dateStr = new Date(b.createdAt).toLocaleString('fr-FR');
+      const dateStr = new Date(b.createdAt).toLocaleString(_tl());
       const safeId = this.escapeHtml(b.id);
+      const countsBadge = b.counts
+        ? _t('{tasks} tâche(s), {events} créneau(x)', { tasks: b.counts.tasks, events: b.counts.events })
+        : _t('Complet');
       tr.innerHTML = `
-        <td><strong>${this.escapeHtml(b.label)}</strong><br><span style="font-size:0.75rem; color:var(--text-dim);">${this.escapeHtml(b.filename)}</span></td>
+        <td><strong>${this.escapeHtml(_t(b.label))}</strong><br><span style="font-size:0.75rem; color:var(--text-dim);">${this.escapeHtml(b.filename)}</span></td>
         <td>${this.escapeHtml(dateStr)}</td>
-        <td><span class="badge badge-priority-low">${b.counts ? `${b.counts.tasks} tâches, ${b.counts.events} créneaux` : 'Complet'}</span></td>
+        <td><span class="badge badge-priority-low">${this.escapeHtml(countsBadge)}</span></td>
         <td>${this.escapeHtml(b.size)}</td>
         <td>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-secondary btn-sm" data-backup-action="restore" data-backup-id="${safeId}" title="Restaurer cette version"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Restaurer</span></button>
-            <button class="btn btn-secondary btn-sm" data-backup-action="download" data-backup-id="${safeId}" title="Télécharger le fichier"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Télécharger</span></button>
-            <button class="btn-icon" data-backup-action="delete" data-backup-id="${safeId}" title="Supprimer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+            <button class="btn btn-secondary btn-sm" data-backup-action="restore" data-backup-id="${safeId}" title="${this.escapeHtml(_t('Restaurer cette version'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>${this.escapeHtml(_t('Restaurer'))}</span></button>
+            <button class="btn btn-secondary btn-sm" data-backup-action="download" data-backup-id="${safeId}" title="${this.escapeHtml(_t('Télécharger le fichier'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>${this.escapeHtml(_t('Télécharger'))}</span></button>
+            <button class="btn-icon" data-backup-action="delete" data-backup-id="${safeId}" title="${this.escapeHtml(_t('Supprimer'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
           </div>
         </td>
       `;

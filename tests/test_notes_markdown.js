@@ -626,6 +626,518 @@ const NotesManager = require('../js/notes.js');
   });
 
   // ---------------------------------------------------------------------------
+  // Critère 14 : Anti-colonnes fantômes, normalisation layout & tâches (Backspace/Enter/Paste)
+  // ---------------------------------------------------------------------------
+  await it("14. Protection contre le découpage en colonnes gauche/droite (CSS, Paste, Layout, Tâches)", () => {
+    const cssCode = fs.readFileSync(path.join(__dirname, '..', 'css', 'styles.css'), 'utf8');
+
+    // 8.1 CSS : .note-task-item et .obsidian-task-item dans l'éditeur ne sont plus en display: flex
+    const noteTaskMatch = cssCode.match(/\.note-task-item\s*\{[^}]*\}/);
+    assert.ok(noteTaskMatch && noteTaskMatch[0].includes('display: block'), ".note-task-item utilise display: block");
+    assert.ok(noteTaskMatch && !noteTaskMatch[0].includes('display: flex'), ".note-task-item n'utilise plus display: flex");
+    assert.ok(cssCode.includes('.notes-rich-editor .obsidian-task-item {\n  display: block;') || cssCode.includes('.notes-rich-editor .obsidian-task-item {\r\n  display: block;'),
+      ".obsidian-task-item dans .notes-rich-editor utilise display: block");
+    assert.ok(cssCode.includes('overflow-wrap: break-word') && cssCode.includes('overflow-x: hidden'),
+      ".notes-rich-editor protège le retour à la ligne et empêche le défilement horizontal parasite");
+    assert.ok(cssCode.includes('.notes-rich-editor th,\n.notes-rich-editor td') || cssCode.includes('.notes-rich-editor th,\r\n.notes-rich-editor td'),
+      "Les tableaux conservés dans l'éditeur affichent des bordures visibles");
+
+    // Mini DOM / Range / DOMParser mock pour tester sanitizePastedHtml, _normalizeEditorLayout et tâches
+    function createMiniDom() {
+      class MiniNode {
+        constructor(nodeType) {
+          this.nodeType = nodeType;
+          this.childNodes = [];
+          this.parentNode = null;
+        }
+        get firstChild() { return this.childNodes[0] || null; }
+        get nextSibling() {
+          if (!this.parentNode) return null;
+          const idx = this.parentNode.childNodes.indexOf(this);
+          return idx >= 0 ? (this.parentNode.childNodes[idx + 1] || null) : null;
+        }
+        get previousElementSibling() {
+          if (!this.parentNode) return null;
+          const idx = this.parentNode.childNodes.indexOf(this);
+          for (let i = idx - 1; i >= 0; i--) {
+            if (this.parentNode.childNodes[i].nodeType === 1) return this.parentNode.childNodes[i];
+          }
+          return null;
+        }
+        get nextElementSibling() {
+          if (!this.parentNode) return null;
+          const idx = this.parentNode.childNodes.indexOf(this);
+          for (let i = idx + 1; i < this.parentNode.childNodes.length; i++) {
+            if (this.parentNode.childNodes[i].nodeType === 1) return this.parentNode.childNodes[i];
+          }
+          return null;
+        }
+        appendChild(ch) {
+          if (!ch) return ch;
+          if (ch.nodeType === 11) {
+            const list = [...ch.childNodes];
+            list.forEach(n => this.appendChild(n));
+            return ch;
+          }
+          if (ch.parentNode) ch.parentNode.removeChild(ch);
+          ch.parentNode = this;
+          this.childNodes.push(ch);
+          return ch;
+        }
+        insertBefore(ch, ref) {
+          if (!ref) return this.appendChild(ch);
+          if (ch.nodeType === 11) {
+            const list = [...ch.childNodes];
+            list.forEach(n => this.insertBefore(n, ref));
+            return ch;
+          }
+          if (ch.parentNode) ch.parentNode.removeChild(ch);
+          const idx = this.childNodes.indexOf(ref);
+          ch.parentNode = this;
+          if (idx === -1) this.childNodes.push(ch);
+          else this.childNodes.splice(idx, 0, ch);
+          return ch;
+        }
+        removeChild(ch) {
+          const idx = this.childNodes.indexOf(ch);
+          if (idx !== -1) {
+            this.childNodes.splice(idx, 1);
+            ch.parentNode = null;
+          }
+          return ch;
+        }
+        replaceChild(newCh, oldCh) {
+          const idx = this.childNodes.indexOf(oldCh);
+          if (idx === -1) return oldCh;
+          if (newCh.nodeType === 11) {
+            const list = [...newCh.childNodes];
+            list.forEach(n => this.insertBefore(n, oldCh));
+            this.removeChild(oldCh);
+          } else {
+            if (newCh.parentNode) newCh.parentNode.removeChild(newCh);
+            newCh.parentNode = this;
+            oldCh.parentNode = null;
+            this.childNodes.splice(idx, 1, newCh);
+          }
+          return oldCh;
+        }
+        remove() {
+          if (this.parentNode) this.parentNode.removeChild(this);
+        }
+        contains(other) {
+          let cur = other;
+          while (cur) {
+            if (cur === this) return true;
+            cur = cur.parentNode;
+          }
+          return false;
+        }
+      }
+
+      class MiniText extends MiniNode {
+        constructor(txt) { super(3); this.textContent = String(txt || ''); }
+      }
+      class MiniComment extends MiniNode {
+        constructor(txt) { super(8); this.textContent = String(txt || ''); }
+      }
+      class MiniFragment extends MiniNode {
+        constructor() { super(11); }
+      }
+
+      const voidTags = new Set(['br', 'input', 'hr', 'img', 'col', 'meta', 'link', 'base']);
+
+      function parseHtmlInto(parent, html) {
+        const stack = [parent];
+        let i = 0;
+        while (i < html.length) {
+          if (html.startsWith('<!--', i)) {
+            const end = html.indexOf('-->', i + 4);
+            const stop = end === -1 ? html.length : end + 3;
+            stack[stack.length - 1].appendChild(new MiniComment(html.slice(i + 4, end === -1 ? html.length : end)));
+            i = stop;
+            continue;
+          }
+          if (html[i] === '<') {
+            const closeIdx = html.indexOf('>', i + 1);
+            if (closeIdx === -1) {
+              stack[stack.length - 1].appendChild(new MiniText(html.slice(i)));
+              break;
+            }
+            const rawTag = html.slice(i + 1, closeIdx).trim();
+            i = closeIdx + 1;
+            if (rawTag.startsWith('/')) {
+              const tName = rawTag.slice(1).trim().toUpperCase();
+              while (stack.length > 1 && stack[stack.length - 1].tagName !== tName) stack.pop();
+              if (stack.length > 1) stack.pop();
+              continue;
+            }
+            const selfClose = rawTag.endsWith('/');
+            const cleanTag = selfClose ? rawTag.slice(0, -1).trim() : rawTag;
+            const spIdx = cleanTag.search(/\s/);
+            const tagName = (spIdx === -1 ? cleanTag : cleanTag.slice(0, spIdx)).toLowerCase();
+            const attrStr = spIdx === -1 ? '' : cleanTag.slice(spIdx + 1);
+            const el = new MiniElement(tagName);
+            const attrRe = /([a-zA-Z0-9_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+            let am;
+            while ((am = attrRe.exec(attrStr)) !== null) {
+              const val = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ''));
+              el.setAttribute(am[1], val);
+            }
+            stack[stack.length - 1].appendChild(el);
+            if (!selfClose && !voidTags.has(tagName)) {
+              stack.push(el);
+            }
+            continue;
+          }
+          const nextTag = html.indexOf('<', i);
+          const txtRaw = nextTag === -1 ? html.slice(i) : html.slice(i, nextTag);
+          const txt = txtRaw.replace(/&nbsp;/g, '\u00a0');
+          if (txt) stack[stack.length - 1].appendChild(new MiniText(txt));
+          i = nextTag === -1 ? html.length : nextTag;
+        }
+      }
+
+      class MiniElement extends MiniNode {
+        constructor(tagName) {
+          super(1);
+          this.tagName = String(tagName || 'div').toUpperCase();
+          this._attrs = [];
+          const self = this;
+          this.style = {
+            _map: new Map(),
+            _sync() {
+              const str = Array.from(this._map.entries()).map(([k, v]) => `${k}: ${v}`).join('; ');
+              if (str) self._setRawAttr('style', str);
+              else self._removeRawAttr('style');
+            },
+            removeProperty(prop) {
+              const had = this._map.delete(String(prop).toLowerCase());
+              if (had) this._sync();
+            }
+          };
+          this.classList = {
+            contains(cls) { return (self.getAttribute('class') || '').split(/\s+/).includes(cls); },
+            add(...clss) {
+              const set = new Set((self.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+              clss.forEach(c => set.add(c));
+              self.setAttribute('class', Array.from(set).join(' '));
+            },
+            remove(...clss) {
+              const next = (self.getAttribute('class') || '').split(/\s+/).filter(c => c && !clss.includes(c));
+              if (next.length) self.setAttribute('class', next.join(' '));
+              else self.removeAttribute('class');
+            },
+            toggle(cls, force) {
+              const has = this.contains(cls);
+              const want = force !== undefined ? Boolean(force) : !has;
+              if (want) this.add(cls); else this.remove(cls);
+            }
+          };
+        }
+        get attributes() { return this._attrs; }
+        get children() { return this.childNodes.filter(c => c.nodeType === 1); }
+        get className() { return this.getAttribute('class') || ''; }
+        set className(v) { this.setAttribute('class', v); }
+        get type() { return this.getAttribute('type') || ''; }
+        set type(v) { this.setAttribute('type', v); }
+        _setRawAttr(name, val) {
+          const existing = this._attrs.find(a => a.name.toLowerCase() === name.toLowerCase());
+          if (existing) existing.value = String(val);
+          else this._attrs.push({ name, value: String(val) });
+        }
+        _removeRawAttr(name) {
+          const idx = this._attrs.findIndex(a => a.name.toLowerCase() === name.toLowerCase());
+          if (idx !== -1) this._attrs.splice(idx, 1);
+        }
+        getAttribute(name) {
+          const a = this._attrs.find(x => x.name.toLowerCase() === String(name).toLowerCase());
+          return a ? a.value : null;
+        }
+        hasAttribute(name) { return this.getAttribute(name) !== null; }
+        setAttribute(name, val) {
+          this._setRawAttr(name, val);
+          if (String(name).toLowerCase() === 'style') {
+            this.style._map.clear();
+            String(val || '').split(';').forEach(decl => {
+              const idx = decl.indexOf(':');
+              if (idx > 0) {
+                const k = decl.slice(0, idx).trim().toLowerCase();
+                const v = decl.slice(idx + 1).trim();
+                if (k && v) this.style._map.set(k, v);
+              }
+            });
+          }
+        }
+        removeAttribute(name) {
+          this._removeRawAttr(name);
+          if (String(name).toLowerCase() === 'style') this.style._map.clear();
+        }
+        get textContent() {
+          return this.childNodes.map(c => c.textContent || '').join('');
+        }
+        set textContent(v) {
+          this.childNodes = [];
+          if (v !== '' && v !== null && v !== undefined) this.appendChild(new MiniText(v));
+        }
+        get innerHTML() {
+          return this.childNodes.map(c => {
+            if (c.nodeType === 3) return c.textContent.replace(/\u00a0/g, '&nbsp;');
+            if (c.nodeType === 8) return `<!--${c.textContent}-->`;
+            const t = c.tagName.toLowerCase();
+            const a = c._attrs.map(at => `${at.name}="${at.value}"`).join(' ');
+            const open = a ? `<${t} ${a}>` : `<${t}>`;
+            if (voidTags.has(t)) return open;
+            return `${open}${c.innerHTML}</${t}>`;
+          }).join('');
+        }
+        set innerHTML(html) {
+          this.childNodes = [];
+          if (html) parseHtmlInto(this, String(html));
+        }
+        _matchesOne(sel) {
+          sel = sel.trim();
+          if (sel === '*') return true;
+          if (sel === '[style]') return this.hasAttribute('style');
+          if (sel === 'input[type="checkbox"]') return this.tagName === 'INPUT' && (this.getAttribute('type') || '').toLowerCase() === 'checkbox';
+          if (sel.startsWith('.')) return this.classList.contains(sel.slice(1));
+          return this.tagName === sel.toUpperCase();
+        }
+        matches(selector) {
+          return String(selector).split(',').some(part => this._matchesOne(part));
+        }
+        closest(selector) {
+          let cur = this;
+          while (cur && cur.nodeType === 1) {
+            if (cur.matches(selector)) return cur;
+            cur = cur.parentNode;
+          }
+          return null;
+        }
+        querySelectorAll(selector) {
+          const out = [];
+          const walk = (node) => {
+            for (const ch of node.childNodes) {
+              if (ch.nodeType === 1) {
+                if (ch.matches(selector)) out.push(ch);
+                walk(ch);
+              }
+            }
+          };
+          walk(this);
+          return out;
+        }
+        querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+      }
+
+      class MiniRange {
+        constructor() {
+          this.startContainer = null; this.startOffset = 0;
+          this.endContainer = null; this.endOffset = 0;
+        }
+        setStart(n, o) { this.startContainer = n; this.startOffset = o; }
+        setEnd(n, o) { this.endContainer = n; this.endOffset = o; }
+        setStartAfter(n) {
+          if (!n || !n.parentNode) return;
+          this.startContainer = n.parentNode;
+          this.startOffset = n.parentNode.childNodes.indexOf(n) + 1;
+        }
+        collapse(toStart) {
+          if (toStart) { this.endContainer = this.startContainer; this.endOffset = this.startOffset; }
+          else { this.startContainer = this.endContainer; this.startOffset = this.endOffset; }
+        }
+        toString() {
+          if (!this.startContainer || !this.endContainer) return '';
+          if (this.startContainer === this.endContainer && this.startContainer.nodeType === 3) {
+            return this.startContainer.textContent.slice(this.startOffset, this.endOffset);
+          }
+          let collect = false;
+          let acc = '';
+          const walk = (node) => {
+            if (node === this.endContainer) {
+              if (node.nodeType === 3) acc += node.textContent.slice(0, this.endOffset);
+              collect = false;
+              return false;
+            }
+            if (node === this.startContainer) {
+              collect = true;
+              if (node.nodeType === 3) acc += node.textContent.slice(this.startOffset);
+            } else if (collect && node.nodeType === 3) {
+              acc += node.textContent;
+            }
+            if (node.childNodes) {
+              const startChild = (node === this.startContainer && node.nodeType === 1) ? this.startOffset : 0;
+              const endChild = (node === this.endContainer && node.nodeType === 1) ? this.endOffset : node.childNodes.length;
+              if (node === this.startContainer && node.nodeType === 1) collect = true;
+              for (let k = startChild; k < endChild; k++) {
+                if (walk(node.childNodes[k]) === false) return false;
+              }
+            }
+            return true;
+          };
+          let root = this.startContainer;
+          while (root.parentNode) root = root.parentNode;
+          walk(root);
+          return acc;
+        }
+        cloneContents() {
+          const frag = new MiniFragment();
+          frag.appendChild(new MiniText(this.toString()));
+          return frag;
+        }
+        extractContents() {
+          const frag = new MiniFragment();
+          if (this.startContainer && this.startContainer.nodeType === 3) {
+            const t = this.startContainer;
+            const after = t.textContent.slice(this.startOffset);
+            t.textContent = t.textContent.slice(0, this.startOffset);
+            if (after) frag.appendChild(new MiniText(after));
+            let cur = t;
+            while (cur && cur.parentNode && cur.parentNode !== this.endContainer) {
+              const p = cur.parentNode;
+              const idx = p.childNodes.indexOf(cur);
+              while (idx + 1 < p.childNodes.length) frag.appendChild(p.childNodes[idx + 1]);
+              cur = p;
+            }
+            if (cur && cur.parentNode === this.endContainer) {
+              const idx = this.endContainer.childNodes.indexOf(cur);
+              while (idx + 1 < this.endContainer.childNodes.length) frag.appendChild(this.endContainer.childNodes[idx + 1]);
+            }
+          } else if (this.startContainer && this.startContainer.nodeType === 1 && this.startContainer === this.endContainer) {
+            while (this.startOffset < this.startContainer.childNodes.length) {
+              frag.appendChild(this.startContainer.childNodes[this.startOffset]);
+            }
+          }
+          return frag;
+        }
+      }
+
+      const miniDoc = {
+        createElement(t) { return new MiniElement(t); },
+        createTextNode(txt) { return new MiniText(txt); },
+        createDocumentFragment() { return new MiniFragment(); },
+        createRange() { return new MiniRange(); },
+        getElementById(id) { return id === 'note-body-editor' ? activeEditor : null; }
+      };
+      let activeEditor = null;
+      const miniSel = {
+        _ranges: [],
+        get rangeCount() { return this._ranges.length; },
+        get anchorNode() { return this._ranges[0] ? this._ranges[0].startContainer : null; },
+        get anchorOffset() { return this._ranges[0] ? this._ranges[0].startOffset : 0; },
+        get isCollapsed() {
+          return this._ranges[0]
+            ? (this._ranges[0].startContainer === this._ranges[0].endContainer && this._ranges[0].startOffset === this._ranges[0].endOffset)
+            : false;
+        },
+        getRangeAt(i) { return this._ranges[i]; },
+        removeAllRanges() { this._ranges = []; },
+        addRange(r) { this._ranges = [r]; },
+        collapse(n, o) {
+          const r = new MiniRange(); r.setStart(n, o); r.collapse(true); this._ranges = [r];
+        }
+      };
+
+      class MiniDOMParser {
+        parseFromString(raw) {
+          const body = new MiniElement('body');
+          body.innerHTML = raw;
+          return { body, createElement: (t) => new MiniElement(t), createDocumentFragment: () => new MiniFragment() };
+        }
+      }
+
+      return {
+        miniDoc, miniSel, MiniDOMParser,
+        setActiveEditor(ed) { activeEditor = ed; },
+        createEditor(html) {
+          const ed = new MiniElement('div');
+          ed.id = 'note-body-editor';
+          ed.isContentEditable = true;
+          ed.innerHTML = html;
+          activeEditor = ed;
+          return ed;
+        }
+      };
+    }
+
+    const dom = createMiniDom();
+    const prevDoc = global.document;
+    const prevWin = global.window;
+    const prevDomParser = global.DOMParser;
+
+    try {
+      global.document = dom.miniDoc;
+      global.window = { getSelection: () => dom.miniSel };
+      global.DOMParser = dom.MiniDOMParser;
+
+      // 8.2 Collage d'un tableau de mise en page 2 colonnes -> aplati en paragraphes séquentiels
+      const pastedCols = '<section><table><tr><td>Colonne gauche</td><td>Colonne droite</td></tr></table></section>';
+      const sanitizedCols = NotesManager.sanitizePastedHtml(pastedCols);
+      assert.ok(!sanitizedCols.includes('<table') && !sanitizedCols.includes('<td') && !sanitizedCols.includes('<section'),
+        "Les tableaux de mise en page 1 ligne / 2 colonnes et balises <section> sont aplatis");
+      assert.ok(sanitizedCols.includes('<p>Colonne gauche</p><p>Colonne droite</p>'),
+        "Les colonnes collées deviennent des paragraphes verticaux normaux");
+
+      // 8.3 Collage d'un tableau de données multi-lignes multi-colonnes -> conservé
+      const pastedDataTable = '<table><tr><th>Clé</th><th>Valeur</th></tr><tr><td>A</td><td>1</td></tr></table>';
+      const sanitizedDataTable = NotesManager.sanitizePastedHtml(pastedDataTable);
+      assert.ok(sanitizedDataTable.includes('<table>') && sanitizedDataTable.includes('<th>Clé</th>'),
+        "Un vrai tableau de données (>=2 lignes, >=2 colonnes) est préservé");
+
+      // 8.4 Classes parasites (ex: footnote-col) et wrappers de tâche sans checkbox supprimés au collage
+      const pastedBadClass = '<div class="footnote-col note-task-item"><span class="task-text">Texte normal</span></div>';
+      const sanitizedClass = NotesManager.sanitizePastedHtml(pastedBadClass);
+      assert.ok(!sanitizedClass.includes('footnote-col') && !sanitizedClass.includes('note-task-item'),
+        "Les classes externes ('footnote-col') et anciens wrappers de tâches sans case sont purgés au collage");
+
+      // 8.5 _normalizeEditorLayout supprime styles dangereux (flex/columns/width) et normalise les tâches orphelines
+      const edNorm = dom.createEditor(
+        '<div style="display: flex; column-count: 2; width: 50%; color: rgb(255, 0, 0);">Texte stylé</div>' +
+        '<div class="note-task-item"><span class="task-text">Tâche orpheline sans case</span></div>' +
+        '<div class="note-task-item"><input type="checkbox"> <span class="task-text">Vraie tâche</span></div>'
+      );
+      NotesManager._normalizeEditorLayout(edNorm);
+      const normHtml = edNorm.innerHTML;
+      assert.ok(!normHtml.includes('display: flex') && !normHtml.includes('column-count') && !normHtml.includes('width: 50%'),
+        "_normalizeEditorLayout purge display:flex, column-count et width:50%");
+      assert.ok(normHtml.includes('color: rgb(255, 0, 0)'),
+        "_normalizeEditorLayout conserve la couleur de texte légitime");
+      assert.ok(normHtml.includes('<p>Tâche orpheline sans case</p>'),
+        "Les .note-task-item sans checkbox deviennent de simples paragraphes <p>");
+      assert.ok(normHtml.includes('<div class="note-task-item"><input type="checkbox">'),
+        "Les tâches valides avec checkbox sont conservées intactes");
+
+      // 8.6 Backspace au début d'une tâche la convertit proprement en paragraphe <p>
+      const edTask = dom.createEditor('<div class="note-task-item"><input type="checkbox"> <span class="task-text">Mon mot</span></div>');
+      const taskDiv = edTask.querySelector('.note-task-item');
+      const taskTextNode = taskDiv.querySelector('.task-text').firstChild;
+      dom.miniSel.collapse(taskTextNode, 0);
+      NotesManager.currentNoteId = 'note-init-1';
+      let prevented = false;
+      NotesManager.handleKeyDown({ key: 'Backspace', ctrlKey: false, metaKey: false, altKey: false, preventDefault: () => { prevented = true; } });
+      assert.strictEqual(prevented, true, "Backspace au début d'une tâche intercepté proprement");
+      assert.strictEqual(edTask.innerHTML, '<p>Mon mot</p>', "La tâche redevient un paragraphe <p> normal sans case à cocher");
+
+      // 8.7 Enter dans une tâche non-vide crée une vraie nouvelle tâche avec checkbox ; sur tâche vide sort vers <p>
+      const edEnter = dom.createEditor('<div class="note-task-item"><input type="checkbox"> <span class="task-text">Tâche A</span></div>');
+      const tNode = edEnter.querySelector('.task-text').firstChild;
+      dom.miniSel.collapse(tNode, tNode.textContent.length);
+      NotesManager.handleKeyDown({ key: 'Enter', shiftKey: false, preventDefault: () => {} });
+      const taskDivsAfterEnter = edEnter.querySelectorAll('.note-task-item');
+      assert.strictEqual(taskDivsAfterEnter.length, 2, "Enter crée une deuxième tâche .note-task-item");
+      assert.ok(taskDivsAfterEnter[1].querySelector('input[type="checkbox"]'), "La nouvelle tâche possède bien sa propre checkbox (pas de clone invisible)");
+
+      // Enter sur la deuxième tâche (vide) -> sort proprement vers <p>
+      NotesManager.handleKeyDown({ key: 'Enter', shiftKey: false, preventDefault: () => {} });
+      assert.strictEqual(edEnter.querySelectorAll('.note-task-item').length, 1, "Enter sur une tâche vide quitte la liste de tâches");
+      assert.ok(edEnter.querySelector('p'), "Une tâche vide quittée par Enter devient un paragraphe <p>");
+    } finally {
+      global.document = prevDoc;
+      global.window = prevWin;
+      global.DOMParser = prevDomParser;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // BILAN DES TESTS
   // ---------------------------------------------------------------------------
   console.log("==========================================================");

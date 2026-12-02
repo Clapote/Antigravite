@@ -10,6 +10,10 @@
  * - Compatibilité transparente Electron et mode de secours navigateur
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const GoogleSyncManager = {
   status: null,
   calendars: [],
@@ -66,7 +70,7 @@ const GoogleSyncManager = {
         e.preventDefault();
         const isHidden = credsForm.style.display === 'none' || !credsForm.style.display;
         credsForm.style.display = isHidden ? 'block' : 'none';
-        toggleCreds.textContent = isHidden ? 'Masquer la configuration' : 'Configurer Client ID / Secret';
+        toggleCreds.textContent = isHidden ? _t('Masquer la configuration') : _t('Configurer Client ID / Secret');
         if (isHidden) {
           const clientIdInput = document.getElementById('google-input-client-id');
           if (clientIdInput) clientIdInput.focus();
@@ -211,37 +215,37 @@ const GoogleSyncManager = {
     if (badge) {
       if (status.isConnected) {
         badge.className = 'status-chip status-connected';
-        badge.innerHTML = `<span class="status-dot status-dot-connected" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--success);"></span> <span>Connecté : <strong>${status.userEmail || 'Compte Google'}</strong></span>`;
+        badge.innerHTML = `<span class="status-dot status-dot-connected" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--success);"></span> <span>${_t('Connecté : {email}', { email: `<strong>${status.userEmail || _t('Compte Google')}</strong>` })}</span>`;
       } else if (status.hasCredentials) {
         badge.className = 'status-chip status-configured';
-        badge.innerHTML = `<span class="status-dot status-dot-configured" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--warning);"></span> <span>Identifiants configurés • Prêt à connecter</span>`;
+        badge.innerHTML = `<span class="status-dot status-dot-configured" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--warning);"></span> <span>${_t('Identifiants configurés • Prêt à connecter')}</span>`;
       } else {
         badge.className = 'status-chip status-disconnected';
-        badge.innerHTML = `<span class="status-dot status-dot-disconnected" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--text-dim);"></span> <span>Non connecté</span>`;
+        badge.innerHTML = `<span class="status-dot status-dot-disconnected" style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:var(--text-dim);"></span> <span>${_t('Non connecté')}</span>`;
       }
     }
 
     if (credsSummary) {
       if (status.hasCredentials) {
-        credsSummary.innerHTML = `Identifiants Google Cloud mémorisés (Client ID: <code>${status.clientIdMasked || '***'}</code>)`;
-        if (toggleCreds) toggleCreds.textContent = 'Modifier Client ID / Secret';
+        credsSummary.innerHTML = _t('Identifiants Google Cloud mémorisés (Client ID: {clientId})', { clientId: `<code>${status.clientIdMasked || '***'}</code>` });
+        if (toggleCreds) toggleCreds.textContent = _t('Modifier Client ID / Secret');
       } else {
-        credsSummary.textContent = "Aucun identifiant Google Cloud enregistré pour le moment.";
-        if (toggleCreds) toggleCreds.textContent = 'Configurer Client ID / Secret';
+        credsSummary.textContent = _t("Aucun identifiant Google Cloud enregistré pour le moment.");
+        if (toggleCreds) toggleCreds.textContent = _t('Configurer Client ID / Secret');
       }
     }
 
     if (userEmailEl) {
-      userEmailEl.textContent = status.userEmail ? `Compte Google connecté : ${status.userEmail}` : '';
+      userEmailEl.textContent = status.userEmail ? _t("Compte Google connecté : {email}", { email: status.userEmail }) : '';
     }
 
     if (btnLogin) {
       btnLogin.style.display = status.isConnected ? 'none' : 'inline-flex';
       btnLogin.disabled = !status.hasCredentials;
       if (!status.hasCredentials) {
-        btnLogin.title = "Veuillez d'abord renseigner vos identifiants Client ID et Client Secret";
+        btnLogin.title = _t("Veuillez d'abord renseigner vos identifiants Client ID et Client Secret");
       } else {
-        btnLogin.title = "Ouvre votre navigateur pour autoriser Antigravité";
+        btnLogin.title = _t("Ouvre votre navigateur pour autoriser Antigravité");
       }
     }
 
@@ -260,23 +264,39 @@ const GoogleSyncManager = {
     // Mise à jour de la pastille dans l'en-tête de l'Agenda
     if (agendaIndicator) {
       if (status.isConnected) {
+        const calLabel = (!status.selectedCalendarSummary || status.selectedCalendarSummary === 'Principal') ? _t('Principal') : status.selectedCalendarSummary;
         agendaIndicator.className = 'google-sync-indicator connected';
-        agendaIndicator.title = `Google Agenda connecté (${status.userEmail || ''}) • Calendrier : ${status.selectedCalendarSummary || 'Principal'}`;
+        agendaIndicator.title = _t("Google Agenda connecté ({email}) • Calendrier : {calendar}", { email: status.userEmail || '', calendar: calLabel });
         agendaIndicator.innerHTML = `
           <span class="sync-dot connected"></span>
-          <span>Google : <strong>${this.escapeHtml(status.selectedCalendarSummary || 'Principal')}</strong></span>
+          <span>${_t('Google : {calendar}', { calendar: `<strong>${this.escapeHtml(calLabel)}</strong>` })}</span>
         `;
       } else {
         agendaIndicator.className = 'google-sync-indicator disconnected';
-        agendaIndicator.title = "Google Agenda non connecté. Cliquez pour configurer dans les Paramètres.";
+        agendaIndicator.title = _t("Google Agenda non connecté. Cliquez pour configurer dans les Paramètres.");
         agendaIndicator.innerHTML = `
           <span class="sync-dot"></span>
-          <span>Google Agenda (Non connecté)</span>
+          <span>${_t('Google Agenda (Non connecté)')}</span>
         `;
       }
     }
 
     this.updateOfflineBadge();
+  },
+
+  _notifyUser(title, message, options = {}) {
+    const mode = options.modal ? 'modal' : 'toast';
+    const type = options.type || 'error';
+    if (mode === 'modal' && typeof window !== 'undefined' && window.App && typeof window.App.alert === 'function') {
+      return window.App.alert({ title: title || _t('Google Agenda'), message, type });
+    }
+    if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
+      window.App.showToast(message, type);
+      return;
+    }
+    if (typeof alert === 'function') {
+      alert(message);
+    }
   },
 
   async saveCredentials() {
@@ -288,7 +308,7 @@ const GoogleSyncManager = {
     const clientSecret = clientSecretInput.value.trim();
 
     if (!clientId || !clientSecret) {
-      alert("Veuillez saisir à la fois le Client ID et le Client Secret.");
+      this._notifyUser(_t("Identifiants requis"), _t("Veuillez saisir à la fois le Client ID et le Client Secret."));
       return;
     }
 
@@ -298,14 +318,14 @@ const GoogleSyncManager = {
         this.status = await window.AntigraviteAPI.google.saveCredentials(clientId, clientSecret);
         this.renderStatus(this.status);
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Identifiants Google Cloud enregistrés avec succès", "success");
+          window.App.showToast(_t("Identifiants Google Cloud enregistrés avec succès"), "success");
         }
 
         const credsForm = document.getElementById('google-creds-form');
         if (credsForm) credsForm.style.display = 'none';
         return;
       } catch (err) {
-        alert(`Erreur enregistrement : ${err.message}`);
+        this._notifyUser(_t("Erreur d'enregistrement"), _t("Erreur enregistrement : {msg}", { msg: err.message }), { modal: true });
         return;
       }
     }
@@ -325,20 +345,20 @@ const GoogleSyncManager = {
       if (credsForm) credsForm.style.display = 'none';
 
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Identifiants enregistrés localement", "success");
+        window.App.showToast(_t("Identifiants enregistrés localement"), "success");
       }
     } catch (err) {
-      alert(`Erreur : ${err.message}`);
+      this._notifyUser(_t("Erreur Google Agenda"), _t("Erreur : {message}", { message: err.message }));
     }
   },
 
   async startLogin() {
     // Si exécuté dans un navigateur web standard
     if (!window.AntigraviteAPI || !window.AntigraviteAPI.google) {
-      alert(
-        "Mode Navigateur détecté (Microsoft Edge) :\n\n" +
-        "L'authentification Google OAuth 2.0 pour application de bureau (avec serveur local loopback sur 127.0.0.1 et chiffrement sécurisé Windows DPAPI) nécessite l'environnement Electron.\n\n" +
-        "Pour vous connecter, lancez Antigravité via le lanceur Electron ou la commande 'npm start'."
+      await this._notifyUser(
+        _t("Mode Navigateur détecté"),
+        _t("L'authentification Google OAuth 2.0 pour application de bureau (avec serveur local loopback sur 127.0.0.1 et chiffrement sécurisé Windows DPAPI) nécessite l'environnement Electron.\n\nPour vous connecter, lancez Antigravité via le lanceur Electron ou la commande 'npm start'."),
+        { modal: true, type: 'info' }
       );
       return;
     }
@@ -346,11 +366,11 @@ const GoogleSyncManager = {
     const btnLogin = document.getElementById('btn-google-login');
     if (btnLogin) {
       btnLogin.disabled = true;
-      btnLogin.innerHTML = `<span>⏳</span> <span>Connexion dans le navigateur...</span>`;
+      btnLogin.innerHTML = `<span>⏳</span> <span>${_t("Connexion dans le navigateur...")}</span>`;
     }
 
     if (window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Ouverture de votre navigateur pour validation...", "info");
+      window.App.showToast(_t("Ouverture de votre navigateur pour validation..."), "info");
     }
 
     try {
@@ -362,14 +382,14 @@ const GoogleSyncManager = {
         await this.syncCalendarNow(false);
       }
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Connecté avec succès à Google (${this.status.userEmail})`, "success");
+        window.App.showToast(_t("Connecté avec succès à Google ({email})", { email: this.status.userEmail }), "success");
       }
     } catch (err) {
-      alert(`Échec de la connexion à Google :\n${err.message}`);
+      await this._notifyUser(_t("Échec de la connexion à Google"), err.message, { modal: true });
     } finally {
       if (btnLogin) {
         btnLogin.disabled = false;
-        btnLogin.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> <span>Se connecter avec Google</span>`;
+        btnLogin.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> <span>${_t("Se connecter avec Google")}</span>`;
       }
     }
   },
@@ -378,14 +398,14 @@ const GoogleSyncManager = {
     let shouldDisconnect = true;
     if (typeof window !== 'undefined' && window.App && typeof window.App.confirm === 'function') {
       shouldDisconnect = await window.App.confirm({
-        title: "Déconnexion Google Agenda",
-        message: "Déconnecter votre compte Google Agenda d'Antigravité ?\n(Vos événements créés localement resteront intacts).",
-        confirmText: "Déconnecter le compte",
+        title: _t("Déconnexion Google Agenda"),
+        message: _t("Déconnecter votre compte Google Agenda d'Antigravité ?\n(Vos événements créés localement resteront intacts)."),
+        confirmText: _t("Déconnecter le compte"),
         danger: true,
         icon: "🔗"
       });
     } else if (typeof confirm === 'function') {
-      shouldDisconnect = confirm("Déconnecter votre compte Google Agenda d'Antigravité ?\n(Vos événements créés localement resteront intacts).");
+      shouldDisconnect = confirm(_t("Déconnecter votre compte Google Agenda d'Antigravité ?\n(Vos événements créés localement resteront intacts)."));
     }
     if (!shouldDisconnect) return;
 
@@ -405,11 +425,11 @@ const GoogleSyncManager = {
         if (resultBox) resultBox.style.display = 'none';
 
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Compte Google déconnecté", "info");
+          window.App.showToast(_t("Compte Google déconnecté"), "info");
         }
         return;
       } catch (err) {
-        alert(`Erreur lors de la déconnexion : ${err.message}`);
+        this._notifyUser(_t("Erreur lors de la déconnexion"), err.message, { modal: true });
         return;
       }
     }
@@ -431,7 +451,7 @@ const GoogleSyncManager = {
       this.calendars.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c.id;
-        opt.textContent = `${c.summary}${c.primary ? ' (Principal)' : ''}`;
+        opt.textContent = `${c.summary}${c.primary ? _t(" (Principal)") : ''}`;
         if (c.id === (this.status?.selectedCalendarId || 'primary') || (c.primary && this.status?.selectedCalendarId === 'primary')) {
           opt.selected = true;
         }
@@ -452,12 +472,12 @@ const GoogleSyncManager = {
       this.status = await window.AntigraviteAPI.google.selectCalendar(calendarId, summary);
       this.renderStatus(this.status);
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Calendrier synchronisé : ${summary}`, "info");
+        window.App.showToast(_t("Calendrier synchronisé : {summary}", { summary }), "info");
       }
       // Actualiser immédiatement les événements pour le nouveau calendrier choisi
       await this.syncCalendarNow(false);
     } catch (err) {
-      alert(`Erreur : ${err.message}`);
+      this._notifyUser(_t("Erreur de calendrier"), _t("Erreur : {message}", { message: err.message }));
     }
   },
 
@@ -479,14 +499,14 @@ const GoogleSyncManager = {
 
     if (!window.AntigraviteAPI || !window.AntigraviteAPI.google) {
       if (!silent && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Mode hors-ligne (Navigateur)", "info");
+        window.App.showToast(_t("Mode hors-ligne (Navigateur)"), "info");
       }
       return;
     }
 
     if (!this.status || !this.status.isConnected) {
       if (!silent && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Google Agenda non connecté", "info");
+        window.App.showToast(_t("Google Agenda non connecté"), "info");
       }
       return;
     }
@@ -496,7 +516,7 @@ const GoogleSyncManager = {
     if (syncBtn) {
       syncBtn.disabled = true;
       syncBtn.classList.add('syncing');
-      syncBtn.innerHTML = `<span>⏳</span> <span>Actualisation...</span>`;
+      syncBtn.innerHTML = `<span>⏳</span> <span>${_t("Actualisation...")}</span>`;
     }
 
     try {
@@ -515,7 +535,7 @@ const GoogleSyncManager = {
         if (isIncremental && result.events.length === 0) {
           // Aucun changement côté Google : éviter toute écriture disque inutile
           if (!silent && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Agenda déjà à jour", "info");
+            window.App.showToast(_t("Agenda déjà à jour"), "info");
           }
           return;
         }
@@ -531,20 +551,20 @@ const GoogleSyncManager = {
         }
 
         if (!silent && window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`Agenda actualisé (${result.totalCount} créneaux Google)`, "success");
+          window.App.showToast(_t("Agenda actualisé ({count} créneaux Google)", { count: result.totalCount }), "success");
         }
       }
     } catch (err) {
       console.warn("Échec synchronisation automatique:", err.message);
       if (!silent && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Synchronisation Google : ${err.message}`, "error");
+        window.App.showToast(_t("Synchronisation Google : {msg}", { msg: err.message }), "error");
       }
     } finally {
       this._isSyncing = false;
       if (syncBtn) {
         syncBtn.disabled = false;
         syncBtn.classList.remove('syncing');
-        syncBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> <span>Actualiser</span>`;
+        syncBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> <span>${_t("Actualiser")}</span>`;
       }
     }
   },
@@ -747,7 +767,7 @@ const GoogleSyncManager = {
     if (badge) {
       if (queue.length > 0) {
         badge.style.display = 'inline-flex';
-        badge.innerHTML = `<span>⏳</span> <span><strong>${queue.length}</strong> synchronisation${queue.length > 1 ? 's' : ''} différée${queue.length > 1 ? 's' : ''}</span>`;
+        badge.innerHTML = `<span>⏳</span> <span>${_tp(queue.length, '<strong>{count}</strong> synchronisation différée', '<strong>{count}</strong> synchronisations différées')}</span>`;
       } else {
         badge.style.display = 'none';
       }
@@ -777,8 +797,8 @@ const GoogleSyncManager = {
       return false;
     }
     const msg = (err.message || '').toLowerCase();
-    if (err.code === 'INVALID_GRANT' || err.code === 'CONFLICT') return false;
-    if (msg.includes('invalid_grant') || msg.includes('reconnecter') || msg.includes('non connecté') || msg.includes('session') || msg.includes('rate limit') || msg.includes('quota')) {
+    if (err.code === 'INVALID_GRANT' || err.code === 'CONFLICT' || err.code === 'NOT_CONNECTED' || err.code === 'AUTH_EXPIRED') return false;
+    if (msg.includes('invalid_grant') || msg.includes('reconnecter') || msg.includes('non connecté') || msg.includes('reconnect') || msg.includes('not connected') || msg.includes('session') || msg.includes('rate limit') || msg.includes('quota')) {
       return false;
     }
     return status === 400;
@@ -910,7 +930,7 @@ const GoogleSyncManager = {
         if (window.AgendaManager) window.AgendaManager.render();
         if (window.App && typeof window.App.updateDashboard === 'function') window.App.updateDashboard();
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`File hors-ligne : ${processedCount} modification${processedCount > 1 ? 's' : ''} envoyée${processedCount > 1 ? 's' : ''} à Google`, "success");
+          window.App.showToast(_tp(processedCount, "File hors-ligne : {count} modification envoyée à Google", "File hors-ligne : {count} modifications envoyées à Google"), "success");
         }
       }
       return processedCount;
@@ -929,11 +949,11 @@ const GoogleSyncManager = {
 
   async createGoogleEvent(eventData) {
     if (!window.AntigraviteAPI || !window.AntigraviteAPI.google) {
-      throw new Error("Moteur Electron requis pour la synchronisation Google.");
+      throw new Error(_t("Moteur Electron requis pour la synchronisation Google."));
     }
 
     if (!this.status || !this.status.isConnected) {
-      throw new Error("Compte Google non connecté. Veuillez vous connecter dans les Paramètres.");
+      throw new Error(_t("Compte Google non connecté. Veuillez vous connecter dans les Paramètres."));
     }
 
     const calendarId = this.status.selectedCalendarId || 'primary';
@@ -956,7 +976,7 @@ const GoogleSyncManager = {
         window.App.updateDashboard();
       }
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Événement créé dans Google Agenda", "success");
+        window.App.showToast(_t("Événement créé dans Google Agenda"), "success");
       }
 
       return created;
@@ -966,7 +986,7 @@ const GoogleSyncManager = {
           id: 'evt-g-pending-' + Date.now(),
           googleId: null,
           googleCalendarId: calendarId,
-          title: eventData.title || '(Sans titre)',
+          title: eventData.title || _t('(Sans titre)'),
           description: eventData.description || '',
           location: eventData.location || '',
           start: eventData.start,
@@ -994,7 +1014,7 @@ const GoogleSyncManager = {
         if (window.AgendaManager) window.AgendaManager.render();
         if (window.App && typeof window.App.updateDashboard === 'function') window.App.updateDashboard();
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Créneau enregistré (synchronisation Google en attente de réseau)", "warning");
+          window.App.showToast(_t("Créneau enregistré (synchronisation Google en attente de réseau)"), "warning");
         }
 
         return tempEvt;
@@ -1006,11 +1026,11 @@ const GoogleSyncManager = {
 
   async updateGoogleEvent(localEvt, updatedData) {
     if (!window.AntigraviteAPI || !window.AntigraviteAPI.google) {
-      throw new Error("Moteur Electron requis pour la synchronisation Google.");
+      throw new Error(_t("Moteur Electron requis pour la synchronisation Google."));
     }
 
     if (!this.status || !this.status.isConnected) {
-      throw new Error("Compte Google non connecté. Veuillez vous connecter dans les Paramètres.");
+      throw new Error(_t("Compte Google non connecté. Veuillez vous connecter dans les Paramètres."));
     }
 
     const calendarId = localEvt.googleCalendarId || this.status.selectedCalendarId || 'primary';
@@ -1050,7 +1070,7 @@ const GoogleSyncManager = {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         await this.processOfflineQueue();
       } else if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Modifications enregistrées localement (en attente de réseau)", "warning");
+        window.App.showToast(_t("Modifications enregistrées localement (en attente de réseau)"), "warning");
       }
       const latestEvents = StorageManager.getEvents();
       return latestEvents.find(e => e.id === localEvt.id || e.title === updatedData.title) || events[idx];
@@ -1088,7 +1108,7 @@ const GoogleSyncManager = {
         window.App.updateDashboard();
       }
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Événement mis à jour dans Google Agenda", "success");
+        window.App.showToast(_t("Événement mis à jour dans Google Agenda"), "success");
       }
 
       return updated;
@@ -1096,18 +1116,19 @@ const GoogleSyncManager = {
       // Gestion des conflits concurrents (ETag / Precondition Failed)
       const isConflict = err && (err.code === 'CONFLICT' || (typeof err.message === 'string' && err.message.includes('[CONFLICT]')));
       if (isConflict) {
-        const conflictMsg =
+        const conflictMsg = _t(
           "Cet événement a été modifié directement sur Google Agenda depuis votre dernière synchronisation.\n\n" +
-          "Voulez-vous écraser la version Google avec vos modifications locales ? Sinon, la version la plus récente de Google Agenda sera récupérée.";
+          "Voulez-vous écraser la version Google avec vos modifications locales ? Sinon, la version la plus récente de Google Agenda sera récupérée."
+        );
         const force = (window.App && typeof window.App.confirm === 'function')
           ? await window.App.confirm({
-              title: 'Conflit de synchronisation Google Agenda',
+              title: _t('Conflit de synchronisation Google Agenda'),
               message: conflictMsg,
-              confirmText: 'Écraser par mes modifs',
-              cancelText: 'Récupérer Google',
+              confirmText: _t('Écraser par mes modifs'),
+              cancelText: _t('Récupérer Google'),
               danger: true
             })
-          : (typeof confirm === 'function' ? confirm("⚠️ Conflit de synchronisation détecté !\n\n" + conflictMsg) : false);
+          : (typeof confirm === 'function' ? confirm(_t("⚠️ Conflit de synchronisation détecté !") + "\n\n" + conflictMsg) : false);
 
         if (force) {
           const forced = await window.AntigraviteAPI.google.updateEvent(
@@ -1124,7 +1145,7 @@ const GoogleSyncManager = {
           }
           if (window.AgendaManager) window.AgendaManager.render();
           if (window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Conflit résolu : version locale appliquée", "success");
+            window.App.showToast(_t("Conflit résolu : version locale appliquée"), "success");
           }
           return forced;
         } else {
@@ -1156,7 +1177,7 @@ const GoogleSyncManager = {
         if (window.AgendaManager) window.AgendaManager.render();
         if (window.App && typeof window.App.updateDashboard === 'function') window.App.updateDashboard();
         if (window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast("Modifications enregistrées localement (synchronisation Google différée)", "warning");
+          window.App.showToast(_t("Modifications enregistrées localement (synchronisation Google différée)"), "warning");
         }
 
         return events[idx];
@@ -1175,7 +1196,7 @@ const GoogleSyncManager = {
     if (!this.status || !this.status.isConnected) {
       this.removeLocalEvent(localEvt.id);
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Compte Google non connecté : créneau supprimé localement.", "info");
+        window.App.showToast(_t("Compte Google non connecté : créneau supprimé localement."), "info");
       }
       return;
     }
@@ -1189,7 +1210,7 @@ const GoogleSyncManager = {
       }
       this.removeLocalEvent(localEvt.id);
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Créneau Google non synchronisé supprimé.", "info");
+        window.App.showToast(_t("Créneau Google non synchronisé supprimé."), "info");
       }
       return;
     }
@@ -1216,9 +1237,9 @@ const GoogleSyncManager = {
 
     if (window.App && typeof window.App.showToast === 'function') {
       if (deletedRemotely) {
-        window.App.showToast("Événement supprimé de Google Agenda", "info");
+        window.App.showToast(_t("Événement supprimé de Google Agenda"), "info");
       } else {
-        window.App.showToast("Événement supprimé localement (suppression Google différée)", "warning");
+        window.App.showToast(_t("Événement supprimé localement (suppression Google différée)"), "warning");
       }
     }
   },
@@ -1252,7 +1273,7 @@ const GoogleSyncManager = {
       resultBox.style.display = 'block';
       resultBox.innerHTML = `
         <div style="background: var(--warning-light); border: 1px solid var(--warning); border-radius: var(--radius-md); padding: 12px 16px; margin-top: 10px; color: var(--warning); font-size: 0.85rem;">
-          <strong>ℹ️ Mode Navigateur :</strong> Veuillez ouvrir Antigravité avec Electron pour exécuter la lecture réelle de l'API Google Calendar.
+          ${_t("<strong>ℹ️ Mode Navigateur :</strong> Veuillez ouvrir Antigravité avec Electron pour exécuter la lecture réelle de l'API Google Calendar.")}
         </div>
       `;
       return;
@@ -1260,11 +1281,11 @@ const GoogleSyncManager = {
 
     if (btnTest) {
       btnTest.disabled = true;
-      btnTest.innerHTML = `<span>⏳</span> <span>Lecture Google Calendar API...</span>`;
+      btnTest.innerHTML = `<span>⏳</span> <span>${_t("Lecture Google Calendar API...")}</span>`;
     }
 
     resultBox.style.display = 'block';
-    resultBox.innerHTML = `<div style="padding: 12px; color: var(--text-dim); font-size: 0.84rem;">Récupération sécurisée des événements en cours...</div>`;
+    resultBox.innerHTML = `<div style="padding: 12px; color: var(--text-dim); font-size: 0.84rem;">${_t("Récupération sécurisée des événements en cours...")}</div>`;
 
     try {
       const result = await window.AntigraviteAPI.google.fetchEvents({ maxResults: 100, persistSyncState: false });
@@ -1274,40 +1295,40 @@ const GoogleSyncManager = {
       let html = `
         <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 18px; margin-top: 10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <strong style="color: var(--success);">✅ Test de lecture réussi (${count} événement${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''})</strong>
-            <span style="font-size:0.75rem; color:var(--text-dim);">Lecture seule stricte (Phase 2)</span>
+            <strong style="color: var(--success);">✅ ${_tp(count, "Test de lecture réussi ({count} événement trouvé)", "Test de lecture réussi ({count} événements trouvés)")}</strong>
+            <span style="font-size:0.75rem; color:var(--text-dim);">${_t("Lecture seule stricte (Phase 2)")}</span>
           </div>
           <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom: 8px;">
-            Calendrier cible : <code>${this.escapeHtml(result.calendarId)}</code> • Actualisé à : ${new Date().toLocaleTimeString()}
+            ${_t("Calendrier cible : {calendar} • Actualisé à : {time}", { calendar: `<code>${this.escapeHtml(result.calendarId)}</code>`, time: new Date().toLocaleTimeString(_tl()) })}
           </div>
       `;
 
       if (previewList.length > 0) {
-        html += `<div style="font-size:0.8rem; font-weight:600; margin-bottom:6px; color:var(--text-main);">Exemples d'événements lus depuis Google Agenda :</div><ul style="margin:0; padding-left:18px; font-size:0.82rem; color:var(--text-muted); line-height: 1.5;">`;
+        html += `<div style="font-size:0.8rem; font-weight:600; margin-bottom:6px; color:var(--text-main);">${_t("Exemples d'événements lus depuis Google Agenda :")}</div><ul style="margin:0; padding-left:18px; font-size:0.82rem; color:var(--text-muted); line-height: 1.5;">`;
         previewList.forEach(e => {
-          const dateStr = e.start ? e.start.replace('T', ' à ') : 'Date non spécifiée';
-          html += `<li style="margin-bottom:4px;"><strong>${this.escapeHtml(e.title)}</strong> (${dateStr}) ${e.isAllDay ? '<span class="badge badge-planned">Journée</span>' : ''}</li>`;
+          const dateStr = e.start ? e.start.replace('T', ` ${_t('à')} `) : _t('Date non spécifiée');
+          html += `<li style="margin-bottom:4px;"><strong>${this.escapeHtml(e.title)}</strong> (${dateStr}) ${e.isAllDay ? `<span class="badge badge-planned">${_t('Journée')}</span>` : ''}</li>`;
         });
         html += `</ul>`;
       } else {
-        html += `<div style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">Aucun événement présent dans ce calendrier sur la période analysée.</div>`;
+        html += `<div style="font-size:0.8rem; color:var(--text-dim); font-style:italic;">${_t("Aucun événement présent dans ce calendrier sur la période analysée.")}</div>`;
       }
 
       html += `</div>`;
       resultBox.innerHTML = html;
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast(`Lecture réussie : ${count} événements récupérés`, "success");
+        window.App.showToast(_tp(count, "Lecture réussie : {count} événement récupéré", "Lecture réussie : {count} événements récupérés"), "success");
       }
     } catch (err) {
       resultBox.innerHTML = `
         <div style="background: var(--danger-light); border: 1px solid var(--danger); border-radius: var(--radius-md); padding: 12px 16px; margin-top: 10px; color: var(--danger); font-size: 0.85rem;">
-          <strong>❌ Échec de lecture Google Calendar :</strong> ${this.escapeHtml(err.message)}
+          <strong>❌ ${_t("Échec de lecture Google Calendar :")}</strong> ${this.escapeHtml(err.message)}
         </div>
       `;
     } finally {
       if (btnTest) {
         btnTest.disabled = false;
-        btnTest.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> <span>Tester la lecture des événements (Lecture seule)</span>`;
+        btnTest.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> <span>${_t("Tester la lecture des événements (Lecture seule)")}</span>`;
       }
     }
   },

@@ -1,9 +1,58 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+let _currentLang = 'fr';
+const _SUPPORTED_LANGS = ['fr', 'en', 'de', 'es'];
+const _PRELOAD_I18N = {
+  en: {
+    'Erreur Google Agenda': 'Google Calendar Error',
+    'Les données de sauvegarde sont invalides.': 'Backup data is invalid.',
+    'Nom de fichier ou chemin de sauvegarde invalide.': 'Invalid backup file name or path.',
+    'Identifiants requis.': 'Credentials required.',
+    'ID calendrier requis.': 'Calendar ID required.'
+  },
+  de: {
+    'Erreur Google Agenda': 'Google-Kalender-Fehler',
+    'Les données de sauvegarde sont invalides.': 'Die Sicherungsdaten sind ungültig.',
+    'Nom de fichier ou chemin de sauvegarde invalide.': 'Ungültiger Sicherungsdateiname oder -pfad.',
+    'Identifiants requis.': 'Zugangsdaten erforderlich.',
+    'ID calendrier requis.': 'Kalender-ID erforderlich.'
+  },
+  es: {
+    'Erreur Google Agenda': 'Error de Google Calendar',
+    'Les données de sauvegarde sont invalides.': 'Los datos de respaldo no son válidos.',
+    'Nom de fichier ou chemin de sauvegarde invalide.': 'Nombre de archivo o ruta de respaldo no válidos.',
+    'Identifiants requis.': 'Credenciales obligatorias.',
+    'ID calendrier requis.': 'ID de calendario obligatorio.'
+  }
+};
+
+function _normalizeLang(lang) {
+  if (!lang || typeof lang !== 'string') return 'fr';
+  const base = lang.trim().toLowerCase().replace('_', '-').split('-')[0];
+  return _SUPPORTED_LANGS.includes(base) ? base : 'fr';
+}
+
+function _t(frKey) {
+  const dict = _PRELOAD_I18N[_currentLang];
+  return (dict && dict[frKey]) ? dict[frKey] : frKey;
+}
+
+ipcRenderer.on('antigravite:language-changed', (_event, lang) => {
+  _currentLang = _normalizeLang(lang);
+});
+
+ipcRenderer.invoke('antigravite:get-desktop-prefs')
+  .then((prefs) => {
+    if (prefs && prefs.language) {
+      _currentLang = _normalizeLang(prefs.language);
+    }
+  })
+  .catch(() => {});
+
 async function invokeStructuredGoogle(channel, payload) {
   const res = await ipcRenderer.invoke(channel, payload);
   if (res && res.__ipcError) {
-    const err = new Error(res.message || 'Erreur Google Agenda');
+    const err = new Error(res.message || _t('Erreur Google Agenda'));
     if (res.code) err.code = res.code;
     if (res.status) err.status = res.status;
     throw err;
@@ -43,14 +92,14 @@ contextBridge.exposeInMainWorld('AntigraviteAPI', Object.freeze({
   // Sauvegardes locales physiques
   saveBackup: (data) => {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      return Promise.reject(new Error('Les données de sauvegarde sont invalides.'));
+      return Promise.reject(new Error(_t('Les données de sauvegarde sont invalides.')));
     }
     return ipcRenderer.invoke('antigravite:save-backup', data);
   },
 
   readBackup: (filenameOrPath) => {
     if (!filenameOrPath || typeof filenameOrPath !== 'string') {
-      return Promise.reject(new Error('Nom de fichier ou chemin de sauvegarde invalide.'));
+      return Promise.reject(new Error(_t('Nom de fichier ou chemin de sauvegarde invalide.')));
     }
     return ipcRenderer.invoke('antigravite:read-backup', filenameOrPath);
   },
@@ -92,7 +141,20 @@ contextBridge.exposeInMainWorld('AntigraviteAPI', Object.freeze({
 
   system: Object.freeze({
     getDesktopPrefs: () => ipcRenderer.invoke('antigravite:get-desktop-prefs'),
-    setDesktopPrefs: (prefs) => ipcRenderer.invoke('antigravite:set-desktop-prefs', prefs || {}),
+    setDesktopPrefs: (prefs) => {
+      if (prefs && prefs.language) {
+        _currentLang = _normalizeLang(prefs.language);
+      }
+      return ipcRenderer.invoke('antigravite:set-desktop-prefs', prefs || {});
+    },
+    onLanguageChanged: (callback) => {
+      if (typeof callback !== 'function') return () => {};
+      const handler = (_event, lang) => callback(lang);
+      ipcRenderer.on('antigravite:language-changed', handler);
+      return () => {
+        ipcRenderer.removeListener('antigravite:language-changed', handler);
+      };
+    },
     setStartupSetting: (enabled) => ipcRenderer.invoke('antigravite:set-startup-setting', !!enabled),
     getCacheStats: () => ipcRenderer.invoke('antigravite:get-cache-stats'),
     clearCache: () => ipcRenderer.invoke('antigravite:clear-cache'),
@@ -176,14 +238,14 @@ contextBridge.exposeInMainWorld('AntigraviteAPI', Object.freeze({
   google: Object.freeze({
     getStatus: () => ipcRenderer.invoke('antigravite:google-get-status'),
     saveCredentials: (clientId, clientSecret) => {
-      if (!clientId || !clientSecret) return Promise.reject(new Error('Identifiants requis.'));
+      if (!clientId || !clientSecret) return Promise.reject(new Error(_t('Identifiants requis.')));
       return ipcRenderer.invoke('antigravite:google-save-credentials', { clientId, clientSecret });
     },
     startLogin: () => ipcRenderer.invoke('antigravite:google-start-login'),
     disconnect: () => ipcRenderer.invoke('antigravite:google-disconnect'),
     listCalendars: () => ipcRenderer.invoke('antigravite:google-list-calendars'),
     selectCalendar: (calendarId, calendarSummary) => {
-      if (!calendarId) return Promise.reject(new Error('ID calendrier requis.'));
+      if (!calendarId) return Promise.reject(new Error(_t('ID calendrier requis.')));
       return ipcRenderer.invoke('antigravite:google-select-calendar', { calendarId, calendarSummary });
     },
     fetchEvents: (options) => ipcRenderer.invoke('antigravite:google-fetch-events', options || {}),

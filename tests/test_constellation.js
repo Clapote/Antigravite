@@ -5,11 +5,10 @@
  * 1. Présence de l'élément nav-item et de l'écran #screen-constellation dans index.html.
  * 2. ConstellationManager expose les méthodes principales (init, render, setMode, fitAll, resetView).
  * 3. extractGraphData construit l'arbre relationnel unifié (Projets, Tâches, Agenda, Notes).
- * 4. computeTreeLayout positionne les nœuds en arbre décisionnel horizontal de gauche à droite.
+ * 4. Suppression complète de l'ancien mode Arbre décisionnel au profit exclusif de la Constellation rayonnante.
  * 5. computeRadialLayout positionne les nœuds en constellation rayonnante.
- * 6. setMode bascule dynamiquement entre 'tree' et 'radial'.
- * 7. Passerelles interactives : les clics sur les nœuds ciblent les modales et gestionnaires respectifs.
- * 8. Intégration du volet latéral et des paramètres (réorganisation drag & drop et visibilité).
+ * 6. Interactions, passerelles et filtres sur la Constellation rayonnante.
+ * 7. Intégration du volet latéral et des paramètres (réorganisation drag & drop et visibilité).
  */
 
 const fs = require('fs');
@@ -38,34 +37,36 @@ async function it(desc, fn) {
 async function runTests() {
   console.log("==========================================================");
   console.log("   Antigravité - Tests du Module Constellation");
-  console.log("   (Mind Map, Arbre Décisionnel & Whiteboard Interactif)");
+  console.log("   (Constellation Rayonnante & Whiteboard Interactif)");
   console.log("==========================================================");
 
   // 1. Intégration dans index.html
-  await it("1.1 index.html contient l'onglet Constellation après Notes et l'écran #screen-constellation", () => {
+  await it("1.1 index.html contient l'onglet Constellation et l'écran #screen-constellation en mode rayonnant", () => {
     const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
     assert(html.includes('data-screen="constellation"'), "L'onglet constellation doit être présent dans le menu latéral");
     assert(html.includes('id="screen-constellation"'), "La section #screen-constellation doit exister");
     assert(html.includes('id="constellation-viewport"'), "Le viewport du whiteboard doit exister");
+    assert(html.includes('constellation-mode-radial'), "Le viewport doit activer directement le mode Constellation rayonnante");
     assert(html.includes('id="constellation-canvas"'), "Le canevas transformable doit exister");
     assert(html.includes('id="constellation-svg"'), "La couche SVG des liaisons doit exister");
     assert(html.includes('id="constellation-nodes-container"'), "Le conteneur des cartes de nœuds doit exister");
-    assert(html.includes('id="btn-constellation-mode-tree"'), "Le bouton pour le mode Arbre décisionnel doit exister");
-    assert(html.includes('id="btn-constellation-mode-radial"'), "Le bouton pour le mode Constellation rayonnante doit exister");
+    assert(!html.includes('id="btn-constellation-mode-tree"'), "Le bouton Arbre décisionnel doit être supprimé");
+    assert(!html.includes('id="constellation-mode-segmented"'), "Le sélecteur de bascule de vue doit être supprimé");
     assert(/<script[^>]*\bsrc=["']\.\/js\/constellation\.js["'][^>]*><\/script>/.test(html), "Le script js/constellation.js doit être chargé");
   });
 
   // 2. Module ConstellationManager
-  await it("2.1 js/constellation.js expose ConstellationManager avec son API complète", () => {
+  await it("2.1 js/constellation.js expose ConstellationManager en mode rayonnant uniquement", () => {
     const Constellation = require('../js/constellation.js');
     assert(Constellation, "ConstellationManager doit être défini");
+    assert.strictEqual(Constellation.currentMode, 'radial', "Le mode par défaut doit être 'radial'");
     assert.strictEqual(typeof Constellation.init, 'function', "init() doit exister");
     assert.strictEqual(typeof Constellation.render, 'function', "render() doit exister");
     assert.strictEqual(typeof Constellation.setMode, 'function', "setMode() doit exister");
     assert.strictEqual(typeof Constellation.fitAll, 'function', "fitAll() doit exister");
     assert.strictEqual(typeof Constellation.resetView, 'function', "resetView() doit exister");
     assert.strictEqual(typeof Constellation.extractGraphData, 'function', "extractGraphData() doit exister");
-    assert.strictEqual(typeof Constellation.computeTreeLayout, 'function', "computeTreeLayout() doit exister");
+    assert.strictEqual(typeof Constellation.computeTreeLayout, 'undefined', "computeTreeLayout() ne doit plus exister");
     assert.strictEqual(typeof Constellation.computeRadialLayout, 'function', "computeRadialLayout() doit exister");
     assert.strictEqual(typeof Constellation.toggleFoldNode, 'function', "toggleFoldNode() doit exister");
   });
@@ -145,37 +146,8 @@ async function runTests() {
     }
   });
 
-  // 4. Calcul de l'Arbre Décisionnel Horizontal
-  await it("4.1 computeTreeLayout calcule les coordonnées X croissantes de gauche à droite sans chevauchement", () => {
-    const Constellation = require('../js/constellation.js');
-    const nodes = [
-      { id: '__root__', parentId: null, width: 220, height: 64 },
-      { id: 'proj_p1', parentId: '__root__', width: 220, height: 64 },
-      { id: 'task_t1', parentId: 'proj_p1', width: 220, height: 64 },
-      { id: 'task_t2', parentId: 'proj_p1', width: 220, height: 64 }
-    ];
-    const links = [
-      { source: '__root__', target: 'proj_p1' },
-      { source: 'proj_p1', target: 'task_t1' },
-      { source: 'proj_p1', target: 'task_t2' }
-    ];
-
-    Constellation.computeTreeLayout(nodes, links);
-
-    const root = nodes.find(n => n.id === '__root__');
-    const p1 = nodes.find(n => n.id === 'proj_p1');
-    const t1 = nodes.find(n => n.id === 'task_t1');
-    const t2 = nodes.find(n => n.id === 'task_t2');
-
-    assert(root.x < p1.x, "Le nœud racine doit être placé à gauche du projet p1");
-    assert(p1.x < t1.x, "Le projet p1 doit être placé à gauche des tâches enfants");
-    assert.strictEqual(t1.x, t2.x, "Les deux tâches de même niveau doivent avoir la même colonne X");
-    assert(t1.y !== t2.y, "Les deux tâches doivent avoir des positions Y distinctes");
-    assert.strictEqual(p1.y, Math.round((t1.y + t2.y) / 2), "Le parent p1 doit être aligné au centre vertical de ses enfants");
-  });
-
-  // 5. Calcul de la Constellation Rayonnante
-  await it("5.1 computeRadialLayout dispose les nœuds en anneaux orbitaux autour du centre", () => {
+  // 4. Mode exclusif Constellation Rayonnante
+  await it("4.1 computeRadialLayout dispose les nœuds en anneaux orbitaux autour du centre sans chevauchement", () => {
     const Constellation = require('../js/constellation.js');
     const nodes = [
       { id: '__root__', parentId: null, width: 220, height: 64 },
@@ -200,19 +172,18 @@ async function runTests() {
     assert(p1.x !== p2.x || p1.y !== p2.y, "p1 et p2 doivent avoir des coordonnées distinctes");
   });
 
-  // 6. Bascule dynamique entre modes
-  await it("6.1 setMode bascule entre 'tree' et 'radial'", () => {
+  // 5. Maintien du mode radial uniquement
+  await it("5.1 setMode conserve uniquement le mode 'radial' et ignore 'tree'", () => {
     const Constellation = require('../js/constellation.js');
-    Constellation.currentMode = 'tree';
+    Constellation.currentMode = 'radial';
 
-    const btnTree = { classList: { toggle: (cls, act) => {} }, addEventListener: () => {} };
-    const btnRadial = { classList: { toggle: (cls, act) => {} }, addEventListener: () => {} };
+    const toggled = {};
+    const viewport = { classList: { toggle: (cls, act) => { toggled[cls] = act; }, add: (cls) => { toggled[cls] = true; }, remove: (cls) => { toggled[cls] = false; } } };
 
     const origDoc = global.document;
     global.document = {
       getElementById: (id) => {
-        if (id === 'btn-constellation-mode-tree') return btnTree;
-        if (id === 'btn-constellation-mode-radial') return btnRadial;
+        if (id === 'constellation-viewport') return viewport;
         if (id === 'constellation-svg') return { setAttribute: () => {}, innerHTML: '' };
         if (id === 'constellation-nodes-container') return { innerHTML: '' };
         if (id === 'constellation-canvas') return { style: {} };
@@ -224,11 +195,12 @@ async function runTests() {
     };
 
     try {
-      Constellation.setMode('radial');
-      assert.strictEqual(Constellation.currentMode, 'radial', "Le mode courant doit être passé à 'radial'");
-
       Constellation.setMode('tree');
-      assert.strictEqual(Constellation.currentMode, 'tree', "Le mode courant doit être repassé à 'tree'");
+      assert.strictEqual(Constellation.currentMode, 'radial', "Le mode 'tree' doit être ignoré au profit de 'radial'");
+
+      Constellation.setMode('radial');
+      assert.strictEqual(Constellation.currentMode, 'radial', "Le mode courant reste 'radial'");
+      assert.strictEqual(toggled['constellation-mode-radial'], true, "La classe constellation-mode-radial doit être activée sur le viewport");
     } finally {
       global.document = origDoc;
     }

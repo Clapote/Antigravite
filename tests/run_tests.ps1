@@ -502,7 +502,7 @@ if (Test-Path $nodePath) {
 Assert-Test "Fonctionnalités v1.3.0 (Démarrage Windows garanti dans le dossier Startup, double synchro registre et options sérieuses)" $v126FeaturesPass
 
 # -----------------------------------------------------------------------------
-# TEST 35 : Module Constellation (Mind Map & Arbre Décisionnel Global)
+# TEST 35 : Module Constellation (Constellation rayonnante & Mind Map)
 # -----------------------------------------------------------------------------
 Write-Host "`n35. Vérification du module Constellation..." -ForegroundColor Yellow
 
@@ -511,7 +511,7 @@ if (Test-Path $nodePath) {
     & $nodePath (Join-Path $baseDir "tests\test_constellation.js")
     $constellationPass = ($LASTEXITCODE -eq 0)
 }
-Assert-Test "Module Constellation (Mind Map interactive, Arbre horizontal, Constellation rayonnante et passerelles)" $constellationPass
+Assert-Test "Module Constellation (Constellation rayonnante interactive, Mind Map et passerelles)" $constellationPass
 
 # -----------------------------------------------------------------------------
 # TEST 36 : Contrôles de Fenêtre (Réduire, Agrandir, Fermer & Harmonie Chromatique)
@@ -560,6 +560,42 @@ if (Test-Path $nodePath) {
     $crossLinksPass = ($LASTEXITCODE -eq 0)
 }
 Assert-Test "Liens inter-onglets & Automatisations v1.3.1 (Google Sync, Corbeille, Export, Notes<->Tâches, Focus<->Debrief, Notifications & Constellation)" $crossLinksPass
+
+# -----------------------------------------------------------------------------
+# TEST 40 : Sélecteur Date & Horaire sur mesure (v1.3.1)
+# -----------------------------------------------------------------------------
+Write-Host "`n40. Vérification du mini-calendrier & sélecteur d'horaire sur mesure..." -ForegroundColor Yellow
+
+$datetimePickerPass = $false
+if (Test-Path $nodePath) {
+    & $nodePath (Join-Path $baseDir "tests\test_datetime_picker.js")
+    $datetimePickerPass = ($LASTEXITCODE -eq 0)
+}
+Assert-Test "Sélecteur Date & Horaire v1.3.1 (Mini-calendrier FR, raccourcis, stepper horaire, charte thèmes & intégration)" $datetimePickerPass
+
+# -----------------------------------------------------------------------------
+# TEST 41 : Fluidité & Ergonomie UX v1.3.1 (Durée Agenda, Ajout Express, Undo & CTAs)
+# -----------------------------------------------------------------------------
+Write-Host "`n41. Vérification des améliorations UX et fluidité v1.3.1..." -ForegroundColor Yellow
+
+$uxFluidityPass = $false
+if (Test-Path $nodePath) {
+    & $nodePath (Join-Path $baseDir "tests\test_ux_fluidity_v131.js")
+    $uxFluidityPass = ($LASTEXITCODE -eq 0)
+}
+Assert-Test "Fluidité UX v1.3.1 (Durée Agenda auto, Entrée DatePicker, Alertes Google, Ajout express, Empty CTAs & Toast Annuler)" $uxFluidityPass
+
+# -----------------------------------------------------------------------------
+# TEST 42 : Internationalisation complète (FR / EN / DE / ES)
+# -----------------------------------------------------------------------------
+Write-Host "`n42. Vérification de l'internationalisation (FR / EN / DE / ES)..." -ForegroundColor Yellow
+
+$i18nPass = $false
+if (Test-Path $nodePath) {
+    & $nodePath (Join-Path $baseDir "tests\test_i18n.js")
+    $i18nPass = ($LASTEXITCODE -eq 0)
+}
+Assert-Test "Internationalisation complète (Moteur i18n, Sélecteur Paramètres, Main/Services/Preload & Couverture 100% EN/DE/ES)" $i18nPass
 
 # -----------------------------------------------------------------------------
 # BILAN

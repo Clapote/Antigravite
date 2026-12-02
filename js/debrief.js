@@ -3,6 +3,9 @@
  * Philosophie fondamentale : Mettre en valeur ce qui a avancé, zéro culpabilité, zéro score, zéro faux progrès.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+
 const DebriefManager = {
   // Liste nouvelle et personnalisée de phrases dédiées pour le débriefing
   DAILY_PHRASES: [
@@ -264,7 +267,7 @@ const DebriefManager = {
     this.markAsSeenToday();
     if (typeof App !== 'undefined') {
       if (typeof App.showToast === 'function') {
-        App.showToast("Excellente soirée ! Votre journée est bien clôturée. À demain !", "success", 4500);
+        App.showToast(_t("Excellente soirée ! Votre journée est bien clôturée. À demain !"), "success", 4500);
       }
       if (typeof App.navigate === 'function') {
         App.navigate('home');
@@ -288,7 +291,7 @@ const DebriefManager = {
     this.updateTabVisibility();
     if (typeof App !== 'undefined') {
       if (typeof App.showToast === 'function') {
-        App.showToast("Bilan mis de côté pour ce soir. Bonne soirée !", "info", 3500);
+        App.showToast(_t("Bilan mis de côté pour ce soir. Bonne soirée !"), "info", 3500);
       }
       if (typeof App.navigate === 'function') {
         App.navigate('home');
@@ -397,7 +400,7 @@ const DebriefManager = {
     this.render();
     if (typeof App !== 'undefined') {
       if (typeof App.showToast === 'function') {
-        App.showToast("Tâche glissée vers demain avec sérénité.", "success", 3000);
+        App.showToast(_t("Tâche glissée vers demain avec sérénité."), "success", 3000);
       }
       if (typeof App.renderDashboard === 'function') {
         App.renderDashboard();
@@ -419,25 +422,25 @@ const DebriefManager = {
     const data = (mode === 'weekly') ? this.getWeeklyAccomplishments(settings) : this.getDailyAccomplishments();
 
     const title = (mode === 'weekly')
-      ? `Bilan de semaine (${data.startDate} au ${data.endDate})`
-      : `Bilan du ${data.date}`;
+      ? _t("Bilan de semaine ({start} au {end})", { start: data.startDate, end: data.endDate })
+      : _t("Bilan du {date}", { date: data.date });
 
     const sections = [`<h2>${this.escapeHtml(title)}</h2>`];
     if (Array.isArray(data.completedTasks) && data.completedTasks.length > 0) {
-      sections.push(`<h3>Tâches accomplies (${data.completedTasks.length})</h3><ul>${data.completedTasks.map(t => `<li>${this.escapeHtml(t.title)}</li>`).join('')}</ul>`);
+      sections.push(`<h3>${this.escapeHtml(_t("Tâches accomplies ({count})", { count: data.completedTasks.length }))}</h3><ul>${data.completedTasks.map(t => `<li>${this.escapeHtml(t.title)}</li>`).join('')}</ul>`);
     }
     if (Array.isArray(data.events) && data.events.length > 0) {
-      sections.push(`<h3>Créneaux d'agenda (${data.events.length})</h3><ul>${data.events.map(e => `<li>${this.escapeHtml(e.timeLabel)} — ${this.escapeHtml(e.title)}</li>`).join('')}</ul>`);
+      sections.push(`<h3>${this.escapeHtml(_t("Créneaux d'agenda ({count})", { count: data.events.length }))}</h3><ul>${data.events.map(e => `<li>${this.escapeHtml(e.timeLabel)} — ${this.escapeHtml(e.title)}</li>`).join('')}</ul>`);
     }
     if (data.focusCount > 0) {
       const minSuffix = data.focusMinutes > 0 ? ` (${data.focusMinutes} min)` : '';
-      sections.push(`<h3>Sessions Focus</h3><p>${data.focusCount} session${data.focusCount > 1 ? 's' : ''} validée${data.focusCount > 1 ? 's' : ''}${minSuffix}</p>`);
+      sections.push(`<h3>${this.escapeHtml(_t("Sessions Focus"))}</h3><p>${this.escapeHtml(_tp(data.focusCount, '{count} session validée', '{count} sessions validées'))}${minSuffix}</p>`);
     }
     if (Array.isArray(data.notes) && data.notes.length > 0) {
-      sections.push(`<h3>Notes enrichies (${data.notes.length})</h3><ul>${data.notes.map(n => `<li>[[${this.escapeHtml(n.title)}]]</li>`).join('')}</ul>`);
+      sections.push(`<h3>${this.escapeHtml(_t("Notes enrichies ({count})", { count: data.notes.length }))}</h3><ul>${data.notes.map(n => `<li>[[${this.escapeHtml(n.title)}]]</li>`).join('')}</ul>`);
     }
     if (mode === 'daily' && Array.isArray(data.pendingTodayTasks) && data.pendingTodayTasks.length > 0) {
-      sections.push(`<h3>À poursuivre prochainement</h3><ul>${data.pendingTodayTasks.map(t => `<li>[ ] ${this.escapeHtml(t.title)}</li>`).join('')}</ul>`);
+      sections.push(`<h3>${this.escapeHtml(_t("À poursuivre prochainement"))}</h3><ul>${data.pendingTodayTasks.map(t => `<li>[ ] ${this.escapeHtml(t.title)}</li>`).join('')}</ul>`);
     }
 
     const created = NotesManager.createNote('Bilans');
@@ -456,7 +459,7 @@ const DebriefManager = {
     }
     if (typeof App !== 'undefined') {
       if (typeof App.navigate === 'function') App.navigate('notes');
-      if (typeof App.showToast === 'function') App.showToast(`Note « ${title} » créée dans Bilans`, 'success');
+      if (typeof App.showToast === 'function') App.showToast(_t("Note « {title} » créée dans Bilans", { title }), 'success');
     }
     return noteObj || created;
   },
@@ -507,7 +510,7 @@ const DebriefManager = {
           const proj = (t.projectId && projectMap.has(t.projectId)) ? projectMap.get(t.projectId) : null;
           pendingTodayTasks.push({
             id: t.id,
-            title: t.title || 'Tâche sans titre',
+            title: t.title || _t('Tâche sans titre'),
             plannedDate: t.plannedDate,
             priority: t.priority || 'medium',
             project: proj
@@ -531,7 +534,7 @@ const DebriefManager = {
     completedTasks.forEach(t => {
       const pId = (t.projectId && projectMap.has(t.projectId)) ? t.projectId : 'personal';
       if (!byProject.has(pId)) {
-        const proj = projectMap.get(pId) || { id: 'personal', title: 'Tâches personnelles', color: '#8b5cf6' };
+        const proj = projectMap.get(pId) || { id: 'personal', title: _t('Tâches personnelles'), color: '#8b5cf6' };
         byProject.set(pId, { project: proj, tasks: [] });
       }
       byProject.get(pId).tasks.push(t);
@@ -561,12 +564,12 @@ const DebriefManager = {
     const formattedEvents = dayEvents.map(e => {
       const resolvedProjId = e.projectId || (e.taskId ? taskProjectMap.get(e.taskId) : null);
       const p = resolvedProjId ? projectMap.get(resolvedProjId) : null;
-      let timeLabel = 'Journée entière';
+      let timeLabel = _t('Journée entière');
       let durationStr = '24h';
       if (!e.isAllDay && e.start) {
         const sTime = e.start.includes('T') ? e.start.split('T')[1].slice(0, 5) : '00:00';
         const eTime = e.end && e.end.includes('T') ? e.end.split('T')[1].slice(0, 5) : '';
-        timeLabel = eTime ? `${sTime} - ${eTime}` : `Dès ${sTime}`;
+        timeLabel = eTime ? `${sTime} - ${eTime}` : _t('Dès {time}', { time: sTime });
         if (e.end) {
           const sDate = new Date(e.start);
           const eDate = new Date(e.end);
@@ -589,7 +592,7 @@ const DebriefManager = {
       }
       return {
         id: e.id,
-        title: e.title || 'Créneau sans titre',
+        title: e.title || _t('Créneau sans titre'),
         isAllDay: !!e.isAllDay,
         timeLabel,
         durationStr,
@@ -636,12 +639,12 @@ const DebriefManager = {
         .replace(/&#0*39;/gi, "'")
         .replace(/\s+/g, ' ')
         .trim();
-      const snippet = cleanText.length > 95 ? cleanText.slice(0, 95) + '...' : (cleanText || 'Note sans texte');
+      const snippet = cleanText.length > 95 ? cleanText.slice(0, 95) + '...' : (cleanText || _t('Note sans texte'));
       const wasCreatedToday = (n.createdAt && this.toLocalDateStr(n.createdAt) === todayStr);
       const timeStr = n.updatedAt ? n.updatedAt.slice(11, 16) : (n.createdAt ? n.createdAt.slice(11, 16) : '');
       return {
         id: n.id,
-        title: n.title || 'Note sans titre',
+        title: n.title || _t('Note sans titre'),
         folder: n.folder || 'Général',
         snippet,
         wasCreatedToday,
@@ -743,7 +746,7 @@ const DebriefManager = {
     completedTasks.forEach(t => {
       const pId = (t.projectId && projectMap.has(t.projectId)) ? t.projectId : 'personal';
       if (!byProject.has(pId)) {
-        const proj = projectMap.get(pId) || { id: 'personal', title: 'Tâches personnelles', color: '#8b5cf6' };
+        const proj = projectMap.get(pId) || { id: 'personal', title: _t('Tâches personnelles'), color: '#8b5cf6' };
         byProject.set(pId, { project: proj, tasks: [] });
       }
       byProject.get(pId).tasks.push(t);
@@ -770,10 +773,10 @@ const DebriefManager = {
     const formattedWeekEvents = weekEvents.map(e => {
       const resolvedProjId = e.projectId || (e.taskId ? taskProjectMap.get(e.taskId) : null);
       const p = resolvedProjId ? projectMap.get(resolvedProjId) : null;
-      let timeLabel = e.isAllDay ? 'Journée entière' : (e.start && e.start.includes('T') ? e.start.split('T')[1].slice(0, 5) : 'Créneau');
+      let timeLabel = e.isAllDay ? _t('Journée entière') : (e.start && e.start.includes('T') ? e.start.split('T')[1].slice(0, 5) : _t('Créneau'));
       return {
         id: e.id,
-        title: e.title || 'Créneau sans titre',
+        title: e.title || _t('Créneau sans titre'),
         isAllDay: !!e.isAllDay,
         timeLabel,
         durationStr: '',
@@ -813,10 +816,10 @@ const DebriefManager = {
         .replace(/&#0*39;/gi, "'")
         .replace(/\s+/g, ' ')
         .trim();
-      const snippet = cleanText.length > 95 ? cleanText.slice(0, 95) + '...' : (cleanText || 'Note sans texte');
+      const snippet = cleanText.length > 95 ? cleanText.slice(0, 95) + '...' : (cleanText || _t('Note sans texte'));
       return {
         id: n.id,
-        title: n.title || 'Note sans titre',
+        title: n.title || _t('Note sans titre'),
         folder: n.folder || 'Général',
         snippet,
         wasCreatedToday: false,
@@ -880,11 +883,11 @@ const DebriefManager = {
   getRandomDebriefPhrase(mode, hasAccomplishments) {
     if (!hasAccomplishments) {
       const idx = Math.floor(Math.random() * this.CALM_PHRASES.length);
-      return this.CALM_PHRASES[idx];
+      return _t(this.CALM_PHRASES[idx]);
     }
     const list = (mode === 'weekly') ? this.WEEKLY_PHRASES : this.DAILY_PHRASES;
     const idx = Math.floor(Math.random() * list.length);
-    return list[idx];
+    return _t(list[idx]);
   },
 
   /**
@@ -910,7 +913,8 @@ const DebriefManager = {
         focusSig = (localStorage.getItem('antigravite_focus_daily') || '') + '|' + (localStorage.getItem('antigravite_focus_history_v1') || '');
       }
     } catch (_) {}
-    return `${today}:${s.getRevision('tasks')}:${s.getRevision('events')}:${s.getRevision('notes')}:${s.getRevision('projects')}:${s.getRevision('settings')}:${focusSig}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    return `${lang}:${today}:${s.getRevision('tasks')}:${s.getRevision('events')}:${s.getRevision('notes')}:${s.getRevision('projects')}:${s.getRevision('settings')}:${focusSig}`;
   },
 
   renderIfNeeded() {
@@ -960,8 +964,8 @@ const DebriefManager = {
 
     if (heroTitle) {
       heroTitle.textContent = (mode === 'weekly')
-        ? `Beau week-end${namePart} ! Voici le bilan de votre semaine.`
-        : `Bonsoir${namePart} ! Voici ce qui a avancé aujourd'hui.`;
+        ? _t("Beau week-end{namePart} ! Voici le bilan de votre semaine.", { namePart })
+        : _t("Bonsoir{namePart} ! Voici ce qui a avancé aujourd'hui.", { namePart });
     }
 
     if (heroPhrase) {
@@ -970,12 +974,12 @@ const DebriefManager = {
 
     if (periodLabel) {
       periodLabel.textContent = (mode === 'weekly')
-        ? `Bilan de la semaine (${data.startDate} au ${data.endDate})`
-        : `Bilan de fin de journée`;
+        ? _t("Bilan de la semaine ({start} au {end})", { start: data.startDate, end: data.endDate })
+        : _t("Bilan de fin de journée");
     }
 
     if (completeBtnText) {
-      completeBtnText.textContent = (mode === 'weekly') ? "Savourer mon week-end" : "Terminer ma journée";
+      completeBtnText.textContent = (mode === 'weekly') ? _t("Savourer mon week-end") : _t("Terminer ma journée");
     }
 
     // Construction du contenu ordonné, élégant et approfondi
@@ -999,7 +1003,7 @@ const DebriefManager = {
           </div>
         `;
       } else {
-        effortHtml = `<div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">Rythme équilibré</div>`;
+        effortHtml = `<div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">${this.escapeHtml(_t("Rythme équilibré"))}</div>`;
       }
 
       html += `
@@ -1007,46 +1011,46 @@ const DebriefManager = {
           <div class="debrief-stat-card" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px;">
             <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>Tâches accomplies</span>
+              <span>${this.escapeHtml(_t("Tâches accomplies"))}</span>
             </div>
             <div style="font-size: 1.55rem; font-weight: 700; color: var(--text-main); margin-top: 4px;">
               ${data.stats.completedTasksCount}
             </div>
             <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">
-              ${data.stats.completedTasksCount > 0 ? 'Objectifs franchis avec succès' : 'Semaine de repos et réflexion'}
+              ${this.escapeHtml(data.stats.completedTasksCount > 0 ? _t("Objectifs franchis avec succès") : _t("Semaine de repos et réflexion"))}
             </div>
           </div>
 
           <div class="debrief-stat-card" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px;">
             <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span>Temps & créneaux</span>
+              <span>${this.escapeHtml(_t("Temps & créneaux"))}</span>
             </div>
             <div style="font-size: 1.55rem; font-weight: 700; color: var(--text-main); margin-top: 4px;">
               ${data.stats.eventsHonoredCount}
             </div>
             <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">
-              ${data.stats.eventsHonoredCount > 0 ? 'Moments clés honorés' : 'Emploi du temps aéré'}
+              ${this.escapeHtml(data.stats.eventsHonoredCount > 0 ? _t("Moments clés honorés") : _t("Emploi du temps aéré"))}
             </div>
           </div>
 
           <div class="debrief-stat-card" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px;">
             <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              <span>Projets en mouvement</span>
+              <span>${this.escapeHtml(_t("Projets en mouvement"))}</span>
             </div>
             <div style="font-size: 1.55rem; font-weight: 700; color: var(--text-main); margin-top: 4px;">
               ${data.stats.activeProjectsCount}
             </div>
             <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">
-              ${data.stats.activeProjectsCount > 0 ? 'Dossiers ayant progressé' : 'Focus sur l’essentiel'}
+              ${this.escapeHtml(data.stats.activeProjectsCount > 0 ? _t("Dossiers ayant progressé") : _t("Focus sur l’essentiel"))}
             </div>
           </div>
 
           <div class="debrief-stat-card" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px;">
             <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10h-10z"/></svg>
-              <span>Répartition de l’effort</span>
+              <span>${this.escapeHtml(_t("Répartition de l’effort"))}</span>
             </div>
             ${effortHtml}
           </div>
@@ -1065,9 +1069,9 @@ const DebriefManager = {
         <div class="debrief-section-header">
           <h3 class="debrief-section-title">
             <svg class="app-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#10b981;"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Ce qui a avancé avec succès</span>
+            <span>${this.escapeHtml(_t("Ce qui a avancé avec succès"))}</span>
           </h3>
-          <span class="badge badge-accent" style="font-weight:600;">${data.completedTasks.length} accomplissement${data.completedTasks.length > 1 ? 's' : ''}</span>
+          <span class="badge badge-accent" style="font-weight:600;">${this.escapeHtml(_tp(data.completedTasks.length, '{count} accomplissement', '{count} accomplissements'))}</span>
         </div>
         <div class="debrief-projects-grid">
       `;
@@ -1080,7 +1084,7 @@ const DebriefManager = {
             <div class="debrief-project-header">
               <span class="debrief-project-dot" style="background-color: ${color};"></span>
               <strong class="debrief-project-title">${this.escapeHtml(p.title)}</strong>
-              <span class="debrief-count-pill">${group.tasks.length} tâche${group.tasks.length > 1 ? 's' : ''}</span>
+              <span class="debrief-count-pill">${this.escapeHtml(_tp(group.tasks.length, '{count} tâche', '{count} tâches'))}</span>
             </div>
             <div class="debrief-tasks-list">
         `;
@@ -1111,9 +1115,9 @@ const DebriefManager = {
         <div class="debrief-section-header" style="margin-top: ${hasTasks ? '14px' : '4px'};">
           <h3 class="debrief-section-title">
             <svg class="app-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span>Temps dédié à la créativité</span>
+            <span>${this.escapeHtml(_t("Temps dédié à la créativité"))}</span>
           </h3>
-          <span class="badge badge-accent" style="font-weight:600;">${evtsCount} créneau${evtsCount > 1 ? 's' : ''} honoré${evtsCount > 1 ? 's' : ''}</span>
+          <span class="badge badge-accent" style="font-weight:600;">${this.escapeHtml(_tp(evtsCount, '{count} créneau honoré', '{count} créneaux honorés'))}</span>
         </div>
         <div class="debrief-agenda-card">
       `;
@@ -1142,7 +1146,7 @@ const DebriefManager = {
                 ${durBadge}
                 <span class="debrief-agenda-honored-badge">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Honoré</span>
+                  <span>${this.escapeHtml(_t("Honoré"))}</span>
                 </span>
               </div>
             </div>
@@ -1152,7 +1156,7 @@ const DebriefManager = {
       } else if (evtsCount > 0) {
         html += `
           <div style="font-size:0.86rem; color:var(--text-dim); padding:6px 0;">
-            ${evtsCount} créneau${evtsCount > 1 ? 's' : ''} de votre agenda ont rythmé cette période.
+            ${this.escapeHtml(_tp(evtsCount, '{count} créneau de votre agenda a rythmé cette période.', '{count} créneaux de votre agenda ont rythmé cette période.'))}
           </div>
         `;
       }
@@ -1162,9 +1166,9 @@ const DebriefManager = {
           <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; color: var(--text-dim); flex-wrap: wrap; gap: 8px;">
             <div style="display:inline-flex; align-items:center; gap:6px;">
               <svg class="app-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-              <span>Sessions de travail profond Focus menées :</span>
+              <span>${this.escapeHtml(_t("Sessions de travail profond Focus menées :"))}</span>
             </div>
-            <strong style="color:var(--text-main);">${data.focusCount} session${data.focusCount > 1 ? 's' : ''} validée${data.focusCount > 1 ? 's' : ''}${data.focusMinutes > 0 ? ` (${data.focusMinutes} min)` : ''}</strong>
+            <strong style="color:var(--text-main);">${this.escapeHtml(_tp(data.focusCount, '{count} session validée', '{count} sessions validées'))}${data.focusMinutes > 0 ? ` (${data.focusMinutes} min)` : ''}</strong>
           </div>
         `;
       }
@@ -1180,9 +1184,9 @@ const DebriefManager = {
         <div class="debrief-section-header" style="margin-top: ${(hasTasks || hasEvents || hasFocus) ? '14px' : '4px'};">
           <h3 class="debrief-section-title">
             <svg class="app-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#a855f7;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            <span>Pensées, Écrits &amp; Notes</span>
+            <span>${this.escapeHtml(_t("Pensées, Écrits & Notes"))}</span>
           </h3>
-          <span class="badge" style="background: rgba(168, 85, 247, 0.12); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); font-weight:600;">${notesCount} note${notesCount > 1 ? 's' : ''}</span>
+          <span class="badge" style="background: rgba(168, 85, 247, 0.12); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); font-weight:600;">${this.escapeHtml(_tp(notesCount, '{count} note', '{count} notes'))}</span>
         </div>
         <div class="debrief-notes-grid">
       `;
@@ -1195,12 +1199,12 @@ const DebriefManager = {
             ? `<span class="badge debrief-note-project-badge" style="font-size:0.68rem; padding:1px 6px; border-radius:var(--radius-pill); border:1px solid ${projColor || '#6366f1'}50; color:${projColor || '#6366f1'}; background-color:${projColor || '#6366f1'}15; font-weight:600;"><span style="display:inline-block; width:5px; height:5px; border-radius:50%; background-color:${projColor || '#6366f1'}; margin-right:4px;"></span>${this.escapeHtml(note.project.title)}</span>`
             : '';
           html += `
-            <div class="debrief-note-card" ${projColor ? `style="border-top: 3px solid ${projColor};"` : ''} onclick="if(window.App &amp;&amp; window.NotesManager){ window.App.navigate('notes'); window.NotesManager.selectNote('${safeNoteIdJs}'); }" title="Cliquer pour ouvrir cette note dans l'éditeur">
+            <div class="debrief-note-card" ${projColor ? `style="border-top: 3px solid ${projColor};"` : ''} onclick="if(window.App &amp;&amp; window.NotesManager){ window.App.navigate('notes'); window.NotesManager.selectNote('${safeNoteIdJs}'); }" title="${this.escapeHtml(_t("Cliquer pour ouvrir cette note dans l'éditeur"))}">
               <div class="debrief-note-header">
                 <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                   <span class="debrief-note-folder-badge">
                     <svg class="app-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                    <span>${this.escapeHtml(note.folder)}</span>
+                    <span>${this.escapeHtml(_t(note.folder))}</span>
                   </span>
                   ${projBadge}
                 </div>
@@ -1209,8 +1213,8 @@ const DebriefManager = {
               <h4 class="debrief-note-title">${this.escapeHtml(note.title)}</h4>
               <p class="debrief-note-snippet">${this.escapeHtml(note.snippet)}</p>
               <div class="debrief-note-footer">
-                <span>${note.wasCreatedToday ? '✨ Rédigée aujourd\'hui' : '✏️ Enrichie aujourd\'hui'}</span>
-                <span style="color:var(--accent); font-weight:500;">Consulter ➔</span>
+                <span>${this.escapeHtml(note.wasCreatedToday ? _t("✨ Rédigée aujourd'hui") : _t("✏️ Enrichie aujourd'hui"))}</span>
+                <span style="color:var(--accent); font-weight:500;">${this.escapeHtml(_t("Consulter ➔"))}</span>
               </div>
             </div>
           `;
@@ -1219,7 +1223,7 @@ const DebriefManager = {
         html += `
           <div class="debrief-note-card" style="grid-column: 1 / -1;">
             <p style="margin:0; font-size:0.86rem; color:var(--text-dim);">
-              <strong>${notesCount}</strong> note${notesCount > 1 ? 's' : ''} ont été rédigées ou enrichies durant cette période.
+              ${_tp(notesCount, '<strong>{count}</strong> note a été rédigée ou enrichie durant cette période.', '<strong>{count}</strong> notes ont été rédigées ou enrichies durant cette période.')}
             </p>
           </div>
         `;
@@ -1235,8 +1239,8 @@ const DebriefManager = {
           <div class="debrief-zen-icon">
             <svg class="app-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: #10b981;"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
           </div>
-          <h4 class="debrief-zen-title">Une respiration bienfaisante</h4>
-          <p class="debrief-zen-text">Aucun créneau ni tâche programmée n'ont exigé votre énergie aujourd'hui. Ces temps de pause sont essentiels pour préserver votre clarté et préparer vos prochains élans en toute sérénité.</p>
+          <h4 class="debrief-zen-title">${this.escapeHtml(_t("Une respiration bienfaisante"))}</h4>
+          <p class="debrief-zen-text">${this.escapeHtml(_t("Aucun créneau ni tâche programmée n'ont exigé votre énergie aujourd'hui. Ces temps de pause sont essentiels pour préserver votre clarté et préparer vos prochains élans en toute sérénité."))}</p>
         </div>
       `;
     }
@@ -1248,11 +1252,11 @@ const DebriefManager = {
           <div class="debrief-section-header" style="margin-top: 16px;">
             <h3 class="debrief-section-title">
               <svg class="app-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span>À poursuivre à votre rythme</span>
+              <span>${this.escapeHtml(_t("À poursuivre à votre rythme"))}</span>
             </h3>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3); font-weight:600;">${data.pendingTodayTasks.length} élément${data.pendingTodayTasks.length > 1 ? 's' : ''}</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3); font-weight:600;">${this.escapeHtml(_tp(data.pendingTodayTasks.length, '{count} élément', '{count} éléments'))}</span>
           </div>
-          <p class="debrief-pending-subtitle">Sans pression : vous pouvez clore, focaliser ou glisser doucement ces éléments vers demain.</p>
+          <p class="debrief-pending-subtitle">${this.escapeHtml(_t("Sans pression : vous pouvez clore, focaliser ou glisser doucement ces éléments vers demain."))}</p>
           <div class="debrief-pending-list">
             ${data.pendingTodayTasks.map(task => {
               const safeTaskIdJs = this.escapeHtml(String(task.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
@@ -1267,9 +1271,9 @@ const DebriefManager = {
                     ${pBadge}
                   </div>
                   <div class="debrief-pending-actions">
-                    <button type="button" class="btn btn-secondary btn-xs" onclick="DebriefManager.markPendingTaskDone('${safeTaskIdJs}')" title="Marquer comme accompli">✓ Fait</button>
-                    <button type="button" class="btn btn-secondary btn-xs" onclick="DebriefManager.postponeTaskToTomorrow('${safeTaskIdJs}')" title="Glisser à demain">📅 Glisser à demain</button>
-                    <button type="button" class="btn btn-secondary btn-xs" onclick="if(window.App) App.startFocusOn('task', '${safeTaskIdJs}')" title="Lancer une session Focus">🎯</button>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="DebriefManager.markPendingTaskDone('${safeTaskIdJs}')" title="${this.escapeHtml(_t("Marquer comme accompli"))}">${this.escapeHtml(_t("✓ Fait"))}</button>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="DebriefManager.postponeTaskToTomorrow('${safeTaskIdJs}')" title="${this.escapeHtml(_t("Glisser à demain"))}">${this.escapeHtml(_t("📅 Glisser à demain"))}</button>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="if(window.App) App.startFocusOn('task', '${safeTaskIdJs}')" title="${this.escapeHtml(_t("Lancer une session Focus"))}">🎯</button>
                   </div>
                 </div>
               `;

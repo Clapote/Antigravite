@@ -3,6 +3,9 @@
  * Minuteur immersif de concentration lié à la musique d'ambiance et aux tâches.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+
 const FocusManager = {
   MODES: {
     focus: { name: 'Focus (25m)', duration: 25 * 60, type: 'work' },
@@ -563,7 +566,7 @@ const FocusManager = {
     if (this.isRunning) return;
     if (this.totalSeconds <= 0 || this.remainingSeconds <= 0) {
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Choisissez une durée supérieure à 0 minute pour démarrer.", "warning");
+        window.App.showToast(_t("Choisissez une durée supérieure à 0 minute pour démarrer."), "warning");
       }
       return;
     }
@@ -759,11 +762,11 @@ const FocusManager = {
 
     // 2. Notification système (avec deep-link vers Focus)
     const userName = String(appSettings.userName || '').trim();
-    const congratsPrefix = userName ? `Bravo ${userName} !` : 'Bravo !';
-    const notifTitle = wasWork ? "Session Focus terminée ! 🎯" : "Pause terminée ! ☕";
+    const congratsPrefix = userName ? _t("Bravo {name} !", { name: userName }) : _t("Bravo !");
+    const notifTitle = wasWork ? _t("Session Focus terminée ! 🎯") : _t("Pause terminée ! ☕");
     const notifBody = wasWork
-      ? `${congratsPrefix} Prenez une courte pause bien méritée.`
-      : "Prêt(e) à démarrer un nouveau sprint de concentration ?";
+      ? _t("{congrats} Prenez une courte pause bien méritée.", { congrats: congratsPrefix })
+      : _t("Prêt(e) à démarrer un nouveau sprint de concentration ?");
 
     if (notifEnabled && window.AntigraviteAPI && typeof window.AntigraviteAPI.showNotification === 'function') {
       window.AntigraviteAPI.showNotification({
@@ -777,8 +780,8 @@ const FocusManager = {
       if (completedTaskId && typeof TasksManager !== 'undefined' && typeof TasksManager.toggleCompleted === 'function') {
         const foundTask = TasksManager.findTaskRecursive ? TasksManager.findTaskRecursive(TasksManager.getAll(), completedTaskId) : null;
         if (foundTask && foundTask.task && !foundTask.task.completed) {
-          window.App.showToast(`${notifTitle} Terminer « ${foundTask.task.title} » ?`, 'success', {
-            actionLabel: '✓ Marquer fait',
+          window.App.showToast(_t("{notifTitle} Terminer « {title} » ?", { notifTitle, title: foundTask.task.title }), 'success', {
+            actionLabel: _t('✓ Marquer fait'),
             onAction: () => {
               TasksManager.toggleCompleted(completedTaskId);
               this.setTarget(null, null);
@@ -811,13 +814,13 @@ const FocusManager = {
 
   updateDocumentTitle() {
     if (typeof document === 'undefined') return;
-    const modeLabel = this.isWorkSession() ? 'Focus' : 'Pause';
+    const modeLabel = this.isWorkSession() ? _t('Focus') : _t('Pause');
     document.title = `(${this.formatTime(this.remainingSeconds)}) ${modeLabel} • Antigravité`;
   },
 
   restoreDocumentTitle() {
     if (typeof document === 'undefined') return;
-    document.title = 'Antigravité';
+    document.title = _t('Antigravité - Gestion Personnelle');
   },
 
   updateDisplay() {
@@ -830,8 +833,11 @@ const FocusManager = {
     if (timeEl) timeEl.textContent = formatted;
 
     if (modeLabelEl) {
-      const modeObj = this.MODES[this.currentMode];
-      modeLabelEl.textContent = modeObj ? modeObj.name : 'Focus';
+      let label = _t('Focus');
+      if (this.currentMode === 'focus') label = _t('Focus ({mins}m)', { mins: this.workMinutes });
+      else if (this.currentMode === 'shortBreak') label = _t('Pause ({mins}m)', { mins: this.breakMinutes });
+      else if (this.MODES[this.currentMode]) label = _t(this.MODES[this.currentMode].name);
+      modeLabelEl.textContent = label;
     }
 
     if (ringEl) {
@@ -858,13 +864,13 @@ const FocusManager = {
     if (this.isRunning) {
       btnToggle.innerHTML = `
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-        <span>Mettre en pause</span>
+        <span>${this.escapeHtml(_t('Mettre en pause'))}</span>
       `;
       btnToggle.classList.add('btn-focus-running');
     } else {
       btnToggle.innerHTML = `
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span>Démarrer la session</span>
+        <span>${this.escapeHtml(_t('Démarrer la session'))}</span>
       `;
       btnToggle.classList.remove('btn-focus-running');
     }
@@ -892,7 +898,7 @@ const FocusManager = {
     const projects = (typeof StorageManager !== 'undefined' && typeof StorageManager.getProjects === 'function') ? StorageManager.getProjects() : [];
     const archivedProjectIds = new Set(projects.filter(p => p && p.archived).map(p => p.id));
 
-    let html = '<option value="">(Aucune cible liée - Focus libre)</option>';
+    let html = `<option value="">${this.escapeHtml(_t('(Aucune cible liée - Focus libre)'))}</option>`;
 
     let tasksOptions = '';
     const appendTasksRecursive = (list, prefix = '') => {
@@ -910,12 +916,12 @@ const FocusManager = {
     };
     appendTasksRecursive(tasks);
     if (tasksOptions) {
-      html += `<optgroup label="Tâches actives">${tasksOptions}</optgroup>`;
+      html += `<optgroup label="${this.escapeHtml(_t('Tâches actives'))}">${tasksOptions}</optgroup>`;
     }
 
     const activeProjects = projects.filter(p => p && !p.archived);
     if (activeProjects.length > 0) {
-      html += '<optgroup label="Projets actifs">';
+      html += `<optgroup label="${this.escapeHtml(_t('Projets actifs'))}">`;
       activeProjects.forEach(p => {
         const val = `proj::${p.id}`;
         html += `<option value="${val}" ${val === currentVal ? 'selected' : ''}>📁 ${this.escapeHtml(p.title)}</option>`;
@@ -933,11 +939,11 @@ const FocusManager = {
       return ev.start.slice(0, 10) <= todayIso && (ev.end ? ev.end.slice(0, 10) >= todayIso : ev.start.slice(0, 10) >= todayIso);
     });
     if (todayEvents.length > 0) {
-      html += '<optgroup label="Créneaux d\'aujourd\'hui">';
+      html += `<optgroup label="${this.escapeHtml(_t("Créneaux d'aujourd'hui"))}">`;
       todayEvents.forEach(ev => {
         const val = `evt::${ev.id}`;
         const t = !ev.isAllDay && ev.start.length >= 16 ? ev.start.slice(11, 16) + ' ' : '';
-        html += `<option value="${val}" ${val === currentVal ? 'selected' : ''}>📅 ${t}${this.escapeHtml(ev.title || '(Sans titre)')}</option>`;
+        html += `<option value="${val}" ${val === currentVal ? 'selected' : ''}>📅 ${t}${this.escapeHtml(ev.title || _t('(Sans titre)'))}</option>`;
       });
       html += '</optgroup>';
     }
@@ -947,10 +953,10 @@ const FocusManager = {
       .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
       .slice(0, 12);
     if (recentNotes.length > 0) {
-      html += '<optgroup label="Notes récentes">';
+      html += `<optgroup label="${this.escapeHtml(_t('Notes récentes'))}">`;
       recentNotes.forEach(n => {
         const val = `note::${n.id}`;
-        html += `<option value="${val}" ${val === currentVal ? 'selected' : ''}>📝 ${this.escapeHtml(n.title || 'Sans titre')}</option>`;
+        html += `<option value="${val}" ${val === currentVal ? 'selected' : ''}>📝 ${this.escapeHtml(n.title || _t('Sans titre'))}</option>`;
       });
       html += '</optgroup>';
     }
@@ -969,7 +975,7 @@ const FocusManager = {
     if (!select || typeof MusicManager === 'undefined') return;
 
     const currentVal = this.selectedPlaylistId || 'all';
-    select.innerHTML = '<option value="all">📁 Toutes les musiques</option>';
+    select.innerHTML = `<option value="all">${this.escapeHtml(_t('📁 Toutes les musiques'))}</option>`;
 
     if (Array.isArray(MusicManager.CATEGORIES)) {
       const icons = {
@@ -987,11 +993,12 @@ const FocusManager = {
       };
 
       const grp = document.createElement('optgroup');
-      grp.label = "Ambiances par genre";
+      grp.label = _t("Ambiances par genre");
       MusicManager.CATEGORIES.forEach(cat => {
         const opt = document.createElement('option');
         opt.value = 'preset:' + cat;
-        opt.textContent = `${icons[cat] || '📁'} ${cat}`;
+        const dispCat = cat === 'Musique personnelle' ? _t('Musique personnelle') : cat;
+        opt.textContent = `${icons[cat] || '📁'} ${dispCat}`;
         grp.appendChild(opt);
       });
       select.appendChild(grp);
@@ -999,11 +1006,11 @@ const FocusManager = {
 
     if (Array.isArray(MusicManager.playlists) && MusicManager.playlists.length > 0) {
       const grpPl = document.createElement('optgroup');
-      grpPl.label = "Playlists personnalisées";
+      grpPl.label = _t("Playlists personnalisées");
       MusicManager.playlists.forEach(pl => {
         const opt = document.createElement('option');
         opt.value = pl.id;
-        opt.textContent = `⭐ ${pl.name} (${(pl.trackIds || []).length} morceaux)`;
+        opt.textContent = `⭐ ${pl.name} (${_tp((pl.trackIds || []).length, '{count} morceau', '{count} morceaux')})`;
         grpPl.appendChild(opt);
       });
       select.appendChild(grpPl);
@@ -1024,7 +1031,8 @@ const FocusManager = {
     const nRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('notes') : -1;
     const plCount = (typeof MusicManager !== 'undefined' && Array.isArray(MusicManager.playlists)) ? MusicManager.playlists.length : 0;
     const targetSig = this.focusTarget ? `${this.focusTarget.type}:${this.focusTarget.id}` : (this.linkedTaskId || '');
-    const sig = `${tRev}:${pRev}:${eRev}:${nRev}:${plCount}:${this.currentMode}:${this.workMinutes}:${this.breakMinutes}:${this.sessionsToday}:${this.minutesToday || 0}:${this.autoMusic}:${this.shuffleMusic}:${this.specificPlaylistEnabled}:${this.selectedPlaylistId}:${targetSig}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    const sig = `${lang}:${tRev}:${pRev}:${eRev}:${nRev}:${plCount}:${this.currentMode}:${this.workMinutes}:${this.breakMinutes}:${this.sessionsToday}:${this.minutesToday || 0}:${this.autoMusic}:${this.shuffleMusic}:${this.specificPlaylistEnabled}:${this.selectedPlaylistId}:${targetSig}`;
     if (tRev !== -1 && this._lastRenderedSig === sig) return;
     this.render();
   },
@@ -1037,7 +1045,8 @@ const FocusManager = {
     const nRev = (typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function') ? StorageManager.getRevision('notes') : -1;
     const plCount = (typeof MusicManager !== 'undefined' && Array.isArray(MusicManager.playlists)) ? MusicManager.playlists.length : 0;
     const targetSig = this.focusTarget ? `${this.focusTarget.type}:${this.focusTarget.id}` : (this.linkedTaskId || '');
-    this._lastRenderedSig = `${tRev}:${pRev}:${eRev}:${nRev}:${plCount}:${this.currentMode}:${this.workMinutes}:${this.breakMinutes}:${this.sessionsToday}:${this.minutesToday || 0}:${this.autoMusic}:${this.shuffleMusic}:${this.specificPlaylistEnabled}:${this.selectedPlaylistId}:${targetSig}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    this._lastRenderedSig = `${lang}:${tRev}:${pRev}:${eRev}:${nRev}:${plCount}:${this.currentMode}:${this.workMinutes}:${this.breakMinutes}:${this.sessionsToday}:${this.minutesToday || 0}:${this.autoMusic}:${this.shuffleMusic}:${this.specificPlaylistEnabled}:${this.selectedPlaylistId}:${targetSig}`;
 
     // Mise à jour de l'état actif des groupes et boutons de tiret
     const isWork = this.isWorkSession();
@@ -1073,15 +1082,15 @@ const FocusManager = {
     // Compteur de sessions & minutes dans la carte options + compatibilité si badge présent
     const sessionsBadge = document.getElementById('focus-sessions-count-badge');
     if (sessionsBadge) {
-      sessionsBadge.textContent = `${this.sessionsToday} session${this.sessionsToday > 1 ? 's' : ''} aujourd'hui`;
+      sessionsBadge.textContent = _tp(this.sessionsToday, "{count} session aujourd'hui", "{count} sessions aujourd'hui");
     }
     const summaryText = document.getElementById('focus-daily-summary-text');
     const summaryMin = document.getElementById('focus-daily-minutes-text');
     if (summaryText) {
-      summaryText.textContent = `🎯 ${this.sessionsToday} session${this.sessionsToday > 1 ? 's' : ''} terminée${this.sessionsToday > 1 ? 's' : ''} aujourd'hui`;
+      summaryText.textContent = _tp(this.sessionsToday, "🎯 {count} session terminée aujourd'hui", "🎯 {count} sessions terminées aujourd'hui");
     }
     if (summaryMin) {
-      summaryMin.textContent = `${this.minutesToday || 0} min cumulées`;
+      summaryMin.textContent = _t("{mins} min cumulées", { mins: this.minutesToday || 0 });
     }
 
     this.populateTaskSelector();

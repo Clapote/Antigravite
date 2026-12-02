@@ -2,6 +2,9 @@
  * Antigravité - Contrôleur Principal de l'Application
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tl = (typeof _tl === 'function') ? _tl : function () { return (typeof I18nManager !== 'undefined' && typeof I18nManager.getLocale === 'function') ? I18nManager.getLocale() : 'fr-FR'; };
+
 const App = {
   currentScreen: 'home',
   APP_VERSION: '1.3.1',
@@ -66,7 +69,7 @@ const App = {
       const j = Math.floor(Math.random() * (i + 1));
       [list[i], list[j]] = [list[j], list[i]];
     }
-    return list.slice(0, count);
+    return list.slice(0, count).map(p => _t(p));
   },
 
   _yieldFrame() {
@@ -80,13 +83,23 @@ const App = {
     this._bootStartTs = Date.now();
     this._preloadedScreens = false;
     this.removePendingUpdateIndicator();
+
+    // Appliquer immédiatement la langue mémorisée avant l'affichage du Splash et des écrans
+    if (typeof StorageManager !== 'undefined' && typeof StorageManager.getSettings === 'function' && typeof I18nManager !== 'undefined') {
+      const earlySettings = StorageManager.getSettings();
+      const earlyLang = I18nManager.setLanguage((earlySettings && earlySettings.language) || 'fr');
+      if (earlyLang !== 'fr' && typeof document !== 'undefined') {
+        I18nManager.applyToDom(document.body, earlyLang);
+      }
+    }
+
     // 0. Configurer le message d'accueil dynamique sur l'écran de chargement
     this.initSplashScreen();
     this.checkForStartupUpdate();
 
     // Sélection aléatoire de 3 messages de chargement pour l'animation
     const loadingPhrases = this.getRandomLoadingPhrases(3);
-    this.updateSplashProgress(20, loadingPhrases[0], "Initialisation du moteur local & catalogue musical...");
+    this.updateSplashProgress(20, loadingPhrases[0], _t("Initialisation du moteur local & catalogue musical..."));
 
     const delayMs = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const waitUntilBootElapsed = async (targetMs) => {
@@ -114,6 +127,7 @@ const App = {
     if (typeof TrashManager !== 'undefined') TrashManager.init({ deferRender: true });
     if (typeof SearchManager !== 'undefined') SearchManager.init();
     if (typeof DebriefManager !== 'undefined') DebriefManager.init();
+    if (typeof DateTimePickerManager !== 'undefined') DateTimePickerManager.init();
 
     this.bindNavigation();
     this.bindGlobalActions();
@@ -127,7 +141,7 @@ const App = {
     this.updateDashboard();
 
     await waitUntilBootElapsed(1400);
-    this.updateSplashProgress(55, loadingPhrases[1], "Indexation des notes, récurrences & synchronisation Google...");
+    this.updateSplashProgress(55, loadingPhrases[1], _t("Indexation des notes, récurrences & synchronisation Google..."));
 
     // 2. Phase 2 du Splash (1400ms -> 2800ms) : Sync Google silencieuse, indexation mémoire, récurrences, stats & sauvegarde
     await this._yieldFrame();
@@ -177,7 +191,7 @@ const App = {
     }
 
     await waitUntilBootElapsed(2800);
-    this.updateSplashProgress(85, loadingPhrases[2], "Préparation des vues & contrôle d'intégrité...");
+    this.updateSplashProgress(85, loadingPhrases[2], _t("Préparation des vues & contrôle d'intégrité..."));
 
     // 3. Phase 3 du Splash (2800ms -> 4200ms) : Pré-rendu étalé par trames pendant que le splash reste affiché
     await this.preloadScreens();
@@ -187,8 +201,8 @@ const App = {
 
     // Étape finale : barre à 100% avec message de bienvenue
     const userName = this.getUserName();
-    const readyMessage = userName ? `Prêt ${userName} ! Bonne journée !` : "Prêt ! Bonne journée !";
-    this.updateSplashProgress(100, readyMessage, "Espace prêt !");
+    const readyMessage = userName ? _t("Prêt {name} ! Bonne journée !", { name: userName }) : _t("Prêt ! Bonne journée !");
+    this.updateSplashProgress(100, readyMessage, _t("Espace prêt !"));
 
     // Temps de lecture de la validation finale et fermeture en douceur (4200ms -> 4800ms)
     await delayMs(600);
@@ -313,7 +327,11 @@ const App = {
     if (frag && document.body && typeof document.body.appendChild === 'function') {
       document.body.appendChild(frag);
     }
-    return document.getElementById(targetId);
+    const inst = document.getElementById(targetId);
+    if (inst && typeof I18nManager !== 'undefined' && typeof I18nManager.applyToDom === 'function') {
+      I18nManager.applyToDom(inst);
+    }
+    return inst;
   },
 
   openWhatsNewModal(version = null) {
@@ -326,7 +344,7 @@ const App = {
     this._activeWhatsNewVersion = ver;
 
     const verBadge = document.getElementById('whats-new-version-badge');
-    if (verBadge) verBadge.textContent = `Version ${ver}`;
+    if (verBadge) verBadge.textContent = _t('Version {ver}', { ver });
 
     modal.classList.add('active');
     const primaryBtn = document.getElementById('btn-whats-new-close');
@@ -518,12 +536,12 @@ const App = {
 
     const badge = document.getElementById('update-prompt-version-badge');
     if (badge && updateInfo && updateInfo.version) {
-      badge.textContent = `Version ${updateInfo.version} disponible`;
+      badge.textContent = _t('Version {version} disponible', { version: updateInfo.version });
     }
 
     const notes = document.getElementById('update-prompt-notes');
     if (notes && updateInfo && updateInfo.releaseNotes) {
-      notes.textContent = updateInfo.releaseNotes;
+      notes.textContent = _t(updateInfo.releaseNotes);
     }
 
     const btnCloseX = document.getElementById('btn-update-prompt-close-x');
@@ -557,7 +575,7 @@ const App = {
         } catch (err) {
           this._promptDownloadInProgress = false;
           const label = document.getElementById('update-prompt-progress-label');
-          if (label) label.textContent = "Erreur de téléchargement. Réessayez depuis les paramètres.";
+          if (label) label.textContent = _t("Erreur de téléchargement. Réessayez depuis les paramètres.");
           setTimeout(closeModal, 2500);
         }
       });
@@ -581,7 +599,7 @@ const App = {
 
     if (bar) bar.style.width = `${pct}%`;
     if (percentEl) percentEl.textContent = `${pct} %`;
-    if (labelEl) labelEl.textContent = `Téléchargement en cours... (${pct} %)`;
+    if (labelEl) labelEl.textContent = _t('Téléchargement en cours... ({pct} %)', { pct });
   },
 
   async onPromptUpdateDownloaded() {
@@ -593,8 +611,8 @@ const App = {
 
     if (bar) bar.style.width = '100%';
     if (percentEl) percentEl.textContent = '100 %';
-    if (labelEl) labelEl.textContent = 'Téléchargement terminé !';
-    if (sublabelEl) sublabelEl.textContent = 'Installation silencieuse et redémarrage automatique en cours...';
+    if (labelEl) labelEl.textContent = _t('Téléchargement terminé !');
+    if (sublabelEl) sublabelEl.textContent = _t('Installation silencieuse et redémarrage automatique en cours...');
 
     await new Promise(r => setTimeout(r, 600));
     try {
@@ -615,7 +633,7 @@ const App = {
       dot.className = 'nav-debrief-dot';
       dot.style.backgroundColor = 'var(--accent)';
       dot.style.boxShadow = '0 0 8px var(--accent)';
-      dot.title = 'Mise à jour disponible';
+      dot.title = _t('Mise à jour disponible');
       navSettings.appendChild(dot);
     }
   },
@@ -706,13 +724,18 @@ const App = {
 
   getGreetingMessage(hours = new Date().getHours()) {
     const userName = this.getUserName();
-    const namePart = userName ? ` ${userName}` : '';
     if (hours >= 18 || hours < 5) {
-      return `Bonsoir${namePart} ! Passez une excellente soirée !`;
+      return userName
+        ? _t('Bonsoir {name} ! Passez une excellente soirée !', { name: userName })
+        : _t('Bonsoir ! Passez une excellente soirée !');
     } else if (hours >= 12 && hours < 14) {
-      return `Bonjour${namePart} ! Bon appétit et très belle journée !`;
+      return userName
+        ? _t('Bonjour {name} ! Bon appétit et très belle journée !', { name: userName })
+        : _t('Bonjour ! Bon appétit et très belle journée !');
     }
-    return `Bonjour${namePart} ! Passez une excellente journée !`;
+    return userName
+      ? _t('Bonjour {name} ! Passez une excellente journée !', { name: userName })
+      : _t('Bonjour ! Passez une excellente journée !');
   },
 
   initSplashScreen() {
@@ -789,12 +812,12 @@ const App = {
         GoogleSyncManager.syncCalendarNow(silent);
       } else {
         if (!silent && typeof this.showToast === 'function') {
-          this.showToast("Agenda actualisé", "info");
+          this.showToast(_t("Agenda actualisé"), "info");
         }
       }
     } else {
       if (!silent && typeof this.showToast === 'function') {
-        this.showToast("Agenda actualisé", "info");
+        this.showToast(_t("Agenda actualisé"), "info");
       }
     }
   },
@@ -804,6 +827,9 @@ const App = {
   },
 
   navigate(screenId) {
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.close === 'function') {
+      DateTimePickerManager.close(false);
+    }
     if (typeof window !== 'undefined' && window.NotesManager && typeof window.NotesManager.flushPendingSave === 'function') {
       window.NotesManager.flushPendingSave();
     }
@@ -862,7 +888,7 @@ const App = {
     };
     const titleEl = document.getElementById('current-screen-title');
     if (titleEl) {
-      titleEl.textContent = titles[screenId] || 'Antigravité';
+      titleEl.textContent = _t(titles[screenId] || 'Antigravité');
       if (!disableAnim) titleEl.classList.remove('title-screen-transition');
     }
 
@@ -962,6 +988,9 @@ const App = {
 
   applyAppearanceSettings(settings) {
     if (!settings) settings = StorageManager.getSettings();
+    if (typeof I18nManager !== 'undefined' && typeof I18nManager.setLanguage === 'function') {
+      I18nManager.setLanguage(settings.language || 'fr');
+    }
     const root = document.documentElement;
     const perfMode = settings.performanceMode || 'normal';
 
@@ -1471,7 +1500,7 @@ const App = {
           }
         }
 
-        const timeLabel = isAllDay ? 'Journée entière' : `${formatHM(startMin)} - ${formatHM(endMin)}`;
+        const timeLabel = isAllDay ? _t('Journée entière') : `${formatHM(startMin)} - ${formatHM(endMin)}`;
 
         // Vérifier si cet événement est en cours (si aujourd'hui)
         if (isToday && currentTotalMin >= startMin && currentTotalMin < endMin) {
@@ -1488,7 +1517,7 @@ const App = {
 
           todayEvents.push({
             id: evt.id,
-            title: evt.title || '(Sans titre)',
+            title: evt.title || _t('(Sans titre)'),
             description: evt.description || '',
             timeLabel: timeLabel,
             color: color,
@@ -1521,7 +1550,8 @@ const App = {
         if (barEl.style && barEl.style.width !== curBarWidth) barEl.style.width = curBarWidth;
         if (barEl.style && barEl.style.display !== 'block') barEl.style.display = 'block';
       }
-      if (widget.title !== 'Frise chronologique de la journée') widget.title = 'Frise chronologique de la journée';
+      const defaultProgressTitle = _t('Frise chronologique de la journée');
+      if (widget.title !== defaultProgressTitle) widget.title = defaultProgressTitle;
       if (typeof widget.removeAttribute === 'function') widget.removeAttribute('data-viewing-other-day');
       if (widget.dataset) delete widget.dataset.viewingOtherDay;
       if (widget.style && widget.style.cursor !== 'default') widget.style.cursor = 'default';
@@ -1529,7 +1559,7 @@ const App = {
       if (iconEl && iconEl.textContent !== '📅') iconEl.textContent = '📅';
       const targetD = new Date(`${activeDateStr}T00:00:00`);
       const targetLabel = !isNaN(targetD.getTime())
-        ? targetD.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+        ? targetD.toLocaleDateString(_tl(), { weekday: 'short', day: 'numeric', month: 'short' })
         : activeDateStr;
       if (timeEl && timeEl.textContent !== targetLabel) timeEl.textContent = targetLabel;
       if (percentEl) {
@@ -1540,7 +1570,7 @@ const App = {
         if (barEl.style && barEl.style.width !== '0%') barEl.style.width = '0%';
         if (barEl.style && barEl.style.display !== 'none') barEl.style.display = 'none';
       }
-      const otherTitle = `Frise du ${targetLabel} (Cliquer pour revenir à aujourd'hui)`;
+      const otherTitle = _t("Frise du {date} (Cliquer pour revenir à aujourd'hui)", { date: targetLabel });
       if (widget.title !== otherTitle) widget.title = otherTitle;
       if (typeof widget.setAttribute === 'function') widget.setAttribute('data-viewing-other-day', 'true');
       if (widget.dataset) widget.dataset.viewingOtherDay = 'true';
@@ -1607,7 +1637,7 @@ const App = {
             seg.style.opacity = '0.45';
           }
           if (typeof seg.setAttribute === 'function') {
-            seg.setAttribute('title', `${item.title} (${item.timeLabel}) - Cliquer pour ouvrir dans l'agenda`);
+            seg.setAttribute('title', _t("{title} ({time}) - Cliquer pour ouvrir dans l'agenda", { title: item.title, time: item.timeLabel }));
           }
 
           // Au survol : afficher le nom et l'heure de l'événement et afficher l'infobulle personnalisée
@@ -1667,7 +1697,7 @@ const App = {
           trackEl.appendChild(cursor);
         }
         const leftVal = `${pct}%`;
-        const titleVal = `Heure actuelle : ${String(currentH).padStart(2, '0')}:${String(currentM).padStart(2, '0')}`;
+        const titleVal = _t('Heure actuelle : {time}', { time: `${String(currentH).padStart(2, '0')}:${String(currentM).padStart(2, '0')}` });
         if (cursor.style.left !== leftVal) cursor.style.left = leftVal;
         if (typeof cursor.setAttribute === 'function' && (typeof cursor.getAttribute !== 'function' || cursor.getAttribute('title') !== titleVal)) {
           cursor.setAttribute('title', titleVal);
@@ -1701,7 +1731,7 @@ const App = {
     // Calculer la durée formatée
     let durStr = '';
     if (item.isAllDay) {
-      durStr = 'Journée entière';
+      durStr = _t('Journée entière');
     } else if (item.durationMin > 0) {
       const dh = Math.floor(item.durationMin / 60);
       const dm = item.durationMin % 60;
@@ -1709,12 +1739,12 @@ const App = {
     }
 
     const accentColor = item.color || '#38bdf8';
-    const projectName = item.projectTitle || 'Agenda';
+    const projectName = item.projectTitle || _t('Agenda');
 
     if (tooltip.style) {
       tooltip.style.borderLeftColor = accentColor;
     }
-    const safeTitle = (this.escapeHtml ? this.escapeHtml(item.title) : item.title) || '(Sans titre)';
+    const safeTitle = (this.escapeHtml ? this.escapeHtml(item.title) : item.title) || _t('(Sans titre)');
     const safeProject = this.escapeHtml ? this.escapeHtml(projectName) : projectName;
     const safeTask = item.taskTitle ? (this.escapeHtml ? this.escapeHtml(item.taskTitle) : item.taskTitle) : null;
     const safeDesc = item.description ? (this.escapeHtml ? this.escapeHtml(item.description.slice(0, 110)) : item.description.slice(0, 110)) : null;
@@ -1740,7 +1770,7 @@ const App = {
       ${safeDesc ? `
         <div class="sidebar-event-tooltip-desc">${safeDesc}</div>` : ''}
       <div class="sidebar-event-tooltip-hint">
-        <span>Cliquer pour ouvrir dans l'agenda</span>
+        <span>${_t("Cliquer pour ouvrir dans l'agenda")}</span>
       </div>
     `;
 
@@ -1825,10 +1855,10 @@ const App = {
         e.preventDefault();
         if (textarea.value && textarea.value.trim().length > 0 && typeof this.confirm === 'function') {
           const confirmed = await this.confirm({
-            title: 'Effacer le post-it rapide',
-            message: 'Voulez-vous vraiment effacer le contenu de votre pense-bête ?',
-            confirmText: 'Effacer',
-            cancelText: 'Annuler',
+            title: _t('Effacer le post-it rapide'),
+            message: _t('Voulez-vous vraiment effacer le contenu de votre pense-bête ?'),
+            confirmText: _t('Effacer'),
+            cancelText: _t('Annuler'),
             danger: true
           });
           if (!confirmed) return;
@@ -1848,7 +1878,7 @@ const App = {
         e.preventDefault();
         const text = (textarea.value || '').trim();
         if (!text) {
-          this.showToast("Le post-it est vide.", "info");
+          this.showToast(_t("Le post-it est vide."), "info");
           return;
         }
         if (typeof TasksManager !== 'undefined' && typeof TasksManager.addTask === 'function') {
@@ -1860,7 +1890,7 @@ const App = {
           if (typeof StorageManager !== 'undefined' && typeof StorageManager.saveSidebarQuickNote === 'function') {
             StorageManager.saveSidebarQuickNote('');
           }
-          this.showToast(`Tâche « ${title} » créée depuis le post-it`, 'success');
+          this.showToast(_t('Tâche « {title} » créée depuis le post-it', { title }), 'success');
         }
       });
     }
@@ -1871,12 +1901,12 @@ const App = {
         e.preventDefault();
         const text = (textarea.value || '').trim();
         if (!text) {
-          this.showToast("Le post-it est vide.", "info");
+          this.showToast(_t("Le post-it est vide."), "info");
           return;
         }
         if (typeof NotesManager !== 'undefined' && typeof NotesManager.getAll === 'function') {
           const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-          const title = (lines[0] || 'Mémo rapide').slice(0, 80);
+          const title = (lines[0] || _t('Mémo rapide')).slice(0, 80);
           const bodyHtml = text.split(/\r?\n/).map(l => `<div>${this.escapeHtml(l) || '<br>'}</div>`).join('');
           const allNotes = NotesManager.getAll();
           const newNote = {
@@ -1899,7 +1929,7 @@ const App = {
           }
           this.navigate('notes');
           if (typeof NotesManager.selectNote === 'function') NotesManager.selectNote(newNote.id);
-          this.showToast(`Note « ${title} » enregistrée`, 'success');
+          this.showToast(_t('Note « {title} » enregistrée', { title }), 'success');
         }
       });
     }
@@ -2000,12 +2030,21 @@ const App = {
         SearchManager.close();
         return;
       }
+      if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.close === 'function') {
+        DateTimePickerManager.close(false);
+      }
       overlay.classList.remove('active');
     };
 
     document.addEventListener('keydown', (e) => {
       // 1. Fermeture ordonnée couche par couche par Échap
       if (e.key === 'Escape') {
+        if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.isOpen === 'function' && DateTimePickerManager.isOpen()) {
+          e.preventDefault();
+          DateTimePickerManager.close(true);
+          return;
+        }
+
         const colorPopover = document.getElementById('custom-accent-color-popover');
         if (colorPopover && colorPopover.style.display !== 'none') {
           this.closeColorPicker(true);
@@ -2057,6 +2096,11 @@ const App = {
       // 4. Validation formulaire modale par Entrée ou Ctrl+Entrée (cible uniquement la modale au premier plan)
       const isEnter = (e.key === 'Enter' || e.code === 'Enter');
       if (isEnter) {
+        if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.isOpen === 'function' && DateTimePickerManager.isOpen()) {
+          e.preventDefault();
+          DateTimePickerManager.close(false);
+          return;
+        }
         const colorPopover = document.getElementById('custom-accent-color-popover');
         if (colorPopover && colorPopover.style.display !== 'none') {
           return;
@@ -2135,6 +2179,9 @@ const App = {
     document.querySelectorAll('.modal-overlay').forEach(overlay => {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
+          if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.wasRecentlyDismissed === 'function' && DateTimePickerManager.wasRecentlyDismissed()) {
+            return;
+          }
           closeModalOverlay(overlay);
         }
       });
@@ -2218,8 +2265,8 @@ const App = {
         iconRestore.style.display = isMaximized ? 'block' : 'none';
       }
       if (btnMax) {
-        btnMax.title = isMaximized ? 'Restaurer' : 'Agrandir';
-        btnMax.setAttribute('aria-label', isMaximized ? 'Restaurer' : 'Agrandir');
+        btnMax.title = isMaximized ? _t('Restaurer') : _t('Agrandir');
+        btnMax.setAttribute('aria-label', isMaximized ? _t('Restaurer') : _t('Agrandir'));
       }
     };
 
@@ -2266,10 +2313,10 @@ const App = {
 
   // Modale unifiée de confirmation selon la charte graphique
   confirm(options = {}) {
-    const title = typeof options === 'string' ? 'Confirmation' : (options.title || 'Confirmation');
+    const title = typeof options === 'string' ? _t('Confirmation') : (options.title || _t('Confirmation'));
     const message = typeof options === 'string' ? options : (options.message || '');
-    const confirmText = options.confirmText || 'Confirmer';
-    const cancelText = options.cancelText || 'Annuler';
+    const confirmText = options.confirmText || _t('Confirmer');
+    const cancelText = options.cancelText || _t('Annuler');
     const isDanger = options.danger !== false;
     const defaultIcon = isDanger
       ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
@@ -2341,9 +2388,9 @@ const App = {
 
   // Modale unifiée d'information / alerte selon la charte graphique
   alert(options = {}) {
-    const title = typeof options === 'string' ? 'Information' : (options.title || 'Information');
+    const title = typeof options === 'string' ? _t('Information') : (options.title || _t('Information'));
     const message = typeof options === 'string' ? options : (options.message || '');
-    const okText = options.okText || 'Compris';
+    const okText = options.okText || _t('Compris');
     const type = options.type || 'info';
     const defaultAlertIcons = {
       error: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
@@ -2413,12 +2460,12 @@ const App = {
 
   // Modale unifiée de saisie textuelle (Prompt) selon la charte graphique
   prompt(options = {}) {
-    const title = typeof options === 'string' ? 'Saisie' : (options.title || 'Saisie');
+    const title = typeof options === 'string' ? _t('Saisie') : (options.title || _t('Saisie'));
     const message = typeof options === 'string' ? options : (options.message || '');
     const defaultValue = (typeof options === 'object' && options.defaultValue !== undefined && options.defaultValue !== null) ? String(options.defaultValue) : '';
     const placeholder = (typeof options === 'object' && options.placeholder) ? options.placeholder : '';
-    const confirmText = (typeof options === 'object' && options.confirmText) ? options.confirmText : 'Valider';
-    const cancelText = (typeof options === 'object' && options.cancelText) ? options.cancelText : 'Annuler';
+    const confirmText = (typeof options === 'object' && options.confirmText) ? options.confirmText : _t('Valider');
+    const cancelText = (typeof options === 'object' && options.cancelText) ? options.cancelText : _t('Annuler');
     const defaultIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
     const icon = this.resolveDialogIcon(options.icon, defaultIcon);
 
@@ -2644,7 +2691,7 @@ const App = {
       if (customColors.length > 0) {
         customSwatchesContainer.style.display = 'flex';
         customSwatchesContainer.innerHTML = `
-          <div class="popover-section-label">Couleurs favorites</div>
+          <div class="popover-section-label">${_t('Couleurs favorites')}</div>
           <div class="popover-custom-grid">
             ${customColors.map(c => {
               const safeHex = this._normalizeHexColor(c && c.hex, '#38BDF8');
@@ -2820,12 +2867,12 @@ const App = {
       if (!rawHex.startsWith('#') && rawHex.length > 0) rawHex = '#' + rawHex;
       if (!/^#([0-9A-F]{3}|[0-9A-F]{6})$/i.test(rawHex)) {
         if (typeof this.showToast === 'function') {
-          this.showToast("Format de couleur invalide (ex: #38BDF8)", "warning");
+          this.showToast(_t("Format de couleur invalide (ex: #38BDF8)"), "warning");
         }
         return;
       }
       const hex = this._normalizeHexColor(rawHex, '#38BDF8');
-      const name = (nameInput && nameInput.value.trim()) || ('Teinte ' + hex);
+      const name = (nameInput && nameInput.value.trim()) || _t('Teinte {hex}', { hex });
       const active = this._activeColorPicker;
       this.closeColorPicker(false);
       if (active && typeof active.onApply === 'function') {
@@ -2929,7 +2976,7 @@ const App = {
     const btn = document.getElementById('btn-toggle-sidebar');
     if (btn) {
       btn.classList.toggle('collapsed', isCollapsed);
-      btn.setAttribute('title', isCollapsed ? 'Développer le volet latéral (Ctrl+B)' : 'Réduire le volet latéral (Ctrl+B)');
+      btn.setAttribute('title', isCollapsed ? _t('Développer le volet latéral (Ctrl+B)') : _t('Réduire le volet latéral (Ctrl+B)'));
       if (!btn.querySelector('svg')) {
         btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
       }
@@ -3006,16 +3053,14 @@ const App = {
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) {
       if (theme === 'dark' || theme === 'oled') {
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>Mode clair</span>';
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>${_t('Mode clair')}</span>`;
       } else {
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Mode sombre</span>';
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>${_t('Mode sombre')}</span>`;
       }
     }
   },
 
   initDashboardClock() {
-    const CLOCK_DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-    const CLOCK_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
     let elTime = null;
     let elSec = null;
     let elDate = null;
@@ -3035,8 +3080,8 @@ const App = {
 
     const update = (force = false) => {
       // Pause intelligente des mutations DOM si la fenêtre est masquée ou si l'utilisateur est sur un autre écran
-      if (typeof document !== 'undefined' && document.hidden === true) return;
-      if (this.currentScreen && this.currentScreen !== 'home') return;
+      if (typeof document !== 'undefined' && document.hidden === true && !force) return;
+      if (!force && this.currentScreen && this.currentScreen !== 'home') return;
 
       const now = new Date();
       const perfMode = getPerfMode();
@@ -3061,12 +3106,19 @@ const App = {
         elTime.textContent = minKey;
       }
 
-      const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      const locale = _tl();
+      const dateKey = `${locale}:${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
       if (force || dateKey !== lastDateKey) {
         lastDateKey = dateKey;
         elDate = resolveEl(elDate, 'dashboard-clock-date');
         if (elDate) {
-          const dateStr = `${CLOCK_DAYS[now.getDay()]} ${now.getDate()} ${CLOCK_MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+          let formatted = '';
+          try {
+            formatted = now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          } catch (_) {
+            formatted = now.toDateString();
+          }
+          const dateStr = formatted ? (formatted.charAt(0).toUpperCase() + formatted.slice(1)) : '';
           if (elDate.textContent !== dateStr) elDate.textContent = dateStr;
         }
       }
@@ -3245,6 +3297,7 @@ const App = {
       // Ne pas écraser launchOnStartup ici : le démarrage automatique est géré explicitement par setStartupSetting
       // afin d'éviter qu'une synchronisation visuelle/boot ne réinitialise le raccourci Windows.
       window.AntigraviteAPI.system.setDesktopPrefs({
+        language: settings.language || 'fr',
         runInBackgroundOnClose: settings.runInBackgroundOnClose !== false,
         backupDirectory: settings.backupDirectory || null,
         performanceMode: settings.performanceMode || 'normal',
@@ -3399,7 +3452,7 @@ const App = {
     ]
   },
 
-  getRandomGreetingQuote(moodOrPeriod = 'auto') {
+  _pickRawGreetingQuote(moodOrPeriod = 'auto') {
     let pool = [];
     if (['morning', 'lunch', 'afternoon', 'evening'].includes(moodOrPeriod)) {
       pool = this.GREETING_QUOTES[moodOrPeriod] || [];
@@ -3419,6 +3472,10 @@ const App = {
     }
     const idx = Math.floor(Math.random() * pool.length);
     return pool[idx];
+  },
+
+  getRandomGreetingQuote(moodOrPeriod = 'auto') {
+    return _t(this._pickRawGreetingQuote(moodOrPeriod));
   },
 
   updateDashboardQuote(forceNew = false) {
@@ -3441,14 +3498,18 @@ const App = {
     const currentPeriod = this.getTimeOfDayPeriod();
     const quoteKey = (mood === 'warm' || mood === 'witty' || mood === 'mixed') ? mood : `${mood}:${currentPeriod}`;
 
-    // 3. Si ni l'humeur ni la période n'ont changé et qu'on a déjà une phrase de session, la conserver
-    if (this._currentQuote && this._currentQuoteKey === quoteKey && !forceNew) {
-      subtitleEl.textContent = this._currentQuote;
+    // 3. Si ni l'humeur ni la période n'ont changé et qu'on a déjà une phrase de session, la conserver (re-traduite selon la langue active)
+    if (this._currentQuoteRaw && this._currentQuoteKey === quoteKey && !forceNew) {
+      const translated = _t(this._currentQuoteRaw);
+      this._currentQuote = translated;
+      subtitleEl.textContent = translated;
       return;
     }
 
     // 4. Sélection de la phrase adaptée à l'humeur et/ou à la période
-    const newQuote = this.getRandomGreetingQuote(mood);
+    const rawQuote = this._pickRawGreetingQuote(mood);
+    const newQuote = _t(rawQuote);
+    this._currentQuoteRaw = rawQuote;
     this._currentQuote = newQuote;
     this._currentQuoteKey = quoteKey;
     this._currentQuotePeriod = currentPeriod;
@@ -3590,8 +3651,8 @@ const App = {
         const safeIdJs = this.escapeHtml(this._escapeJsSingleQuote(e.id));
 
         return `
-          <div class="mini-agenda-allday-pill" onclick="event.stopPropagation(); AgendaManager.openEventModal('${safeIdJs}')" title="${this.escapeHtml(e.title)}${linkedTask ? ' - Tâche : ' + this.escapeHtml(linkedTask.title) : ''}" style="background: linear-gradient(135deg, ${pillColor}ee, ${pillColor}cc); border-left: 3px solid ${pillColor};">
-            ${isDone ? '<span class="mini-event-done-pill" title="Honoré">✓</span>' : ''}
+          <div class="mini-agenda-allday-pill" onclick="event.stopPropagation(); AgendaManager.openEventModal('${safeIdJs}')" title="${this.escapeHtml(e.title)}${linkedTask ? ' - ' + _t('Tâche') + ' : ' + this.escapeHtml(linkedTask.title) : ''}" style="background: linear-gradient(135deg, ${pillColor}ee, ${pillColor}cc); border-left: 3px solid ${pillColor};">
+            ${isDone ? `<span class="mini-event-done-pill" title="${_t('Honoré')}">✓</span>` : ''}
             <span class="mini-allday-title mini-agenda-allday-pill-title">${this.escapeHtml(e.title)}</span>
           </div>
         `;
@@ -3599,7 +3660,7 @@ const App = {
 
       alldayBarHtml = `
         <div class="mini-agenda-allday-bar">
-          <span class="mini-agenda-allday-tag">Toute la journée</span>
+          <span class="mini-agenda-allday-tag">${_t('Toute la journée')}</span>
           <div class="mini-agenda-allday-pills">
             ${pills}
           </div>
@@ -3676,7 +3737,7 @@ const App = {
         nowTopPx = ((currentTotalMin - startTotalMin) / 60) * hourHeight;
         const nowTimeStr = `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')}`;
         nowLineHtml = `
-          <div class="mini-agenda-now-line" style="top: ${nowTopPx}px;" title="Heure actuelle : ${nowTimeStr}">
+          <div class="mini-agenda-now-line" style="top: ${nowTopPx}px;" title="${_t('Heure actuelle : {time}', { time: nowTimeStr })}">
             <div class="mini-agenda-now-dot"></div>
             <div class="mini-agenda-now-time">${nowTimeStr}</div>
           </div>
@@ -3751,16 +3812,16 @@ const App = {
 
       const startTime = e.start && e.start.length >= 16 ? e.start.slice(11, 16) : '';
       const endTime = e.end && e.end.length >= 16 ? e.end.slice(11, 16) : '';
-      const timeStr = (startTime && endTime) ? `${startTime} - ${endTime}` : (startTime || 'Créneau');
+      const timeStr = (startTime && endTime) ? `${startTime} - ${endTime}` : (startTime || _t('Créneau'));
 
       const isCompact = heightPx < 26;
-      const tooltip = `${this.escapeHtml(e.title)} (${timeStr})${linkedTask ? ' - Tâche : ' + this.escapeHtml(linkedTask.title) : ''}${e.noteId ? ' • Note liée' : ''}`;
+      const tooltip = `${this.escapeHtml(e.title)} (${timeStr})${linkedTask ? ' - ' + _t('Tâche') + ' : ' + this.escapeHtml(linkedTask.title) : ''}${e.noteId ? ' • ' + _t('Note liée') : ''}`;
 
       let innerContent = '';
       if (isCompact) {
         innerContent = `
           <div class="mini-event-row compact">
-            ${isDone ? '<span class="mini-event-done-pill" title="Honoré">✓</span>' : ''}
+            ${isDone ? `<span class="mini-event-done-pill" title="${_t('Honoré')}">✓</span>` : ''}
             <span class="mini-event-time-pill">${startTime}</span>
             <span class="mini-event-title compact">${this.escapeHtml(e.title)}</span>
           </div>
@@ -3770,7 +3831,7 @@ const App = {
           <div class="mini-event-row standard">
             <div class="mini-event-header">
               <span class="mini-event-time-pill">${timeStr}</span>
-              ${isDone ? '<span class="mini-event-done-pill" title="Créneau honoré">✓</span>' : ''}
+              ${isDone ? `<span class="mini-event-done-pill" title="${_t('Créneau honoré')}">✓</span>` : ''}
             </div>
             <div class="mini-event-title standard">${this.escapeHtml(e.title)}</div>
           </div>
@@ -3916,13 +3977,18 @@ const App = {
     const panelPlanned = document.getElementById('dashboard-planned-tasks');
     if (panelPlanned) {
       if (plannedTodayList.length === 0) {
+        const safeTodayJs = this.escapeHtml(todayStr);
         panelPlanned.innerHTML = `
           <div class="dashboard-empty-hint dashboard-empty-state">
             <div class="dashboard-empty-icon">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
-            <div class="dashboard-empty-title">Esprit libre</div>
-            <div class="dashboard-empty-text">Aucune tâche planifiée pour aujourd'hui. Profitez de votre journée.</div>
+            <div class="dashboard-empty-title">${_t('Esprit libre')}</div>
+            <div class="dashboard-empty-text">${_t("Aucune tâche planifiée pour aujourd'hui. Profitez de votre journée.")}</div>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 8px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px;" onclick="if (window.TasksManager) TasksManager.openTaskModal(null, null, { plannedDate: '${safeTodayJs}T09:00' });">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              ${_t("Planifier aujourd'hui")}
+            </button>
           </div>
         `;
       } else {
@@ -3933,16 +3999,16 @@ const App = {
           const safeTaskIdJs = this.escapeHtml(this._escapeJsSingleQuote(t.id));
           const safeNoteIdJs = t.noteId ? this.escapeHtml(this._escapeJsSingleQuote(t.noteId)) : '';
           const projectBorder = safeProjColor ? `border-left: 3.5px solid ${safeProjColor};` : '';
-          const projectBadge = (proj && safeProjColor) ? `<span class="badge" style="font-size:0.68rem; padding:1px 6px; border-radius:4px; border:1px solid ${safeProjColor}60; color:${safeProjColor}; background-color:${safeProjColor}1c; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${safeProjIdJs}');" title="Ouvrir le projet : ${this.escapeHtml(proj.title)}"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${safeProjColor}; margin-right:4px;"></span>${this.escapeHtml(proj.title)}</span>` : '';
+          const projectBadge = (proj && safeProjColor) ? `<span class="badge" style="font-size:0.68rem; padding:1px 6px; border-radius:4px; border:1px solid ${safeProjColor}60; color:${safeProjColor}; background-color:${safeProjColor}1c; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${safeProjIdJs}');" title="${_t('Ouvrir le projet : {title}', { title: this.escapeHtml(proj.title) })}"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${safeProjColor}; margin-right:4px;"></span>${this.escapeHtml(proj.title)}</span>` : '';
           return `
             <div class="dashboard-item dashboard-task-item" style="${projectBorder}">
               <div class="dashboard-item-main">
-                <input type="checkbox" class="dashboard-task-checkbox" ${t.completed ? 'checked' : ''} onclick="event.stopPropagation();" onchange="if (window.TasksManager) { TasksManager.toggleCompleted('${safeTaskIdJs}'); if (window.App && typeof window.App.renderDashboard === 'function') window.App.renderDashboard(); }" title="${t.completed ? 'Marquer comme non terminée' : 'Marquer comme terminée'}" aria-label="Marquer cette tâche comme terminée">
+                <input type="checkbox" class="dashboard-task-checkbox" ${t.completed ? 'checked' : ''} onclick="event.stopPropagation();" onchange="if (window.TasksManager) { TasksManager.toggleCompleted('${safeTaskIdJs}'); if (window.App && typeof window.App.renderDashboard === 'function') window.App.renderDashboard(); }" title="${t.completed ? _t('Marquer comme non terminée') : _t('Marquer comme terminée')}" aria-label="${_t('Marquer cette tâche comme terminée')}">
                 <span class="dashboard-item-title" onclick="TasksManager.openTaskModal('${safeTaskIdJs}')" title="${this.escapeHtml(t.title)}">${this.escapeHtml(t.title)}</span>
               </div>
               <div class="dashboard-item-meta" style="display:flex; align-items:center; gap:5px;">
-                ${safeNoteIdJs ? `<button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.openNoteFromDashboard('${safeNoteIdJs}');" title="Ouvrir la note liée">📝</button>` : ''}
-                <button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.startFocusOn('task', '${safeTaskIdJs}');" title="Démarrer une session Focus sur cette tâche">🎯</button>
+                ${safeNoteIdJs ? `<button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.openNoteFromDashboard('${safeNoteIdJs}');" title="${_t('Ouvrir la note liée')}">📝</button>` : ''}
+                <button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.startFocusOn('task', '${safeTaskIdJs}');" title="${_t('Démarrer une session Focus sur cette tâche')}">🎯</button>
                 ${projectBadge}
                 ${typeof TasksManager !== 'undefined' && typeof TasksManager.getPriorityBadge === 'function' ? TasksManager.getPriorityBadge(t.priority) : ''}
               </div>
@@ -3974,11 +4040,11 @@ const App = {
             <div class="dashboard-empty-icon">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </div>
-            <div class="dashboard-empty-title">Temps libre</div>
-            <div class="dashboard-empty-text">Aucun créneau réservé pour aujourd'hui. Votre journée respire.</div>
+            <div class="dashboard-empty-title">${_t('Temps libre')}</div>
+            <div class="dashboard-empty-text">${_t("Aucun créneau réservé pour aujourd'hui. Votre journée respire.")}</div>
             <button class="btn btn-secondary btn-sm" style="margin-top: 8px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px;" onclick="AgendaManager.openEventModal()">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Planifier un créneau
+              ${_t('Planifier un créneau')}
             </button>
           </div>
         `;
@@ -4010,17 +4076,17 @@ const App = {
 
           let timeBadge = '';
           if (e.isAllDay) {
-            timeBadge = isMultiDay ? 'Journée (multi-j)' : 'Journée';
+            timeBadge = isMultiDay ? _t('Journée (multi-j)') : _t('Journée');
           } else if (isMultiDay) {
             if (todayStr === startDay) {
               timeBadge = `${startTime} ➔`;
             } else if (todayStr === endDay) {
               timeBadge = `➔ ${endTime}`;
             } else {
-              timeBadge = 'Journée cont.';
+              timeBadge = _t('Journée cont.');
             }
           } else {
-            timeBadge = startTime && endTime ? `${startTime} - ${endTime}` : (startTime || 'Journée');
+            timeBadge = startTime && endTime ? `${startTime} - ${endTime}` : (startTime || _t('Journée'));
           }
           const rawDotColor = (linkedProj && linkedProj.color) ? linkedProj.color : (isGoogle ? '#3b82f6' : '#8b5cf6');
           const dotColor = this._sanitizeCssColor(rawDotColor, '#8b5cf6');
@@ -4033,16 +4099,16 @@ const App = {
             <div class="dashboard-item dashboard-event-item${isDone ? ' is-done' : ''}">
               <div class="dashboard-item-main">
                 <span class="dashboard-item-dot" style="background-color:${dotColor}; box-shadow:0 0 6px ${dotColor};"></span>
-                <span class="dashboard-item-title" onclick="AgendaManager.openEventModal('${safeEventIdJs}')" title="${this.escapeHtml(e.title)}">${isDone ? '<span style="color:#10b981;font-weight:700;margin-right:4px;" title="Honoré / Terminé">✓</span>' : ''}${this.escapeHtml(e.title)}</span>
+                <span class="dashboard-item-title" onclick="AgendaManager.openEventModal('${safeEventIdJs}')" title="${this.escapeHtml(e.title)}">${isDone ? `<span style="color:#10b981;font-weight:700;margin-right:4px;" title="${_t('Honoré / Terminé')}">✓</span>` : ''}${this.escapeHtml(e.title)}</span>
               </div>
               <div class="dashboard-item-meta" style="display:flex; align-items:center; gap:5px;">
-                ${safeTaskIdJs ? `<button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); if (window.TasksManager) TasksManager.openTaskModal('${safeTaskIdJs}');" title="Ouvrir la tâche liée">✅</button>` : ''}
-                ${safeNoteIdJs ? `<button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.openNoteFromDashboard('${safeNoteIdJs}');" title="Ouvrir la note liée">📝</button>` : ''}
-                <button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.startFocusOn('event', '${safeEventIdJs}');" title="Lancer une session Focus sur ce créneau">🎯</button>
+                ${safeTaskIdJs ? `<button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); if (window.TasksManager) TasksManager.openTaskModal('${safeTaskIdJs}');" title="${_t('Ouvrir la tâche liée')}">✅</button>` : ''}
+                ${safeNoteIdJs ? `<button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.openNoteFromDashboard('${safeNoteIdJs}');" title="${_t('Ouvrir la note liée')}">📝</button>` : ''}
+                <button type="button" class="btn-icon-subtle dashboard-quick-btn" onclick="event.stopPropagation(); App.startFocusOn('event', '${safeEventIdJs}');" title="${_t('Lancer une session Focus sur ce créneau')}">🎯</button>
                 <span class="dashboard-source-pill ${isGoogle ? 'pill-google' : 'pill-antigravite'}">
                   ${isGoogle ? '<span class="source-icon">' + this.getSvgIcon('globe', 12) + '</span> Google' : '<img src="./assets/icon.png" class="antigravite-symbol-icon" alt=""> Antigravité'}
                 </span>
-                <span class="dashboard-time-badge" title="Créneau horaire : ${safeTimeBadge}"><span class="badge-time-icon">${this.getSvgIcon('clock', 12)}</span> <span class="badge-time-text">${safeTimeBadge}</span></span>
+                <span class="dashboard-time-badge" title="${_t('Créneau horaire : {time}', { time: safeTimeBadge })}"><span class="badge-time-icon">${this.getSvgIcon('clock', 12)}</span> <span class="badge-time-text">${safeTimeBadge}</span></span>
               </div>
             </div>
           `;
@@ -4059,8 +4125,12 @@ const App = {
             <div class="dashboard-empty-icon">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
             </div>
-            <div class="dashboard-empty-title">Page blanche</div>
-            <div class="dashboard-empty-text">Aucune note enregistrée. Notez vos idées et inspirations quand vous le souhaitez.</div>
+            <div class="dashboard-empty-title">${_t('Page blanche')}</div>
+            <div class="dashboard-empty-text">${_t('Aucune note enregistrée. Notez vos idées et inspirations quand vous le souhaitez.')}</div>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 8px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px;" onclick="App.navigate('notes'); if (window.NotesManager && typeof NotesManager.createNewNote === 'function') NotesManager.createNewNote();">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              ${_t('Créer une note')}
+            </button>
           </div>
         `;
       } else {
@@ -4085,7 +4155,7 @@ const App = {
           const dateObj = new Date(n.updatedAt || n.createdAt);
           const isTodayNote = !isNaN(dateObj.getTime()) && this.formatLocalYMD(dateObj) === todayStr;
           const timeFormatted = !isNaN(dateObj.getTime()) 
-            ? (isTodayNote ? `Aujourd'hui à ${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}` : dateObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))
+            ? (isTodayNote ? _t("Aujourd'hui à {time}", { time: `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}` }) : dateObj.toLocaleDateString(_tl(), { day: 'numeric', month: 'short' }))
             : '';
 
           const proj = (n.projectId || n.linkedProjectId) ? projectById.get(n.projectId || n.linkedProjectId) : null;
@@ -4096,17 +4166,17 @@ const App = {
           const effectiveEvtId = linkedEvt ? linkedEvt.id : (n.linkedEventId || '');
           const safeLinkedEventIdJs = effectiveEvtId ? this.escapeHtml(this._escapeJsSingleQuote(effectiveEvtId)) : '';
           const projectBorder = safeProjColor ? `border-left: 3.5px solid ${safeProjColor};` : '';
-          const projectBadge = (proj && safeProjColor) ? `<span class="badge" style="font-size:0.68rem; padding:1px 6px; border-radius:4px; border:1px solid ${safeProjColor}60; color:${safeProjColor}; background-color:${safeProjColor}1c; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${safeProjIdJs}');" title="Ouvrir le projet : ${this.escapeHtml(proj.title)}"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${safeProjColor}; margin-right:4px;"></span>${this.escapeHtml(proj.title)}</span>` : '';
+          const projectBadge = (proj && safeProjColor) ? `<span class="badge" style="font-size:0.68rem; padding:1px 6px; border-radius:4px; border:1px solid ${safeProjColor}60; color:${safeProjColor}; background-color:${safeProjColor}1c; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.navigate('projects'); if (window.ProjectsManager) ProjectsManager.openProjectDetailModal('${safeProjIdJs}');" title="${_t('Ouvrir le projet : {title}', { title: this.escapeHtml(proj.title) })}"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${safeProjColor}; margin-right:4px;"></span>${this.escapeHtml(proj.title)}</span>` : '';
 
           return `
             <div class="dashboard-item dashboard-note-item" style="${projectBorder}">
               <div class="dashboard-item-main" style="flex-direction:column; align-items:flex-start; gap:2px;">
                 <div style="display:flex; align-items:center; gap:6px; width:100%; min-width:0;">
                   <span class="dashboard-item-icon">${this.getSvgIcon('note', 14)}</span>
-                  <span class="dashboard-item-title" onclick="App.openNoteFromDashboard('${safeNoteIdJs}')" title="${this.escapeHtml(n.title || 'Note sans titre')}">
-                    ${this.escapeHtml(n.title || 'Note sans titre')}
+                  <span class="dashboard-item-title" onclick="App.openNoteFromDashboard('${safeNoteIdJs}')" title="${this.escapeHtml(n.title || _t('Note sans titre'))}">
+                    ${this.escapeHtml(n.title || _t('Note sans titre'))}
                   </span>
-                  ${safeLinkedEventIdJs ? '<span title="Liée à un créneau d\'agenda (cliquer pour voir)" style="color:var(--accent); display:inline-flex; align-items:center; flex-shrink:0; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.openEventFromDashboard(\'' + safeLinkedEventIdJs + '\');">' + this.getSvgIcon('calendar', 12) + '</span>' : ''}
+                  ${safeLinkedEventIdJs ? `<span title="${_t("Liée à un créneau d'agenda (cliquer pour voir)")}" style="color:var(--accent); display:inline-flex; align-items:center; flex-shrink:0; cursor:pointer;" onclick="event.stopPropagation(); if (window.App) window.App.openEventFromDashboard('${safeLinkedEventIdJs}');">${this.getSvgIcon('calendar', 12)}</span>` : ''}
                 </div>
                 ${preview ? `<div class="dashboard-note-preview" style="font-size:0.76rem; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; width:100%;">${this.escapeHtml(preview)}</div>` : ''}
               </div>

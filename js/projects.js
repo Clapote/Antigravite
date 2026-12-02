@@ -3,6 +3,9 @@
  * Gestion simple, épurée et visuelle des projets personnels.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+var _tp = (typeof _tp === 'function') ? _tp : function (c, sFr, pFr, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.tp === 'function') return I18nManager.tp(c, sFr, pFr, v); var r = (Math.abs(Number(c) || 0) >= 2) ? (pFr || sFr) : sFr; var m = Object.assign({ count: c }, v || {}); return r.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (m[k] !== undefined && m[k] !== null) ? String(m[k]) : _; }); };
+
 const ProjectsManager = {
   viewMode: (typeof localStorage !== 'undefined' && localStorage.getItem('antigravite_project_view')) || 'grid',
   currentFilter: 'active',
@@ -257,8 +260,8 @@ const ProjectsManager = {
     if (!btn) return;
     this._pruneCollapsedFamilies();
     const hasCollapsed = this.collapsedFamilies.size > 0;
-    const label = hasCollapsed ? 'Tout déplier' : 'Tout replier';
-    const title = hasCollapsed ? "Tout déplier dans l'arborescence" : "Tout replier au premier niveau";
+    const label = hasCollapsed ? _t('Tout déplier') : _t('Tout replier');
+    const title = hasCollapsed ? _t("Tout déplier dans l'arborescence") : _t("Tout replier au premier niveau");
     const icon = hasCollapsed
       ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
       : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
@@ -277,7 +280,7 @@ const ProjectsManager = {
     this.render();
     this.updateToggleCollapseButton();
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Tous les projets ont été dépliés", 'info');
+      window.App.showToast(_t("Tous les projets ont été dépliés"), 'info');
     }
   },
 
@@ -295,7 +298,7 @@ const ProjectsManager = {
     this.render();
     this.updateToggleCollapseButton();
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Tous les sous-projets ont été repliés", 'info');
+      window.App.showToast(_t("Tous les sous-projets ont été repliés"), 'info');
     }
   },
 
@@ -317,14 +320,14 @@ const ProjectsManager = {
       let ok = true;
       if (typeof App !== 'undefined' && typeof App.confirm === 'function') {
         ok = await App.confirm({
-          title: "Archiver le projet et ses sous-projets",
-          message: `Voulez-vous archiver le projet « ${target.title} » et ses ${subprojectIds.length} sous-projet(s) ?\n\nLeurs tâches actives seront masquées sans être supprimées. Vos notes resteront consultables et les événements d'agenda inchangés.`,
-          confirmText: "Archiver la branche",
+          title: _t("Archiver le projet et ses sous-projets"),
+          message: _t("Voulez-vous archiver le projet « {title} » et ses {count} sous-projet(s) ?\n\nLeurs tâches actives seront masquées sans être supprimées. Vos notes resteront consultables et les événements d'agenda inchangés.", { title: target.title, count: subprojectIds.length }),
+          confirmText: _t("Archiver la branche"),
           danger: false,
           icon: "📦"
         });
       } else if (typeof confirm === 'function') {
-        ok = confirm(`Archiver « ${target.title} » et ses ${subprojectIds.length} sous-projets ?`);
+        ok = confirm(_t("Archiver « {title} » et ses {count} sous-projets ?", { title: target.title, count: subprojectIds.length }));
       }
       if (!ok) return;
     }
@@ -340,7 +343,7 @@ const ProjectsManager = {
 
     this.saveAll(projects);
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
-      App.showToast(subprojectIds.length > 0 ? "Projet et sous-projets archivés" : "Projet archivé", "info");
+      App.showToast(subprojectIds.length > 0 ? _t("Projet et sous-projets archivés") : _t("Projet archivé"), "info");
     }
   },
 
@@ -389,7 +392,7 @@ const ProjectsManager = {
     this.saveAll(projects);
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
       App.showToast(
-        restoredAncestorIds.length > 0 ? "Projet, branche parente et tâches réactivés" : "Projet et tâches réactivés",
+        restoredAncestorIds.length > 0 ? _t("Projet, branche parente et tâches réactivés") : _t("Projet et tâches réactivés"),
         "success"
       );
     }
@@ -460,7 +463,7 @@ const ProjectsManager = {
     if (typeof window !== 'undefined' && window.App) {
       if (typeof window.App.triggerHapticFeedback === 'function') window.App.triggerHapticFeedback();
       if (typeof window.App.showToast === 'function') {
-        window.App.showToast(`« ${source.title} » imbriqué dans « ${target.title} »`, "success");
+        window.App.showToast(_t("« {source} » imbriqué dans « {target} »", { source: source.title, target: target.title }), "success");
       }
     }
     return true;
@@ -485,7 +488,7 @@ const ProjectsManager = {
       if (typeof window.App.triggerHapticFeedback === 'function') window.App.triggerHapticFeedback();
       if (typeof window.App.showToast === 'function') {
         window.App.showToast(
-          proj.parentProjectId ? "Sous-projet remonté d'un niveau" : "Projet placé au niveau principal (racine)",
+          proj.parentProjectId ? _t("Sous-projet remonté d'un niveau") : _t("Projet placé au niveau principal (racine)"),
           "info"
         );
       }
@@ -520,7 +523,7 @@ const ProjectsManager = {
       window.App.triggerHapticFeedback();
     }
     if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Ordre des projets mis à jour", "info");
+      window.App.showToast(_t("Ordre des projets mis à jour"), "info");
     }
     return true;
   },
@@ -544,7 +547,7 @@ const ProjectsManager = {
     const safeTitle = (projectData && typeof projectData.title === 'string') ? projectData.title.trim() : '';
     if (!safeTitle) {
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Le nom du projet est requis.", "warning");
+        window.App.showToast(_t("Le nom du projet est requis."), "warning");
       }
       return null;
     }
@@ -562,7 +565,7 @@ const ProjectsManager = {
     };
     projects.push(newProj);
     this.saveAll(projects);
-    if (window.App) window.App.showToast(validParent ? "Sous-projet créé avec succès" : "Projet créé avec succès", "success");
+    if (window.App) window.App.showToast(validParent ? _t("Sous-projet créé avec succès") : _t("Projet créé avec succès"), "success");
     return newProj;
   },
 
@@ -574,7 +577,7 @@ const ProjectsManager = {
     const nextTitle = updatedData && updatedData.title !== undefined ? String(updatedData.title).trim() : p.title;
     if (!nextTitle) {
       if (window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Le nom du projet est requis.", "warning");
+        window.App.showToast(_t("Le nom du projet est requis."), "warning");
       }
       return false;
     }
@@ -592,7 +595,7 @@ const ProjectsManager = {
     p.updatedAt = new Date().toISOString();
 
     this.saveAll(projects);
-    if (window.App) window.App.showToast("Projet mis à jour", "info");
+    if (window.App) window.App.showToast(_t("Projet mis à jour"), "info");
     return true;
   },
 
@@ -655,11 +658,12 @@ const ProjectsManager = {
       }
     }
 
+    let trashRecord = null;
     if (projectToDelete && typeof TrashManager !== 'undefined' && typeof TrashManager.moveToTrash === 'function') {
       const trashPayload = Object.assign({}, projectToDelete, {
         _deletedMeta: { childProjectIds, linkedTaskIds, linkedNoteIds, linkedEventIds }
       });
-      TrashManager.moveToTrash('project', trashPayload);
+      trashRecord = TrashManager.moveToTrash('project', trashPayload);
     }
 
     const fallbackParentId = projectToDelete ? (projectToDelete.parentProjectId || null) : null;
@@ -671,7 +675,16 @@ const ProjectsManager = {
     if (window.NotesManager && typeof window.NotesManager.populateProjectFilter === 'function') {
       window.NotesManager.populateProjectFilter();
     }
-    if (window.App) window.App.showToast("Projet déplacé dans la corbeille", "info");
+    if (window.App) {
+      const undoOpts = (trashRecord && typeof TrashManager !== 'undefined' && typeof TrashManager.buildUndoToastOptions === 'function')
+        ? TrashManager.buildUndoToastOptions(trashRecord, _t('Projet restauré'), () => {
+            if (window.NotesManager && typeof window.NotesManager.populateProjectFilter === 'function') {
+              window.NotesManager.populateProjectFilter();
+            }
+          })
+        : {};
+      window.App.showToast(_t("Projet déplacé dans la corbeille"), "info", undoOpts);
+    }
   },
 
   // Calcul du taux d'avancement pour un projet
@@ -909,62 +922,62 @@ const ProjectsManager = {
     const parentColor = (parentProject && parentProject.color) ? parentProject.color : 'var(--accent)';
     const isArchived = Boolean(p.archived);
     const archivedBadgeHtml = isArchived
-      ? `<span class="project-archived-pill" style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.2); color: var(--text-dim);" title="Ce projet est archivé"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Archivé</span>`
+      ? `<span class="project-archived-pill" style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.2); color: var(--text-dim);" title="${this.escapeHtml(_t("Ce projet est archivé"))}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>${this.escapeHtml(_t("Archivé"))}</span>`
       : '';
     const subBadgeHtml = parentProject
-      ? `<button type="button" class="project-parent-pill" style="border-color: ${this._colorWithAlpha(parentColor, 0.35, 'var(--border-color)')};" title="Sous-projet de ${this.escapeHtml(parentProject.title)} — Cliquer pour ouvrir le parent" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${parentProject.id}')"><span class="project-parent-dot" style="background-color: ${parentColor};"></span><span>${this.escapeHtml(parentProject.title)}</span></button>`
+      ? `<button type="button" class="project-parent-pill" style="border-color: ${this._colorWithAlpha(parentColor, 0.35, 'var(--border-color)')};" title="${this.escapeHtml(_t("Sous-projet de {title} — Cliquer pour ouvrir le parent", { title: parentProject.title }))}" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${parentProject.id}')"><span class="project-parent-dot" style="background-color: ${parentColor};"></span><span>${this.escapeHtml(parentProject.title)}</span></button>`
       : '';
     const childrenBadgeHtml = childrenCount > 0
       ? (isList
-          ? `<button type="button" class="project-subcount-pill project-family-toggle-pill ${isCollapsedFamily ? 'is-collapsed' : ''}" style="cursor: pointer;" title="${isCollapsedFamily ? 'Afficher les sous-projets' : 'Masquer les sous-projets'}" onclick="event.stopPropagation(); ProjectsManager.toggleFamilyCollapse('${p.id}')"><svg class="project-family-chevron ${isCollapsedFamily ? 'is-collapsed' : ''}" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle; transition: transform var(--transition-fast); transform: ${isCollapsedFamily ? 'rotate(-90deg)' : 'rotate(0deg)'};"><polyline points="6 9 12 15 18 9"/></svg><span>${childrenCount} sous-projet${childrenCount > 1 ? 's' : ''}</span></button>`
-          : `<span class="project-subcount-pill" title="${childrenCount} sous-projet(s) imbriqué(s)">↳ ${childrenCount} sous-projet${childrenCount > 1 ? 's' : ''}</span>`
+          ? `<button type="button" class="project-subcount-pill project-family-toggle-pill ${isCollapsedFamily ? 'is-collapsed' : ''}" style="cursor: pointer;" title="${this.escapeHtml(isCollapsedFamily ? _t('Afficher les sous-projets') : _t('Masquer les sous-projets'))}" onclick="event.stopPropagation(); ProjectsManager.toggleFamilyCollapse('${p.id}')"><svg class="project-family-chevron ${isCollapsedFamily ? 'is-collapsed' : ''}" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle; transition: transform var(--transition-fast); transform: ${isCollapsedFamily ? 'rotate(-90deg)' : 'rotate(0deg)'};"><polyline points="6 9 12 15 18 9"/></svg><span>${this.escapeHtml(_tp(childrenCount, '{count} sous-projet', '{count} sous-projets'))}</span></button>`
+          : `<span class="project-subcount-pill" title="${this.escapeHtml(_t('{count} sous-projet(s) imbriqué(s)', { count: childrenCount }))}">↳ ${this.escapeHtml(_tp(childrenCount, '{count} sous-projet', '{count} sous-projets'))}</span>`
         )
       : '';
     const familyToggleBtnHtml = (isFamilyParent && childrenCount > 0)
-      ? `<button type="button" class="project-family-toggle-btn ${isCollapsedFamily ? 'is-collapsed' : ''}" title="${isCollapsedFamily ? 'Afficher' : 'Masquer'} les sous-projets" aria-expanded="${!isCollapsedFamily}" onclick="event.stopPropagation(); ProjectsManager.toggleFamilyCollapse('${p.id}')"><svg class="project-family-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg><span>${childrenCount} sous-projet${childrenCount > 1 ? 's' : ''}</span></button>`
+      ? `<button type="button" class="project-family-toggle-btn ${isCollapsedFamily ? 'is-collapsed' : ''}" title="${this.escapeHtml(isCollapsedFamily ? _t('Afficher les sous-projets') : _t('Masquer les sous-projets'))}" aria-expanded="${!isCollapsedFamily}" onclick="event.stopPropagation(); ProjectsManager.toggleFamilyCollapse('${p.id}')"><svg class="project-family-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg><span>${this.escapeHtml(_tp(childrenCount, '{count} sous-projet', '{count} sous-projets'))}</span></button>`
       : '';
     const promoteBtnHtml = (!isArchived && level > 0)
-      ? `<button class="btn-icon btn-action-promote" title="Remonter d'un niveau" onclick="event.stopPropagation(); ProjectsManager.unNestProject('${p.id}', false)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>`
+      ? `<button class="btn-icon btn-action-promote" title="${this.escapeHtml(_t("Remonter d'un niveau"))}" onclick="event.stopPropagation(); ProjectsManager.unNestProject('${p.id}', false)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>`
       : '';
     const addSubBtnHtml = !isArchived
-      ? `<button class="btn-icon btn-action-add" title="Ajouter un sous-projet" onclick="event.stopPropagation(); ProjectsManager.openProjectModal(null, '${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>`
+      ? `<button class="btn-icon btn-action-add" title="${this.escapeHtml(_t("Ajouter un sous-projet"))}" onclick="event.stopPropagation(); ProjectsManager.openProjectModal(null, '${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>`
       : '';
     const archiveActionBtnHtml = isArchived
-      ? `<button class="btn-icon" title="Désarchiver le projet" onclick="event.stopPropagation(); ProjectsManager.unarchiveProject('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>`
-      : `<button class="btn-icon" title="Archiver le projet" onclick="event.stopPropagation(); ProjectsManager.archiveProject('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg></button>`;
+      ? `<button class="btn-icon" title="${this.escapeHtml(_t("Désarchiver le projet"))}" onclick="event.stopPropagation(); ProjectsManager.unarchiveProject('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>`
+      : `<button class="btn-icon" title="${this.escapeHtml(_t("Archiver le projet"))}" onclick="event.stopPropagation(); ProjectsManager.archiveProject('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg></button>`;
     const parentRibbonHtml = (level > 0 && parentProject)
-      ? `<div class="project-parent-ribbon" style="background-color: ${parentColor};" title="Rattaché à ${this.escapeHtml(parentProject.title)}"></div>`
+      ? `<div class="project-parent-ribbon" style="background-color: ${parentColor};" title="${this.escapeHtml(_t("Rattaché à {title}", { title: parentProject.title }))}"></div>`
       : '';
 
     const notesIconHtml = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`;
-    const editBtnHtml = `<button class="btn-icon" title="Modifier" onclick="event.stopPropagation(); ProjectsManager.openProjectModal('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>`;
-    const deleteBtnHtml = `<button class="btn-icon" title="Supprimer" onclick="event.stopPropagation(); ProjectsManager.deleteProject('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`;
+    const editBtnHtml = `<button class="btn-icon" title="${this.escapeHtml(_t("Modifier"))}" onclick="event.stopPropagation(); ProjectsManager.openProjectModal('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>`;
+    const deleteBtnHtml = `<button class="btn-icon" title="${this.escapeHtml(_t("Supprimer"))}" onclick="event.stopPropagation(); ProjectsManager.deleteProject('${p.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`;
 
     if (isList) {
       card.className = `project-card project-row draggable-item ${level > 0 ? 'is-subproject' : ''} ${isArchived ? 'is-archived' : ''}`;
       card.dataset.dropAxis = 'y';
       card.innerHTML = `
-        <div class="project-drag-handle" title="Glisser sur le centre d'un projet pour imbriquer, ou sur les bords pour réordonner">⠿</div>
+        <div class="project-drag-handle" title="${this.escapeHtml(_t("Glisser sur le centre d'un projet pour imbriquer, ou sur les bords pour réordonner"))}">⠿</div>
         <div class="project-color-bar" style="background-color: ${p.color};"></div>
         <div class="project-row-main">
           <span class="project-title">${this.escapeHtml(p.title)}</span>
           ${archivedBadgeHtml}
           ${subBadgeHtml}
           ${childrenBadgeHtml}
-          <span class="project-desc">${this.escapeHtml(p.description || 'Aucune description')}</span>
+          <span class="project-desc">${this.escapeHtml(p.description || _t('Aucune description'))}</span>
         </div>
         <div class="progress-container">
           <div class="progress-labels">
-            <span>${stats.completed}/${stats.total} tâche(s)</span>
+            <span>${this.escapeHtml(_t('{done}/{total} tâche(s)', { done: stats.completed, total: stats.total }))}</span>
             <span><strong>${stats.percent}%</strong></span>
           </div>
           <div class="progress-bar-bg">
             <div class="progress-bar-fill" style="width: ${stats.percent}%; background-color: ${p.color};"></div>
           </div>
         </div>
-        <span style="font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">${notesIconHtml}<span>${stats.notesCount} note(s)</span></span>
+        <span style="font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">${notesIconHtml}<span>${this.escapeHtml(_t('{count} note(s)', { count: stats.notesCount }))}</span></span>
         <div class="project-row-actions">
-          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${p.id}');">Consulter ↗</button>
+          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${p.id}');">${this.escapeHtml(_t('Consulter ↗'))}</button>
           ${addSubBtnHtml}
           ${promoteBtnHtml}
           ${archiveActionBtnHtml}
@@ -981,7 +994,7 @@ const ProjectsManager = {
         <div class="project-color-bar" style="background-color: ${p.color};"></div>
         <div class="project-header">
           <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
-            <span class="project-drag-handle" title="Glisser sur le centre d'un projet pour imbriquer, ou sur les bords pour réordonner">⠿</span>
+            <span class="project-drag-handle" title="${this.escapeHtml(_t("Glisser sur le centre d'un projet pour imbriquer, ou sur les bords pour réordonner"))}">⠿</span>
             <div class="project-title" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(p.title)}</div>
           </div>
           <div style="display: flex; gap: 2px; flex-shrink: 0;">
@@ -993,10 +1006,10 @@ const ProjectsManager = {
           </div>
         </div>
         ${badgesHtml ? `<div class="project-subbadges-row">${badgesHtml}</div>` : ''}
-        <div class="project-desc">${this.escapeHtml(p.description || 'Aucune description')}</div>
+        <div class="project-desc">${this.escapeHtml(p.description || _t('Aucune description'))}</div>
         <div class="progress-container">
           <div class="progress-labels">
-            <span>Progression : ${stats.completed} / ${stats.total} tâche(s)</span>
+            <span>${this.escapeHtml(_t('Progression : {done} / {total} tâche(s)', { done: stats.completed, total: stats.total }))}</span>
             <span><strong>${stats.percent}%</strong></span>
           </div>
           <div class="progress-bar-bg">
@@ -1004,8 +1017,8 @@ const ProjectsManager = {
           </div>
         </div>
         <div style="margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;">${notesIconHtml}<span>${stats.notesCount} note(s)</span></span>
-          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${p.id}');">Consulter le projet ↗</button>
+          <span style="font-size: 0.78rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;">${notesIconHtml}<span>${this.escapeHtml(_t('{count} note(s)', { count: stats.notesCount }))}</span></span>
+          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${p.id}');">${this.escapeHtml(_t('Consulter le projet ↗'))}</button>
         </div>
       `;
     }
@@ -1091,15 +1104,15 @@ const ProjectsManager = {
             <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); ProjectsManager.openProjectModal(null, '${p.id}')">+ Sous-projet</button>
           </div>
           <div class="project-family-overview-metrics">
-            <span><strong>${famStats.descendantsCount}</strong> sous-projet${famStats.descendantsCount > 1 ? 's' : ''}</span>
+            <span>${this.escapeHtml(_tp('{count} sous-projet', '{count} sous-projets', famStats.descendantsCount).replace(String(famStats.descendantsCount), '__CNT__')).replace('__CNT__', `<strong>${famStats.descendantsCount}</strong>`)}</span>
             <span aria-hidden="true">•</span>
-            <span><strong>${famStats.completed}/${famStats.total}</strong> tâche(s) au total</span>
+            <span>${this.escapeHtml(_t('{completed}/{total} tâche(s) au total', { completed: '__COMP__', total: '__TOT__' })).replace('__COMP__', `<strong>${famStats.completed}`).replace('__TOT__', `${famStats.total}</strong>`)}</span>
             <span aria-hidden="true">•</span>
-            <span><strong>${famStats.notesCount}</strong> note(s)</span>
+            <span>${this.escapeHtml(_t('{count} note(s)', { count: '__CNT__' })).replace('__CNT__', `<strong>${famStats.notesCount}</strong>`)}</span>
           </div>
           <div class="progress-container">
             <div class="progress-labels">
-              <span>Avancement cumulé de la famille</span>
+              <span>${this.escapeHtml(_t('Avancement cumulé de la famille'))}</span>
               <span><strong>${famStats.percent}%</strong></span>
             </div>
             <div class="progress-bar-bg">
@@ -1144,7 +1157,8 @@ const ProjectsManager = {
     const pRev = typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function' ? StorageManager.getRevision('projects') : -1;
     const tRev = typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function' ? StorageManager.getRevision('tasks') : -1;
     const nRev = typeof StorageManager !== 'undefined' && typeof StorageManager.getRevision === 'function' ? StorageManager.getRevision('notes') : -1;
-    return `${pRev}:${tRev}:${nRev}:${this.viewMode}:${this.currentFilter}:${this.collapsedFamilies ? this.collapsedFamilies.size : 0}`;
+    const lang = (typeof I18nManager !== 'undefined' && typeof I18nManager.getLanguage === 'function') ? I18nManager.getLanguage() : 'fr';
+    return `${lang}:${pRev}:${tRev}:${nRev}:${this.viewMode}:${this.currentFilter}:${this.collapsedFamilies ? this.collapsedFamilies.size : 0}`;
   },
 
   renderIfNeeded() {
@@ -1188,11 +1202,11 @@ const ProjectsManager = {
     const btnFilterActive = document.getElementById('btn-projects-filter-active');
     const btnFilterArchived = document.getElementById('btn-projects-filter-archived');
     if (btnFilterActive) {
-      btnFilterActive.textContent = `Actifs (${activeProjects.length})`;
+      btnFilterActive.textContent = _t('Actifs ({count})', { count: activeProjects.length });
       btnFilterActive.classList.toggle('active', !isArchivedFilter);
     }
     if (btnFilterArchived) {
-      btnFilterArchived.textContent = `Archivés (${archivedProjects.length})`;
+      btnFilterArchived.textContent = _t('Archivés ({count})', { count: archivedProjects.length });
       btnFilterArchived.classList.toggle('active', isArchivedFilter);
     }
 
@@ -1208,8 +1222,8 @@ const ProjectsManager = {
             <div class="empty-state-illustration">
               <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
             </div>
-            <h3 class="empty-state-title">Aucun projet archivé</h3>
-            <p class="empty-state-text">Vos projets terminés ou mis de côté apparaîtront ici sans encombrer votre vue active.</p>
+            <h3 class="empty-state-title">${_t('Aucun projet archivé')}</h3>
+            <p class="empty-state-text">${_t('Vos projets terminés ou mis de côté apparaîtront ici sans encombrer votre vue active.')}</p>
           </div>
         `;
       } else {
@@ -1218,9 +1232,9 @@ const ProjectsManager = {
             <div class="empty-state-illustration">
               <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </div>
-            <h3 class="empty-state-title">Nouveaux horizons</h3>
-            <p class="empty-state-text">Regroupez vos tâches et notes en grands dossiers personnels pour suivre votre progression.</p>
-            <button class="btn btn-primary btn-sm" style="margin-top: 14px;" onclick="ProjectsManager.openProjectModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>Créer un premier projet</span></button>
+            <h3 class="empty-state-title">${_t('Nouveaux horizons')}</h3>
+            <p class="empty-state-text">${_t('Regroupez vos tâches et notes en grands dossiers personnels pour suivre votre progression.')}</p>
+            <button class="btn btn-primary btn-sm" style="margin-top: 14px;" onclick="ProjectsManager.openProjectModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span>${_t('Créer un premier projet')}</span></button>
           </div>
         `;
       }
@@ -1292,13 +1306,13 @@ const ProjectsManager = {
         ? 'project-card project-card-add project-row'
         : 'project-card project-card-add';
       addCard.id = 'btn-add-project-card';
-      addCard.title = 'Créer un nouveau projet';
+      addCard.title = _t('Créer un nouveau projet');
       addCard.onclick = () => ProjectsManager.openProjectModal();
       addCard.innerHTML = `
         <div class="project-add-content">
           <span class="project-add-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
-          <span class="project-add-title">Nouveau projet</span>
-          <span class="project-add-hint">Créer un nouveau dossier de travail</span>
+          <span class="project-add-title">${_t('Nouveau projet')}</span>
+          <span class="project-add-hint">${_t('Créer un nouveau dossier de travail')}</span>
         </div>
       `;
       fragment.appendChild(addCard);
@@ -1307,7 +1321,7 @@ const ProjectsManager = {
       const rootDropZone = document.createElement('div');
       rootDropZone.id = 'projects-root-dropzone';
       rootDropZone.className = 'projects-root-dropzone';
-      rootDropZone.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Glisser ici pour placer au niveau principal (racine)</span>`;
+      rootDropZone.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>${_t('Glisser ici pour placer au niveau principal (racine)')}</span>`;
       rootDropZone.addEventListener('dragover', (e) => {
         if (!this.draggedProjectId) return;
         e.preventDefault();
@@ -1361,10 +1375,10 @@ const ProjectsManager = {
     if (titleEl) {
       titleEl.textContent = p.title;
       if (p.archived) {
-        titleEl.innerHTML = `${this.escapeHtml(p.title)} <span class="badge" style="font-size: 0.72rem; vertical-align: middle; background: rgba(148,163,184,0.25); color: var(--text-dim); margin-left: 8px;">Archivé</span>`;
+        titleEl.innerHTML = `${this.escapeHtml(p.title)} <span class="badge" style="font-size: 0.72rem; vertical-align: middle; background: rgba(148,163,184,0.25); color: var(--text-dim); margin-left: 8px;">${this.escapeHtml(_t('Archivé'))}</span>`;
       }
     }
-    if (descEl) descEl.textContent = p.description || 'Aucune description détaillée.';
+    if (descEl) descEl.textContent = p.description || _t('Aucune description détaillée.');
 
     // Fil d'Ariane si c'est un sous-projet
     if (parentBannerEl) {
@@ -1374,7 +1388,7 @@ const ProjectsManager = {
         parentBannerEl.innerHTML = `
           <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.78rem; padding: 3px 10px; display: inline-flex; align-items: center; gap: 6px;" onclick="ProjectsManager.openProjectDetailModal('${parentProj.id}')">
             <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background-color:${parentProj.color || '#3b82f6'};"></span>
-            <span>↳ Sous-projet de <strong>${this.escapeHtml(parentProj.title)}</strong></span>
+            <span>${_t('↳ Sous-projet de <strong>{title}</strong>', { title: this.escapeHtml(parentProj.title) })}</span>
           </button>
         `;
       } else {
@@ -1385,7 +1399,7 @@ const ProjectsManager = {
 
     const allStatsMap = this.getAllProjectsStats();
     const stats = allStatsMap.get(p.id) || { total: 0, completed: 0, percent: 0, notesCount: 0 };
-    if (progressLabel) progressLabel.textContent = `Tâches réalisées : ${stats.completed} / ${stats.total}`;
+    if (progressLabel) progressLabel.textContent = _t('Tâches réalisées : {done} / {total}', { done: stats.completed, total: stats.total });
     if (progressPct) progressPct.textContent = `${stats.percent}%`;
     if (progressFill) {
       progressFill.style.width = `${stats.percent}%`;
@@ -1403,7 +1417,7 @@ const ProjectsManager = {
       if (childProjects.length === 0) {
         subprojectsListEl.innerHTML = `
           <div style="color: var(--text-dim); font-size: 0.82rem; font-style: italic; padding: 6px 0;">
-            Aucun sous-projet pour le moment.
+            ${_t('Aucun sous-projet pour le moment.')}
           </div>
         `;
       } else {
@@ -1417,8 +1431,8 @@ const ProjectsManager = {
                 <span style="font-size: 0.86rem; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(sub.title)}</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <span style="font-size: 0.75rem; color: var(--text-muted);">${sStats.completed}/${sStats.total} tâche(s) • <strong>${sStats.percent}%</strong></span>
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px;" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${sub.id}')">Consulter ↗</button>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">${this.escapeHtml(_t('{done}/{total} tâche(s)', { done: sStats.completed, total: sStats.total }))} • <strong>${sStats.percent}%</strong></span>
+                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px;" onclick="event.stopPropagation(); ProjectsManager.openProjectDetailModal('${sub.id}')">${this.escapeHtml(_t('Consulter ↗'))}</button>
               </div>
             </div>
           `;
@@ -1450,25 +1464,32 @@ const ProjectsManager = {
       if (projectTasks.length === 0) {
         tasksListEl.innerHTML = `
           <div style="color: var(--text-dim); font-size: 0.82rem; font-style: italic; padding: 8px 0;">
-            Aucune tâche associée à ce projet pour le moment.
+            ${_t('Aucune tâche associée à ce projet pour le moment.')}
           </div>
         `;
       } else {
         let tasksHtml = '';
+        const priorityLabels = {
+          urgent: _t('Urgent'),
+          high: _t('Élevée'),
+          medium: _t('Normale'),
+          low: _t('Basse')
+        };
         projectTasks.forEach(t => {
           const isDone = !!t.completed;
+          const priorityLabel = t.priority ? (priorityLabels[t.priority] || t.priority) : '';
           tasksHtml += `
             <div class="project-task-row" style="display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); gap: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
                 <input type="checkbox" ${isDone ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px;" onchange="ProjectsManager.toggleTaskFromDetail('${p.id}', '${t.id}')">
-                <span style="font-size: 0.84rem; font-weight: 500; cursor: pointer; text-decoration: ${isDone ? 'line-through' : 'none'}; opacity: ${isDone ? '0.6' : '1'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" onclick="ProjectsManager.openTaskFromDetail('${t.id}')" title="Cliquer pour ouvrir la tâche">
+                <span style="font-size: 0.84rem; font-weight: 500; cursor: pointer; text-decoration: ${isDone ? 'line-through' : 'none'}; opacity: ${isDone ? '0.6' : '1'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" onclick="ProjectsManager.openTaskFromDetail('${t.id}')" title="${this.escapeHtml(_t('Cliquer pour ouvrir la tâche'))}">
                   ${this.escapeHtml(t.title)}
                 </span>
               </div>
               <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                ${t.priority ? `<span class="priority-badge priority-${t.priority}" style="font-size: 0.68rem; padding: 1px 6px;">${t.priority}</span>` : ''}
+                ${t.priority ? `<span class="priority-badge priority-${t.priority}" style="font-size: 0.68rem; padding: 1px 6px;">${this.escapeHtml(priorityLabel)}</span>` : ''}
                 ${t.plannedDate ? `<span style="font-size: 0.72rem; color: var(--accent); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>${t.plannedDate}${t.plannedTime ? ' ' + t.plannedTime : ''}</span></span>` : ''}
-                <button class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px;" onclick="ProjectsManager.openTaskFromDetail('${t.id}')">Voir ↗</button>
+                <button class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px;" onclick="ProjectsManager.openTaskFromDetail('${t.id}')">${this.escapeHtml(_t('Voir ↗'))}</button>
               </div>
             </div>
           `;
@@ -1502,7 +1523,7 @@ const ProjectsManager = {
       if (projectNotes.length === 0) {
         notesListEl.innerHTML = `
           <div style="color: var(--text-dim); font-size: 0.82rem; font-style: italic; padding: 8px 0;">
-            Aucune note documentaire associée à ce projet.
+            ${_t('Aucune note documentaire associée à ce projet.')}
           </div>
         `;
       } else {
@@ -1518,7 +1539,7 @@ const ProjectsManager = {
                 </div>
                 ${excerpt ? `<div style="font-size: 0.74rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">${this.escapeHtml(excerpt)}...</div>` : ''}
               </div>
-              <button class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px; flex-shrink: 0;" onclick="event.stopPropagation(); ProjectsManager.openNoteFromDetail('${n.id}')">Ouvrir ↗</button>
+              <button class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px; flex-shrink: 0;" onclick="event.stopPropagation(); ProjectsManager.openNoteFromDetail('${n.id}')">${this.escapeHtml(_t('Ouvrir ↗'))}</button>
             </div>
           `;
         });
@@ -1555,22 +1576,22 @@ const ProjectsManager = {
       if (projectEvents.length === 0) {
         eventsListEl.innerHTML = `
           <div style="color: var(--text-dim); font-size: 0.82rem; font-style: italic; padding: 8px 0;">
-            Aucun créneau planifié pour ce projet.
+            ${_t('Aucun créneau planifié pour ce projet.')}
           </div>
         `;
       } else {
         let evHtml = '';
         projectEvents.forEach(ev => {
           const rawDate = ev.start ? ev.start.slice(0, 10) : '';
-          const timeLabel = ev.isAllDay ? 'Journée entière' : (ev.start && ev.start.length >= 16 ? ev.start.slice(11, 16) : '');
+          const timeLabel = ev.isAllDay ? _t('Journée entière') : (ev.start && ev.start.length >= 16 ? ev.start.slice(11, 16) : '');
           evHtml += `
             <div class="project-event-row" style="display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: var(--bg-primary); border: 1px solid var(--border-color); border-left: 3.5px solid ${p.color || '#8b5cf6'}; border-radius: var(--radius-sm); gap: 8px; cursor: pointer;" onclick="ProjectsManager.openEventFromDetail('${ev.id}')">
               <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
-                <span style="font-size: 0.84rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(ev.title || '(Sans titre)')}</span>
+                <span style="font-size: 0.84rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(ev.title || _t('(Sans titre)'))}</span>
               </div>
               <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
                 <span style="font-size: 0.72rem; color: var(--accent);">${this.escapeHtml(rawDate)}${timeLabel ? ' • ' + this.escapeHtml(timeLabel) : ''}</span>
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px;" onclick="event.stopPropagation(); ProjectsManager.openEventFromDetail('${ev.id}')">Agenda ↗</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 1px 6px; height: 22px;" onclick="event.stopPropagation(); ProjectsManager.openEventFromDetail('${ev.id}')">${this.escapeHtml(_t('Agenda ↗'))}</button>
               </div>
             </div>
           `;
@@ -1615,7 +1636,7 @@ const ProjectsManager = {
     const btnArchiveText = document.getElementById('btn-project-detail-archive-text');
     if (btnArchive) {
       if (btnArchiveText) {
-        btnArchiveText.textContent = p.archived ? "Désarchiver" : "Archiver";
+        btnArchiveText.textContent = p.archived ? _t("Désarchiver") : _t("Archiver");
       }
       btnArchive.onclick = () => {
         this.closeProjectDetailModal();
@@ -1708,8 +1729,8 @@ const ProjectsManager = {
           App.openColorPicker({
             targetElement: btnColorPicker,
             initialColor: inputColor ? inputColor.value : '#3b82f6',
-            title: 'Couleur du projet',
-            applyLabel: 'Appliquer',
+            title: _t('Couleur du projet'),
+            applyLabel: _t('Appliquer'),
             showNameInput: false,
             onColorChange: (val) => syncColorUI(val),
             onApply: (val) => syncColorUI(val),
@@ -1724,7 +1745,7 @@ const ProjectsManager = {
     const forbidden = id ? new Set([id, ...this.getDescendantIds(id, allProjects)]) : new Set();
 
     if (inputParent) {
-      inputParent.innerHTML = '<option value="">(Aucun — Projet principal)</option>';
+      inputParent.innerHTML = `<option value="">${this.escapeHtml(_t('(Aucun — Projet principal)'))}</option>`;
       const activeProjects = allProjects.filter(pr => !pr.archived || (currentEditingProject && currentEditingProject.parentProjectId === pr.id));
       const hier = (typeof StorageManager !== 'undefined' && typeof StorageManager.getProjectsHierarchy === 'function')
         ? StorageManager.getProjectsHierarchy(activeProjects)
@@ -1734,7 +1755,7 @@ const ProjectsManager = {
         const opt = document.createElement('option');
         opt.value = projItem.id;
         const baseLabel = displayTitle || projItem.title;
-        opt.textContent = projItem.archived ? `${baseLabel} (Archivé)` : baseLabel;
+        opt.textContent = projItem.archived ? `${baseLabel} (${_t('Archivé')})` : baseLabel;
         inputParent.appendChild(opt);
       });
     }
@@ -1742,7 +1763,7 @@ const ProjectsManager = {
     if (id) {
       const p = allProjects.find(item => item.id === id);
       if (!p) return;
-      titleEl.textContent = "Modifier le projet";
+      titleEl.textContent = _t("Modifier le projet");
       inputTitle.value = p.title;
       inputDesc.value = p.description || '';
       if (inputParent) inputParent.value = p.parentProjectId || '';
@@ -1751,9 +1772,9 @@ const ProjectsManager = {
       btnSave.onclick = () => {
         if (!inputTitle.value.trim()) {
           if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Le nom du projet est requis.", "warning");
+            window.App.showToast(_t("Le nom du projet est requis."), "warning");
           } else if (typeof alert === 'function') {
-            alert("Le nom du projet est requis.");
+            alert(_t("Le nom du projet est requis."));
           }
           return;
         }
@@ -1767,7 +1788,7 @@ const ProjectsManager = {
       };
     } else {
       const parentProj = defaultParentId ? allProjects.find(item => item.id === defaultParentId) : null;
-      titleEl.textContent = parentProj ? `Nouveau sous-projet (${parentProj.title})` : "Nouveau projet";
+      titleEl.textContent = parentProj ? _t("Nouveau sous-projet ({title})", { title: parentProj.title }) : _t("Nouveau projet");
       inputTitle.value = '';
       inputDesc.value = '';
       if (inputParent) inputParent.value = parentProj ? parentProj.id : '';
@@ -1776,9 +1797,9 @@ const ProjectsManager = {
       btnSave.onclick = () => {
         if (!inputTitle.value.trim()) {
           if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-            window.App.showToast("Le nom du projet est requis.", "warning");
+            window.App.showToast(_t("Le nom du projet est requis."), "warning");
           } else if (typeof alert === 'function') {
-            alert("Le nom du projet est requis.");
+            alert(_t("Le nom du projet est requis."));
           }
           return;
         }

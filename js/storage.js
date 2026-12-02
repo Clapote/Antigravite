@@ -3,6 +3,8 @@
  * Principe fondamental : Toutes les données restent locales sur le PC.
  */
 
+var _t = (typeof _t === 'function') ? _t : function (s, v) { if (typeof I18nManager !== 'undefined' && typeof I18nManager.t === 'function') return I18nManager.t(s, v); if (!v || typeof s !== 'string') return s; return s.replace(/\{([a-zA-Z0-9_]+)\}/g, function (_, k) { return (v[k] !== undefined && v[k] !== null) ? String(v[k]) : _; }); };
+
 const StorageManager = {
   KEYS: {
     TASKS: 'antigravite_tasks_v1',
@@ -179,7 +181,7 @@ const StorageManager = {
       }
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) {
-        throw new Error(`Structure invalide pour ${key} (tableau attendu)`);
+        throw new Error(_t('Structure invalide pour {key} (tableau attendu)', { key }));
       }
       this._cache[cacheProp] = parsed;
     } catch (err) {
@@ -202,7 +204,7 @@ const StorageManager = {
   _handleStorageWriteError(err, keyLabel) {
     console.error(`[StorageManager] Échec d'écriture (${keyLabel}) :`, err);
     if (this._isQuotaError(err) && typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-      window.App.showToast("Stockage local saturé ! Videz la corbeille ou supprimez les données volumineuses puis sauvegardez.", "error");
+      window.App.showToast(_t("Stockage local saturé ! Videz la corbeille ou supprimez les données volumineuses puis sauvegardez."), "error");
     }
   },
 
@@ -270,14 +272,14 @@ const StorageManager = {
         if (visited.has(p.id)) continue;
         visited.add(p.id);
 
-        const nextPathParts = pathParts.concat(p.title || 'Projet');
+        const nextPathParts = pathParts.concat(p.title || _t('Projet'));
         const directChildren = childrenByParent.get(p.id) || [];
         result.push({
           project: p,
           level,
           parentProject,
           childrenCount: directChildren.length,
-          displayTitle: level === 0 ? (p.title || 'Projet') : `${'  '.repeat(level)}└─ ${p.title || 'Sous-projet'}`,
+          displayTitle: level === 0 ? (p.title || _t('Projet')) : `${'  '.repeat(level)}└─ ${p.title || _t('Sous-projet')}`,
           pathTitle: nextPathParts.join(' › ')
         });
         walk(p.id, level + 1, p, nextPathParts);
@@ -295,8 +297,8 @@ const StorageManager = {
           level: 0,
           parentProject: null,
           childrenCount: (childrenByParent.get(p.id) || []).length,
-          displayTitle: p.title || 'Projet',
-          pathTitle: p.title || 'Projet'
+          displayTitle: p.title || _t('Projet'),
+          pathTitle: p.title || _t('Projet')
         });
       }
     });
@@ -333,6 +335,7 @@ const StorageManager = {
 
   DEFAULT_SETTINGS: {
     settingsVersion: 2,
+    language: 'fr',          // 'fr' | 'en' | 'de' | 'es'
     theme: 'dark',           // 'dark' | 'light' | 'oled'
     accentColor: 'blue',     // 'blue' | 'emerald' | 'purple' | 'amber' | 'rose' | 'cyan' | 'orange' | 'mint' | 'indigo'
     density: 'comfortable',  // 'comfortable' | 'compact'
@@ -520,7 +523,7 @@ const StorageManager = {
         this._quotaWarned = true;
         console.warn(`[StorageManager] Occupation du stockage local élevée : ${Math.round(stats.usageRatio * 100)}% (${stats.localStorageBytes} octets)`);
         if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(`Stockage local à ${Math.round(stats.usageRatio * 100)} % : pensez à vider la corbeille ou exporter une sauvegarde.`, "warning");
+          window.App.showToast(_t("Stockage local à {pct} % : pensez à vider la corbeille ou exporter une sauvegarde.", { pct: Math.round(stats.usageRatio * 100) }), "warning");
         }
       }
       return stats;
@@ -585,6 +588,9 @@ const StorageManager = {
       merged.backupRetentionCount = base.backupRetentionCount;
     }
     merged.autoCheckUpdates = merged.autoCheckUpdates !== false;
+    const validLangs = ['fr', 'en', 'de', 'es'];
+    const rawLang = (typeof merged.language === 'string') ? merged.language.trim().toLowerCase().split(/[-_]/)[0] : 'fr';
+    merged.language = validLangs.includes(rawLang) ? rawLang : 'fr';
     merged.settingsVersion = this.SETTINGS_VERSION;
     return merged;
   },
@@ -621,7 +627,7 @@ const StorageManager = {
     } catch (e) {
       console.warn('[StorageManager] Erreur sauvegarde post-it latéral:', e);
       if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-        window.App.showToast("Impossible d'enregistrer le mémo rapide (stockage plein).", "warning");
+        window.App.showToast(_t("Impossible d'enregistrer le mémo rapide (stockage plein)."), "warning");
       }
     }
   },
@@ -735,7 +741,7 @@ const StorageManager = {
   // Restauration d'un export complet (atomique avec rollback sur erreur)
   restoreFullExport(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw new Error("Format de sauvegarde invalide.");
+      throw new Error(_t("Format de sauvegarde invalide."));
     }
     if (typeof window !== 'undefined' && window.NotesManager && typeof window.NotesManager.cancelPendingSave === 'function') {
       window.NotesManager.cancelPendingSave();
