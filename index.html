@@ -354,7 +354,7 @@
 
           <div class="dashboard-panel" id="dashboard-panel-agenda">
             <div class="panel-header" data-nav="agenda" title="Accéder à l'agenda" style="cursor: pointer;">
-              <span class="panel-title" onclick="App.navigate('agenda')" title="Accéder à l'agenda complet" style="cursor: pointer; min-width: 0; flex: 1 1 auto;">
+              <span class="panel-title" title="Accéder à l'agenda complet" style="cursor: pointer; min-width: 0; flex: 1 1 auto;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 <span class="panel-title-text">Créneaux du jour</span>
                 <span id="dashboard-events-count-badge" class="badge dashboard-events-count-badge" style="font-size: 0.72rem; padding: 0 6px; background: rgba(99,102,241,0.15); color: var(--accent); display: none;" data-i18n-dynamic="true">0</span>
@@ -1368,42 +1368,6 @@
                ========================================== -->
           <div id="settings-pane-customization" class="settings-tab-pane active">
 
-            <!-- 0-bis. Langue du logiciel -->
-            <div class="settings-section" id="settings-section-language">
-              <h4 class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Langue de l'application</span></h4>
-              <p class="settings-section-desc">Choisissez la langue d'affichage de l'ensemble du logiciel (menus, boutons, dates, notifications et aide).</p>
-              <div class="language-options-grid" role="radiogroup" aria-label="Langue de l'application">
-                <button type="button" class="language-option-card active" data-lang-val="fr">
-                  <span class="language-code-badge" data-i18n-skip="true">FR</span>
-                  <span class="language-card-info">
-                    <span class="language-card-name" data-i18n-skip="true">Français</span>
-                    <span class="language-card-sub">Langue d'origine</span>
-                  </span>
-                </button>
-                <button type="button" class="language-option-card" data-lang-val="en">
-                  <span class="language-code-badge" data-i18n-skip="true">EN</span>
-                  <span class="language-card-info">
-                    <span class="language-card-name" data-i18n-skip="true">English</span>
-                    <span class="language-card-sub">Anglais</span>
-                  </span>
-                </button>
-                <button type="button" class="language-option-card" data-lang-val="de">
-                  <span class="language-code-badge" data-i18n-skip="true">DE</span>
-                  <span class="language-card-info">
-                    <span class="language-card-name" data-i18n-skip="true">Deutsch</span>
-                    <span class="language-card-sub">Allemand</span>
-                  </span>
-                </button>
-                <button type="button" class="language-option-card" data-lang-val="es">
-                  <span class="language-code-badge" data-i18n-skip="true">ES</span>
-                  <span class="language-card-info">
-                    <span class="language-card-name" data-i18n-skip="true">Español</span>
-                    <span class="language-card-sub">Espagnol</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-
             <!-- 0. Message personnalisé & Salutations -->
             <div class="settings-section" id="settings-section-profile">
             <h4 class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Message personnalisé &amp; Salutations</span></h4>
@@ -1934,6 +1898,42 @@
                     <input type="range" id="slider-notification-volume" class="settings-slider" min="0" max="100" step="5" value="60">
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <!-- Langue du logiciel (en bas des paramètres de personnalisation) -->
+            <div class="settings-section" id="settings-section-language">
+              <h4 class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Langue de l'application</span></h4>
+              <p class="settings-section-desc">Choisissez la langue d'affichage de l'ensemble du logiciel (menus, boutons, dates, notifications et aide).</p>
+              <div class="language-options-grid" role="radiogroup" aria-label="Langue de l'application">
+                <button type="button" class="language-option-card active" data-lang-val="fr" role="radio" aria-checked="true">
+                  <span class="language-code-badge" data-i18n-skip="true">FR</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">Français</span>
+                    <span class="language-card-sub">Langue d'origine</span>
+                  </span>
+                </button>
+                <button type="button" class="language-option-card" data-lang-val="en" role="radio" aria-checked="false">
+                  <span class="language-code-badge" data-i18n-skip="true">EN</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">English</span>
+                    <span class="language-card-sub">Anglais</span>
+                  </span>
+                </button>
+                <button type="button" class="language-option-card" data-lang-val="de" role="radio" aria-checked="false">
+                  <span class="language-code-badge" data-i18n-skip="true">DE</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">Deutsch</span>
+                    <span class="language-card-sub">Allemand</span>
+                  </span>
+                </button>
+                <button type="button" class="language-option-card" data-lang-val="es" role="radio" aria-checked="false">
+                  <span class="language-code-badge" data-i18n-skip="true">ES</span>
+                  <span class="language-card-info">
+                    <span class="language-card-name" data-i18n-skip="true">Español</span>
+                    <span class="language-card-sub">Espagnol</span>
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -3097,16 +3097,16 @@
                   </button>
                 </div>
 
-                <label class="serious-toggle-row" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle);" for="setting-gpu-compat-mode">
+                <div class="serious-toggle-row" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
                   <div>
-                    <span class="serious-toggle-title">Mode compatibilité GPU (puces graphiques intégrées / anciens PC)</span>
+                    <label class="serious-toggle-title" for="setting-gpu-compat-mode" style="cursor: pointer;">Mode compatibilité GPU (puces graphiques intégrées / anciens PC)</label>
                     <span class="serious-toggle-desc" data-i18n-html="html.block.118">Désactive le drapeau Chromium <code>enable-zero-copy</code> pour prévenir les micro-freezes ou surconsommations VRAM sur certaines puces Intel/AMD anciennes ou machines virtuelles (effet complet au prochain redémarrage).</span>
                   </div>
                   <label class="toggle-switch">
                     <input type="checkbox" id="setting-gpu-compat-mode">
                     <span class="toggle-slider"></span>
                   </label>
-                </label>
+                </div>
               </div>
 
               <div class="settings-section" id="serious-section-cache">
@@ -3492,7 +3492,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Couleur d'identification</label>
+          <span class="form-label" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 6px; color: var(--text-muted);">Couleur d'identification</span>
           <div class="project-color-picker-row" style="display: flex; align-items: center; gap: 10px;">
             <button type="button" id="btn-project-color-picker" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; cursor: pointer;">
               <span id="project-color-badge" style="display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.4); background: #3b82f6; box-shadow: 0 2px 6px rgba(0,0,0,0.2);"></span>
@@ -3626,7 +3626,7 @@
         <!-- Sélecteur de destination (Créneau local vs Google Agenda) -->
         <div class="form-group" id="event-group-destination" style="display: none; margin-bottom: 2px;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">Destination du créneau :</label>
+            <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">Destination du créneau :</span>
             <div class="segmented-control" style="max-width: 320px; margin: 0;">
               <button type="button" class="segmented-btn active" id="event-dest-local" data-dest="local">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Local Antigravité</span>
@@ -3706,7 +3706,7 @@
           <!-- Choix fin de récurrence (Pour toujours vs Date limite) -->
           <div id="event-recurrence-end-container" class="form-group recurrence-end-container" style="display: none; margin-bottom: 0; padding-top: 8px; border-top: 1px dashed var(--border-color);">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-              <label style="font-size: 0.75rem; font-weight: 600; margin: 0; white-space: nowrap;">Fin de la récurrence :</label>
+              <span style="font-size: 0.75rem; font-weight: 600; margin: 0; white-space: nowrap;">Fin de la récurrence :</span>
               <div class="recurrence-end-actions" style="display: flex; gap: 8px; align-items: center; flex: 1; justify-content: flex-end;">
                 <button type="button" class="btn-rec-end active" id="btn-rec-end-forever" title="Créneau récurrent sans fin prédéterminée">
                   <span style="display:inline-flex; align-items:center; gap:5px;"><svg class="app-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-2.695 0-4.71-3.613-6.178-5.333C10.533 12.387 8.518 16 5.822 16c-5.096 0-5.096-8 0-8 2.695 0 4.71 3.613 6.178 5.333C13.467 11.613 15.482 8 18.178 8z"/></svg><span>Pour toujours</span></span>
@@ -4204,7 +4204,7 @@
           <!-- Colonne gauche : Commandes & Réglages -->
           <div class="studio-controls-column">
             <!-- 1. Type d'ambiance -->
-            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; display: block;">Type d'ambiance :</label>
+            <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; display: block;">Type d'ambiance :</span>
             <div class="studio-type-selector">
               <button type="button" class="studio-type-btn active" data-type="mesh">Nébuleuse Mesh</button>
               <button type="button" class="studio-type-btn" data-type="linear">Dégradé Linéaire</button>
@@ -4219,7 +4219,7 @@
 
             <!-- 2. Palette & Couleurs -->
             <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px; margin-bottom: 8px;">
-              <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">Harmonies &amp; Couleurs :</label>
+              <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">Harmonies &amp; Couleurs :</span>
               <div style="display: flex; gap: 6px;">
                 <button type="button" id="btn-studio-swap-colors" class="btn btn-secondary btn-sm" style="font-size: 0.74rem; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px;" title="Intervertir les deux teintes principales">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
@@ -4330,12 +4330,12 @@
           <!-- Colonne droite : Aperçu en direct (Plein format dégagé, sans fenêtre obstruante) -->
           <div class="studio-preview-column">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
-              <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">Aperçu du rendu immersif :</label>
+              <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">Aperçu du rendu immersif :</span>
               <span style="font-size: 0.72rem; color: var(--text-dim);">Rendu haute fidélité temps réel</span>
             </div>
             <div id="studio-live-preview-box" class="studio-preview-card" style="position: relative; overflow: hidden;">
               <div id="studio-preview-canvas" style="position: absolute; inset: -15px; background-size: cover; background-position: center; transition: background 0.15s ease, filter 0.15s ease;"></div>
-              <div style="position: absolute; top: 14px; right: 14px; font-size: 0.7rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; background: rgba(0,0,0,0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.12); pointer-events: none; z-index: 2;">Aperçu direct plein format</div>
+              <div class="studio-preview-badge">Aperçu direct plein format</div>
             </div>
 
             <!-- Nom de la création -->

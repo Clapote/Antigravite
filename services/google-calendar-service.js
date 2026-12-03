@@ -51,15 +51,17 @@ class GoogleCalendarService {
     const FULL_REFRESH_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
     const accessToken = await googleAuth.getValidAccessToken();
     const status = googleAuth.getStatus();
-    const calendarId = options.calendarId || status.selectedCalendarId || 'primary';
+    const selectedCalendarId = status.selectedCalendarId || 'primary';
+    const calendarId = options.calendarId || selectedCalendarId;
+    const isDefaultCalendar = !options.calendarId || options.calendarId === selectedCalendarId;
 
-    const lastFullAt = googleAuth.authCache && googleAuth.authCache.lastFullRefreshAt
+    const lastFullAt = (isDefaultCalendar && googleAuth.authCache && googleAuth.authCache.lastFullRefreshAt)
       ? Date.parse(googleAuth.authCache.lastFullRefreshAt)
       : NaN;
     const needsRollingRefresh = !!(options.useSyncToken && (
       !Number.isFinite(lastFullAt) || (Date.now() - lastFullAt >= FULL_REFRESH_INTERVAL_MS)
     ));
-    const hasSyncToken = !!(options.useSyncToken && !needsRollingRefresh && googleAuth.authCache && googleAuth.authCache.syncToken);
+    const hasSyncToken = !!(isDefaultCalendar && options.useSyncToken && !needsRollingRefresh && googleAuth.authCache && googleAuth.authCache.syncToken);
     const maxPages = Math.max(1, Math.min(25, Number(options.maxPages) || 20));
     const maxResults = String(options.maxResults || 250);
     const horizonDays = Math.max(90, Number(options.horizonDays) || 180);
@@ -120,8 +122,10 @@ class GoogleCalendarService {
       pageCount++;
     } while (pageToken && pageCount < maxPages);
 
-    // Ne persister syncToken / lastSyncAt / lastFullRefreshAt que lors d'une vraie synchronisation
-    if (options.persistSyncState !== false && googleAuth.authCache) {
+    const wasTruncated = !!pageToken;
+
+    // Ne persister syncToken / lastSyncAt / lastFullRefreshAt que lors d'une vraie synchronisation complète du calendrier sélectionné
+    if (options.persistSyncState !== false && isDefaultCalendar && !wasTruncated && googleAuth.authCache) {
       if (nextSyncToken) {
         googleAuth.authCache.syncToken = nextSyncToken;
       }
@@ -142,6 +146,7 @@ class GoogleCalendarService {
       totalCount: events.length,
       isIncremental: hasSyncToken,
       isRollingRefresh: needsRollingRefresh,
+      truncated: wasTruncated,
       nextSyncToken: nextSyncToken || null,
       fetchedAt: googleAuth.authCache ? googleAuth.authCache.lastSyncAt : new Date().toISOString(),
       events
@@ -199,7 +204,7 @@ class GoogleCalendarService {
     const status = googleAuth.getStatus();
     const targetCalendarId = calendarId || status.selectedCalendarId || 'primary';
 
-    const payload = this.buildGooglePayload(updatedData);
+    const payload = this.buildGooglePayload(updatedData, true);
 
     const headers = {
       Authorization: `Bearer ${accessToken}`,
@@ -294,7 +299,7 @@ class GoogleCalendarService {
   /**
    * Construit le corps JSON pour l'API Google Calendar v3
    */
-  buildGooglePayload(data) {
+  buildGooglePayload(data, isPatch = false) {
     const titleTrimmed = data.title && typeof data.title === 'string' ? data.title.trim() : '';
     const payload = {
       summary: titleTrimmed || _t('(Sans titre)', null, this.language),
@@ -309,15 +314,17 @@ class GoogleCalendarService {
       const inclusiveEndStr = rawEndStr >= startDateStr ? rawEndStr : startDateStr;
       const exclusiveEndDateStr = this.addDaysToIsoDate(inclusiveEndStr, 1);
 
-      payload.start = { date: startDateStr };
-      payload.end = { date: exclusiveEndDateStr };
+      payload.start = isPatch ? { date: startDateStr, dateTime: null } : { date: startDateStr };
+      payload.end = isPatch ? { date: exclusiveEndDateStr, dateTime: null } : { date: exclusiveEndDateStr };
     } else {
       // Créneau horodaté
       const s = new Date(data.start);
       const e = new Date(data.end);
+      const startIso = isNaN(s.getTime()) ? new Date().toISOString() : s.toISOString();
+      const endIso = isNaN(e.getTime()) ? new Date(Date.now() + 3600000).toISOString() : e.toISOString();
 
-      payload.start = { dateTime: isNaN(s.getTime()) ? new Date().toISOString() : s.toISOString() };
-      payload.end = { dateTime: isNaN(e.getTime()) ? new Date(Date.now() + 3600000).toISOString() : e.toISOString() };
+      payload.start = isPatch ? { dateTime: startIso, date: null } : { dateTime: startIso };
+      payload.end = isPatch ? { dateTime: endIso, date: null } : { dateTime: endIso };
     }
 
     return payload;

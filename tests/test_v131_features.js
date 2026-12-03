@@ -1667,6 +1667,70 @@ async function runTests() {
     assert(svc.isNewerVersion(mockCheck.updateInfo.version, '1.3.1'), "mockVersion dynamique > 1.3.1");
   });
 
+  await it("5.13 Check-up global : correctifs critiques, sécurité IPC, Google PATCH/Auth, Storage & GPU CSS", async () => {
+    const appCode = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+    const mainCode = fs.readFileSync(path.join(rootDir, 'main.js'), 'utf8');
+    const cssCode = fs.readFileSync(path.join(rootDir, 'css', 'styles.css'), 'utf8');
+    const htmlCode = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+    const docsIndex = fs.readFileSync(path.join(rootDir, 'docs', 'index.html'), 'utf8');
+    const docsPrivacy = fs.readFileSync(path.join(rootDir, 'docs', 'privacy.html'), 'utf8');
+    const dtCode = fs.readFileSync(path.join(rootDir, 'js', 'datetime-picker.js'), 'utf8');
+
+    // 1. eventById déclaré dans _executeDashboardRender
+    assert(appCode.includes('const eventById = new Map(') && appCode.includes('const eventByNoteId = new Map('),
+      "eventById et eventByNoteId déclarés dans _executeDashboardRender");
+
+    // 2. Sécurité main.js (confinement backup, will-navigate, écriture atomique)
+    assert(mainCode.includes('will-navigate') && mainCode.includes('isAuthorizedBackupDir') && mainCode.includes('antigravite_backup_'),
+      "main.js vérifie will-navigate et le confinement strict des sauvegardes");
+
+    // 3. Google Calendar PATCH & Auth disconnect
+    const cal = require('../services/google-calendar-service.js');
+    const allDayPatch = cal.buildGooglePayload({ title: 'Test', start: '2026-12-03', end: '2026-12-03', isAllDay: true }, true);
+    assert.strictEqual(allDayPatch.start.dateTime, null, "PATCH journée entière annule explicitement start.dateTime");
+    assert.strictEqual(allDayPatch.end.dateTime, null, "PATCH journée entière annule explicitement end.dateTime");
+    const timedPatch = cal.buildGooglePayload({ title: 'Test', start: '2026-12-03T10:00:00Z', end: '2026-12-03T11:00:00Z', isAllDay: false }, true);
+    assert.strictEqual(timedPatch.start.date, null, "PATCH horodaté annule explicitement start.date");
+    assert.strictEqual(timedPatch.end.date, null, "PATCH horodaté annule explicitement end.date");
+
+    // 4. Storage corrupt cleanup + non-array guard + incremental quota check
+    const Storage = require('../js/storage.js');
+    const origLS = global.localStorage;
+    const store = { [Storage.KEYS.TASKS]: '{corrupt_json', [Storage.KEYS.BACKUPS]: '{"not":"an array"}' };
+    global.localStorage = {
+      get length() { return Object.keys(store).length; },
+      key(idx) { return Object.keys(store)[idx] || null; },
+      getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+      setItem(k, v) { store[k] = String(v); },
+      removeItem(k) { delete store[k]; }
+    };
+    try {
+      Storage.clearCache();
+      const tasks = Storage.getTasks();
+      assert.deepStrictEqual(tasks, [], "getTasks() renvoie [] sur JSON corrompu");
+      assert.strictEqual(store[Storage.KEYS.TASKS], '[]', "La clé corrompue est réinitialisée à [] après sauvegarde _corrupt_");
+      assert.deepStrictEqual(Storage.getBackups(), [], "getBackups() rejette les objets JSON non-tableau");
+      const h = Storage.checkStorageQuotaHealth(false);
+      assert(h && typeof h.localStorageBytes === 'number', "checkStorageQuotaHealth(false) fonctionne de manière incrémentale");
+    } finally {
+      Storage.clearCache();
+      global.localStorage = origLS;
+    }
+
+    // 5. CSS GPU / keyframes / variables / docs / HTML / picker scroll
+    assert(cssCode.includes('@keyframes fadeIn') && cssCode.includes('@keyframes popoverFadeIn'),
+      "Keyframes fadeIn et popoverFadeIn définis");
+    assert(cssCode.includes('transform: scaleX(1)') && cssCode.includes('[data-perf-mode="economy"] .toast'),
+      "toastProgress utilise scaleX GPU et Mode Économie/Solide coupent le backdrop-filter des overlays");
+    assert(!cssCode.includes('var(--radius-circle)') && !cssCode.includes('var(--accent-primary)') && !cssCode.includes('var(--radius-full)'),
+      "Aucune variable CSS inexistante restante");
+    assert(dtCode.includes("addEventListener('scroll'"), "DateTimePickerManager repositionne le popover au scroll");
+    assert(!htmlCode.includes('<span class="panel-title" onclick="App.navigate(\'agenda\')"'),
+      "Double clic App.navigate('agenda') retiré du HTML");
+    assert(docsIndex.includes('Google Sign-In &amp; Updates') && docsPrivacy.includes('Google Sign-In &amp; Updates'),
+      "docs/index.html et docs/privacy.html alignés sur Google Sign-In & Updates");
+  });
+
   console.log("==========================================================");
   console.log("   TOUS LES TESTS v1.3.1 ONT RÉUSSI AVEC SUCCÈS !");
   console.log("==========================================================");

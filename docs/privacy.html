@@ -84,6 +84,7 @@
         </li>
       </ul>
 
+      <section lang="en">
       <h2>5. Google API Services Compliance &amp; Limited Use Disclosure (English)</h2>
       <p>
         Antigravité's use and transfer to any other app of information received from Google APIs will adhere to the
@@ -95,9 +96,10 @@
         <li><strong>Data Use:</strong> Accessed data is used solely to display the signed-in account status in Settings, let you choose which calendar to sync, display your schedule inside the local desktop Agenda view, and perform user-initiated two-way event synchronization (create, edit, delete). Google user data is never used for targeted advertising, creditworthiness/lending, or any purpose unrelated to the user-facing calendar feature.</li>
         <li><strong>Data Transfer &amp; Sharing:</strong> <strong>None.</strong> Raw or aggregated/anonymized Google user data is never sold, rented, disclosed, or transferred to any third parties, advertisers, data brokers, or developer-operated servers. All API requests happen directly from the user's Windows device to official Google API endpoints.</li>
         <li><strong>Data Protection &amp; Security:</strong> OAuth 2.0 tokens are encrypted at rest on the user's local Windows machine using Windows DPAPI via Electron <code>safeStorage</code> (<code>userData/google_auth/auth_data.enc</code>), and all Google API traffic uses HTTPS/TLS. Authorization uses a local RFC 8252 loopback listener on <code>127.0.0.1</code> protected by cryptographic random <code>state</code> validation.</li>
-        <li><strong>Data Retention &amp; Deletion:</strong> Developer server retention is <strong>0 days</strong> (there is no backend server). Locally, encrypted OAuth credentials and synced Google events are retained on the user's device only for as long as the user keeps their Google account connected in Antigravité. Clicking <em>Disconnect</em> inside <em>Settings &gt; Google Connection &amp; Updates</em> attempts remote token revocation via Google's revocation endpoint and immediately deletes local OAuth tokens and Google-sourced events. Users can also revoke access at any time via <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a> or delete all local storage upon uninstallation.</li>
+        <li><strong>Data Retention &amp; Deletion:</strong> Developer server retention is <strong>0 days</strong> (there is no backend server). Locally, encrypted OAuth credentials and synced Google events are retained on the user's device only for as long as the user keeps their Google account connected in Antigravité. Clicking <em>Disconnect</em> inside <em>Settings &gt; Google Sign-In &amp; Updates</em> attempts remote token revocation via Google's revocation endpoint and immediately deletes local OAuth tokens and Google-sourced events. Users can also revoke access at any time via <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a> or delete all local storage upon uninstallation.</li>
         <li><strong>AI/ML Model Training Compliance:</strong> Antigravité does <strong>not</strong> use any raw, derived, aggregated, or anonymized Google Workspace or Calendar API user data to develop, train, fine-tune, or improve any AI/ML models (whether generalized or personalized), and does <strong>not</strong> transfer any Google user data to third-party AI/ML services.</li>
       </ul>
+      </section>
 
       <h2>6. Contact</h2>
       <p>

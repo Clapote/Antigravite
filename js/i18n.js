@@ -288,6 +288,13 @@
           // Contenu HTML atomique explicitement balisé par data-i18n-html
           const htmlKey = typeof node.getAttribute === 'function' ? node.getAttribute('data-i18n-html') : null;
           if (htmlKey) {
+            if (!this._appliedHtmlLangs && typeof WeakMap === 'function') {
+              this._appliedHtmlLangs = new WeakMap();
+            }
+            const alreadyLang = this._appliedHtmlLangs ? this._appliedHtmlLangs.get(node) : null;
+            if (alreadyLang === lang) {
+              return;
+            }
             if (this._origHtmls) {
               let origHtml = this._origHtmls.get(node);
               if (origHtml === undefined) {
@@ -297,6 +304,9 @@
               const nextHtml = (lang === 'fr') ? origHtml : this.translateHtmlKey(htmlKey, origHtml, lang);
               if (node.innerHTML !== nextHtml) {
                 node.innerHTML = nextHtml;
+              }
+              if (this._appliedHtmlLangs) {
+                this._appliedHtmlLangs.set(node, lang);
               }
             }
             return;

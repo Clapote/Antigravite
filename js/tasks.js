@@ -19,6 +19,13 @@ const TasksManager = {
   currentSortMode: 'manual',
   collapsedTasks: new Set(),
   draggedTaskId: null,
+  _idSeq: 0,
+
+  /** Generate a collision-free identifier even across sub-millisecond calls. */
+  _nextId(prefix) {
+    this._idSeq = (this._idSeq || 0) + 1;
+    return `${prefix}-${Date.now()}-${this._idSeq}-${Math.random().toString(36).slice(2, 6)}`;
+  },
 
   init(options = {}) {
     if (this.initialized) {
@@ -790,7 +797,7 @@ const TasksManager = {
 
     const tasks = this.getAll();
     const newTask = {
-      id: 'task-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      id: this._nextId('task'),
       title: safeTitle,
       description: taskData.description ? String(taskData.description).trim() : '',
       projectId: taskData.projectId || null,
@@ -1032,7 +1039,7 @@ const TasksManager = {
       const endTime = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
 
       const newEvent = {
-        id: 'evt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        id: this._nextId('evt'),
         title: task.title,
         description: task.description || '',
         location: '',
@@ -1483,7 +1490,23 @@ const TasksManager = {
     container.innerHTML = '';
 
     if (this.currentSortMode === 'project') {
-      // Regroupement par projet
+      // Regroupement par projet en une passe O(T)
+      const tasksByProject = new Map();
+      const unassignedTasks = [];
+      for (let i = 0; i < tasks.length; i++) {
+        const t = tasks[i];
+        if (t && t.projectId && projectsMap.has(t.projectId)) {
+          let list = tasksByProject.get(t.projectId);
+          if (!list) {
+            list = [];
+            tasksByProject.set(t.projectId, list);
+          }
+          list.push(t);
+        } else {
+          unassignedTasks.push(t);
+        }
+      }
+
       const projectsToRender = this.currentProjectFilter === 'all'
         ? projects.filter(p => !p.archived)
         : projects.filter(p => p.id === this.currentProjectFilter);
@@ -1491,7 +1514,7 @@ const TasksManager = {
       let renderedGroupsCount = 0;
 
       for (const proj of projectsToRender) {
-        const projTasks = tasks.filter(t => t.projectId === proj.id);
+        const projTasks = tasksByProject.get(proj.id) || [];
         if (projTasks.length === 0) continue;
 
         const hasVisibleTasks = projTasks.some(t => {
@@ -1526,7 +1549,6 @@ const TasksManager = {
       }
 
       if (this.currentProjectFilter === 'all') {
-        const unassignedTasks = tasks.filter(t => !t.projectId || !projectsMap.has(t.projectId));
         if (unassignedTasks.length > 0) {
           const hasVisibleUnassigned = unassignedTasks.some(t => {
             if (this.currentFilter === 'all') return true;
@@ -1779,7 +1801,7 @@ const TasksManager = {
         const projVal = inputProject ? (inputProject.value || null) : null;
         if (typeof NotesManager !== 'undefined' && typeof NotesManager.getAll === 'function') {
           const newNote = {
-            id: 'note-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            id: this._nextId('note'),
             title: titleVal,
             folder: 'Général',
             tags: [],

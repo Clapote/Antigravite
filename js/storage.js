@@ -25,9 +25,12 @@ const StorageManager = {
 
   // Initialisation du stockage
   async init() {
-    // Si des données existent déjà dans localStorage, on les garde
+    // Vérifier chaque collection manquante ou initialiser si vierge
     if (!localStorage.getItem(this.KEYS.TASKS)) {
       await this.loadInitialData();
+    } else if (!localStorage.getItem(this.KEYS.SETTINGS)) {
+      const defaults = this._cloneDefaultSettings();
+      this.saveSettings(defaults);
     }
     await this._initCustomWallpaperStorage();
   },
@@ -89,29 +92,29 @@ const StorageManager = {
       ]);
 
       let anyLoaded = false;
-      if (tasksRes && tasksRes.ok) {
+      if (tasksRes && tasksRes.ok && !localStorage.getItem(this.KEYS.TASKS)) {
         const tasks = await tasksRes.json();
-        this.saveTasks(tasks);
+        this.saveTasks(Array.isArray(tasks) ? tasks : []);
         anyLoaded = true;
       }
-      if (projRes && projRes.ok) {
+      if (projRes && projRes.ok && !localStorage.getItem(this.KEYS.PROJECTS)) {
         const projects = await projRes.json();
-        this.saveProjects(projects);
+        this.saveProjects(Array.isArray(projects) ? projects : []);
         anyLoaded = true;
       }
-      if (evtsRes && evtsRes.ok) {
+      if (evtsRes && evtsRes.ok && !localStorage.getItem(this.KEYS.EVENTS)) {
         const events = await evtsRes.json();
-        this.saveEvents(events);
+        this.saveEvents(Array.isArray(events) ? events : []);
         anyLoaded = true;
       }
-      if (notesRes && notesRes.ok) {
+      if (notesRes && notesRes.ok && !localStorage.getItem(this.KEYS.NOTES)) {
         const notes = await notesRes.json();
-        this.saveNotes(notes);
+        this.saveNotes(Array.isArray(notes) ? notes : []);
         anyLoaded = true;
       }
-      if (setRes && setRes.ok) {
+      if (setRes && setRes.ok && !localStorage.getItem(this.KEYS.SETTINGS)) {
         const settings = await setRes.json();
-        this.saveSettings(settings);
+        this.saveSettings(this.migrateSettings(settings));
       }
       if (!anyLoaded) {
         this.seedFallbackData();
@@ -140,6 +143,7 @@ const StorageManager = {
 
   // Cache en mémoire pour lectures ultra-rapides sans désérialisation JSON répétée
   _cache: {},
+  _keyBytes: null,
   _revisions: {
     tasks: 0,
     projects: 0,
@@ -164,6 +168,7 @@ const StorageManager = {
 
   clearCache() {
     this._cache = {};
+    this._keyBytes = null;
     if (this._revisions) {
       Object.keys(this._revisions).forEach((k) => {
         this._revisions[k] = (this._revisions[k] || 0) + 1;
@@ -189,7 +194,20 @@ const StorageManager = {
       if (typeof localStorage !== 'undefined') {
         try {
           const raw = localStorage.getItem(key);
-          if (raw) localStorage.setItem(`${key}_corrupt_${Date.now()}`, raw);
+          if (raw) {
+            localStorage.setItem(`${key}_corrupt_${Date.now()}`, raw);
+            // Limiter le nombre de sauvegardes corrompues conservées à 3 pour préserver le quota
+            if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+              const prefix = `${key}_corrupt_`;
+              const corruptKeys = [];
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(prefix)) corruptKeys.push(k);
+              }
+              corruptKeys.sort().slice(0, Math.max(0, corruptKeys.length - 3)).forEach(k => localStorage.removeItem(k));
+            }
+          }
+          localStorage.setItem(key, '[]');
         } catch (_) {}
       }
       this._cache[cacheProp] = [];
@@ -213,6 +231,9 @@ const StorageManager = {
       try {
         const serialized = JSON.stringify(data);
         localStorage.setItem(key, serialized);
+        if (this._keyBytes) {
+          this._keyBytes[key] = this._utf8ByteLength(serialized);
+        }
       } catch (err) {
         this._handleStorageWriteError(err, key);
         throw err;
@@ -510,6 +531,33 @@ const StorageManager = {
     };
   },
 
+  _measureAllLocalStorageBytes() {
+    const map = {};
+    let total = 0;
+    if (typeof localStorage !== 'undefined') {
+      const trackedKeys = new Set(Object.values(this.KEYS));
+      Object.keys(this.KEYS).forEach((name) => {
+        const key = this.KEYS[name];
+        const bytes = this._utf8ByteLength(localStorage.getItem(key));
+        map[key] = bytes;
+        total += bytes;
+      });
+      if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+        let otherBytes = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && !trackedKeys.has(k) && k.startsWith('antigravite_')) {
+            otherBytes += this._utf8ByteLength(localStorage.getItem(k));
+          }
+        }
+        map.__OTHER__ = otherBytes;
+        total += otherBytes;
+      }
+    }
+    this._keyBytes = map;
+    return total;
+  },
+
   checkStorageQuotaHealth(force = false) {
     if (typeof localStorage === 'undefined') return null;
     const now = Date.now();
@@ -518,15 +566,28 @@ const StorageManager = {
     }
     this._lastQuotaCheckAt = now;
     try {
-      const stats = this.getStorageStats();
-      if (stats.usageRatio >= 0.80 && !this._quotaWarned) {
-        this._quotaWarned = true;
-        console.warn(`[StorageManager] Occupation du stockage local élevée : ${Math.round(stats.usageRatio * 100)}% (${stats.localStorageBytes} octets)`);
-        if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
-          window.App.showToast(_t("Stockage local à {pct} % : pensez à vider la corbeille ou exporter une sauvegarde.", { pct: Math.round(stats.usageRatio * 100) }), "warning");
+      let localStorageBytes;
+      let stats = null;
+      if (force) {
+        stats = this.getStorageStats();
+        localStorageBytes = stats.localStorageBytes;
+      } else {
+        if (!this._keyBytes) {
+          localStorageBytes = this._measureAllLocalStorageBytes();
+        } else {
+          localStorageBytes = Object.values(this._keyBytes).reduce((acc, v) => acc + (Number(v) || 0), 0);
         }
       }
-      return stats;
+      const estimatedQuotaBytes = 5 * 1024 * 1024;
+      const usageRatio = Number((localStorageBytes / estimatedQuotaBytes).toFixed(4));
+      if (usageRatio >= 0.80 && !this._quotaWarned) {
+        this._quotaWarned = true;
+        console.warn(`[StorageManager] Occupation du stockage local élevée : ${Math.round(usageRatio * 100)}% (${localStorageBytes} octets)`);
+        if (typeof window !== 'undefined' && window.App && typeof window.App.showToast === 'function') {
+          window.App.showToast(_t("Stockage local à {pct} % : pensez à vider la corbeille ou exporter une sauvegarde.", { pct: Math.round(usageRatio * 100) }), "warning");
+        }
+      }
+      return stats || { localStorageBytes, estimatedQuotaBytes, usageRatio };
     } catch (_) {
       return null;
     }
@@ -638,7 +699,8 @@ const StorageManager = {
     if (typeof localStorage === 'undefined') return [];
     try {
       const raw = localStorage.getItem(this.KEYS.BACKUPS);
-      this._cache.backups = raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : [];
+      this._cache.backups = Array.isArray(parsed) ? parsed : [];
     } catch { this._cache.backups = []; }
     return this._cache.backups;
   },
@@ -674,13 +736,7 @@ const StorageManager = {
 
   // Corbeille
   getTrash() {
-    if (this._cache.trash) return this._cache.trash;
-    if (typeof localStorage === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem(this.KEYS.TRASH);
-      this._cache.trash = raw ? JSON.parse(raw) : [];
-    } catch { this._cache.trash = []; }
-    return this._cache.trash;
+    return this._safeReadCollection(this.KEYS.TRASH, 'trash');
   },
   saveTrash(trash) {
     this._safeWriteCollection(this.KEYS.TRASH, 'trash', trash);

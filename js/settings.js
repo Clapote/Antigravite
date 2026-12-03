@@ -1055,6 +1055,15 @@ const SettingsManager = {
     });
   },
 
+  _syncLanguageButtons(activeLang) {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('.language-option-card').forEach(card => {
+      const isActive = card.dataset.langVal === activeLang;
+      card.classList.toggle('active', isActive);
+      card.setAttribute('aria-checked', isActive ? 'true' : 'false');
+    });
+  },
+
   setLanguage(lang) {
     const normalized = (typeof I18nManager !== 'undefined' && typeof I18nManager.normalizeLanguage === 'function')
       ? I18nManager.normalizeLanguage(lang)
@@ -1063,6 +1072,7 @@ const SettingsManager = {
     const settings = StorageManager.getSettings();
     settings.language = normalized;
     StorageManager.saveSettings(settings);
+    this._syncLanguageButtons(normalized);
 
     if (typeof I18nManager !== 'undefined') {
       if (typeof I18nManager.setLanguage === 'function') I18nManager.setLanguage(normalized);
@@ -1071,15 +1081,17 @@ const SettingsManager = {
       }
     }
 
+    const safeCall = (fn) => { try { fn(); } catch (_) {} };
+
     if (typeof App !== 'undefined') {
-      if (typeof App.applyAppearanceSettings === 'function') App.applyAppearanceSettings(settings);
-      if (typeof App.initSidebarState === 'function') App.initSidebarState();
-      if (typeof App.updateThemeButtonLabel === 'function') App.updateThemeButtonLabel(settings.theme || 'dark');
-      if (typeof App.updateLiveClockNow === 'function') App.updateLiveClockNow();
-      if (typeof App.updateDashboardQuote === 'function') App.updateDashboardQuote(false);
-      if (typeof App.updateDashboard === 'function') App.updateDashboard(true);
-      if (typeof App.updateSidebarDayProgress === 'function') App.updateSidebarDayProgress();
-      if (typeof App.initSplashScreen === 'function' && !App._splashHidden) App.initSplashScreen();
+      if (typeof App.applyAppearanceSettings === 'function') safeCall(() => App.applyAppearanceSettings(settings));
+      if (typeof App.initSidebarState === 'function') safeCall(() => App.initSidebarState());
+      if (typeof App.updateThemeButtonLabel === 'function') safeCall(() => App.updateThemeButtonLabel(settings.theme || 'dark'));
+      if (typeof App.updateLiveClockNow === 'function') safeCall(() => App.updateLiveClockNow());
+      if (typeof App.updateDashboardQuote === 'function') safeCall(() => App.updateDashboardQuote(false));
+      if (typeof App.updateDashboard === 'function') safeCall(() => App.updateDashboard(true));
+      if (typeof App.updateSidebarDayProgress === 'function') safeCall(() => App.updateSidebarDayProgress());
+      if (typeof App.initSplashScreen === 'function' && !App._splashHidden) safeCall(() => App.initSplashScreen());
       // Rafraîchir le titre d'en-tête pour l'écran actif
       if (typeof document !== 'undefined') {
         const titleEl = document.getElementById('current-screen-title');
@@ -1103,26 +1115,25 @@ const SettingsManager = {
       }
     }
 
-    if (typeof TasksManager !== 'undefined' && typeof TasksManager.render === 'function') TasksManager.render();
-    if (typeof ProjectsManager !== 'undefined' && typeof ProjectsManager.render === 'function') ProjectsManager.render();
-    if (typeof AgendaManager !== 'undefined' && typeof AgendaManager.render === 'function') AgendaManager.render();
-    if (typeof NotesManager !== 'undefined' && typeof NotesManager.render === 'function') NotesManager.render();
-    if (typeof ConstellationManager !== 'undefined' && typeof ConstellationManager.render === 'function') {
-      try { ConstellationManager.render(); } catch (_) {}
-    }
-    if (typeof TrashManager !== 'undefined' && typeof TrashManager.render === 'function') TrashManager.render();
-    if (typeof BackupManager !== 'undefined' && typeof BackupManager.render === 'function') BackupManager.render();
-    if (typeof FocusManager !== 'undefined' && typeof FocusManager.render === 'function') FocusManager.render();
-    if (typeof MusicManager !== 'undefined' && typeof MusicManager.render === 'function') MusicManager.render();
-    if (typeof DebriefManager !== 'undefined' && typeof DebriefManager.render === 'function') DebriefManager.render();
-    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncAll === 'function') DateTimePickerManager.syncAll();
-    if (typeof GoogleSyncManager !== 'undefined' && typeof GoogleSyncManager.refreshStatus === 'function') GoogleSyncManager.refreshStatus();
-    if (typeof UpdateManager !== 'undefined' && typeof UpdateManager.render === 'function') UpdateManager.render();
+    if (typeof TasksManager !== 'undefined' && typeof TasksManager.render === 'function') safeCall(() => TasksManager.render());
+    if (typeof ProjectsManager !== 'undefined' && typeof ProjectsManager.render === 'function') safeCall(() => ProjectsManager.render());
+    if (typeof AgendaManager !== 'undefined' && typeof AgendaManager.render === 'function') safeCall(() => AgendaManager.render());
+    if (typeof NotesManager !== 'undefined' && typeof NotesManager.render === 'function') safeCall(() => NotesManager.render());
+    if (typeof ConstellationManager !== 'undefined' && typeof ConstellationManager.render === 'function') safeCall(() => ConstellationManager.render());
+    if (typeof TrashManager !== 'undefined' && typeof TrashManager.render === 'function') safeCall(() => TrashManager.render());
+    if (typeof BackupManager !== 'undefined' && typeof BackupManager.render === 'function') safeCall(() => BackupManager.render());
+    if (typeof FocusManager !== 'undefined' && typeof FocusManager.render === 'function') safeCall(() => FocusManager.render());
+    if (typeof MusicManager !== 'undefined' && typeof MusicManager.render === 'function') safeCall(() => MusicManager.render());
+    if (typeof DebriefManager !== 'undefined' && typeof DebriefManager.render === 'function') safeCall(() => DebriefManager.render());
+    if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.syncAll === 'function') safeCall(() => DateTimePickerManager.syncAll());
+    if (typeof GoogleSyncManager !== 'undefined' && typeof GoogleSyncManager.refreshStatus === 'function') safeCall(() => GoogleSyncManager.refreshStatus());
+    if (typeof UpdateManager !== 'undefined' && typeof UpdateManager.render === 'function') safeCall(() => UpdateManager.render());
 
     this.render();
-    this.refreshDesktopPrefsUI();
-    this.refreshCacheStats(false);
-    this.refreshDiagnostics(false);
+    this._syncLanguageButtons(normalized);
+    safeCall(() => this.refreshDesktopPrefsUI());
+    safeCall(() => this.refreshCacheStats(false));
+    safeCall(() => this.refreshDiagnostics(false));
 
     if (typeof App !== 'undefined' && typeof App.showToast === 'function') {
       const langMeta = (typeof I18nManager !== 'undefined' && I18nManager.getLanguageMeta)
@@ -1144,9 +1155,7 @@ const SettingsManager = {
     const activeLang = (typeof I18nManager !== 'undefined' && typeof I18nManager.normalizeLanguage === 'function')
       ? I18nManager.normalizeLanguage(settings.language || 'fr')
       : (settings.language || 'fr');
-    document.querySelectorAll('.language-option-card').forEach(card => {
-      card.classList.toggle('active', card.dataset.langVal === activeLang);
-    });
+    this._syncLanguageButtons(activeLang);
 
     // 1. Thème
     document.querySelectorAll('.theme-option-card').forEach(card => {

@@ -39,6 +39,7 @@
       "index.html",
       "assets/**/*",
       "!assets/originals/**/*",
+      "!assets/antigravite_logo_v1-*",
       "css/**/*",
       "js/**/*",
       "services/**/*",

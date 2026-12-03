@@ -142,10 +142,18 @@ contextBridge.exposeInMainWorld('AntigraviteAPI', Object.freeze({
   system: Object.freeze({
     getDesktopPrefs: () => ipcRenderer.invoke('antigravite:get-desktop-prefs'),
     setDesktopPrefs: (prefs) => {
-      if (prefs && prefs.language) {
-        _currentLang = _normalizeLang(prefs.language);
+      const safePrefs = {};
+      if (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) {
+        if (prefs.language !== undefined) {
+          _currentLang = _normalizeLang(prefs.language);
+          safePrefs.language = _currentLang;
+        }
+        if (prefs.runInBackgroundOnClose !== undefined) safePrefs.runInBackgroundOnClose = !!prefs.runInBackgroundOnClose;
+        if (prefs.performanceMode !== undefined) safePrefs.performanceMode = String(prefs.performanceMode);
+        if (prefs.gpuCompatibilityMode !== undefined) safePrefs.gpuCompatibilityMode = !!prefs.gpuCompatibilityMode;
+        if (prefs.backupDirectory === null) safePrefs.backupDirectory = null;
       }
-      return ipcRenderer.invoke('antigravite:set-desktop-prefs', prefs || {});
+      return ipcRenderer.invoke('antigravite:set-desktop-prefs', safePrefs);
     },
     onLanguageChanged: (callback) => {
       if (typeof callback !== 'function') return () => {};

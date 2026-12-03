@@ -96,6 +96,7 @@ class GoogleAuthService {
 
   async loadAuthData() {
     let buffer = null;
+    let loadedFromAlt = false;
     try {
       buffer = await fs.readFile(this.authFile);
     } catch {
@@ -106,6 +107,7 @@ class GoogleAuthService {
           : this.authDir.replace('antigravite', 'Antigravite');
         const altFile = path.join(altDir, 'auth_data.enc');
         buffer = await fs.readFile(altFile);
+        loadedFromAlt = true;
       } catch {
         buffer = null;
       }
@@ -125,8 +127,10 @@ class GoogleAuthService {
         }
 
         this.authCache = JSON.parse(decryptedStr);
-        // Si chargé avec succès (notamment depuis le chemin alternatif), sauvegarder dans le chemin courant
-        await this.saveAuthData().catch(() => {});
+        // Persister uniquement lors d'une migration depuis l'ancien dossier (évite une ré-encryption DPAPI à chaque boot)
+        if (loadedFromAlt) {
+          await this.saveAuthData().catch(() => {});
+        }
         return this.authCache;
       } catch (err) {
         console.warn('[GoogleAuth] Échec de désérialisation du trousseau chiffré:', err.message);
@@ -229,6 +233,9 @@ class GoogleAuthService {
           timeoutHandle = null;
         }
         try { server.close(); } catch {}
+        if (typeof server.closeAllConnections === 'function') {
+          try { server.closeAllConnections(); } catch {}
+        }
         if (this.activeServer === server) {
           this.activeServer = null;
         }
@@ -269,7 +276,7 @@ class GoogleAuthService {
 
       server.on('request', async (req, res) => {
         try {
-          const reqUrl = new URL(req.url, `http://${req.headers.host}`);
+          const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
           if (!reqUrl.pathname.startsWith('/oauth2callback')) {
             res.writeHead(404, { 'Content-Type': 'text/plain' });
             res.end('Not Found');
@@ -311,12 +318,28 @@ class GoogleAuthService {
 
           // 2. Échanger le code contre les jetons AVANT d'afficher le succès au navigateur
           const tokenData = await this.exchangeCodeForTokens(code, redirectUri);
-          this.authCache.tokens = tokenData;
+          if (settled) {
+            try { res.writeHead(409, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Session expired'); } catch {}
+            return;
+          }
+          const prevUserEmail = this.authCache?.user?.email || null;
 
           // 3. Récupérer l'identité de l'utilisateur connecté
           const userInfo = await this.fetchUserInfo(tokenData.access_token);
+          if (settled) {
+            try { res.writeHead(409, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Session expired'); } catch {}
+            return;
+          }
+
+          this.authCache.tokens = tokenData;
           this.authCache.user = userInfo;
           this.authCache.lastSyncAt = null;
+          if (prevUserEmail && userInfo && userInfo.email && prevUserEmail !== userInfo.email) {
+            this.authCache.selectedCalendarId = 'primary';
+            this.authCache.selectedCalendarSummary = 'Principal';
+            this.authCache.syncToken = null;
+            this.authCache.lastFullRefreshAt = null;
+          }
 
           await this.saveAuthData();
 
@@ -381,8 +404,7 @@ class GoogleAuthService {
       });
 
       server.on('error', (err) => {
-        cleanup();
-        reject(new Error(_t("Impossible de démarrer le serveur local d'authentification : {msg}", { msg: err.message }, this.language)));
+        finishReject(new Error(_t("Impossible de démarrer le serveur local d'authentification : {msg}", { msg: err.message }, this.language)));
       });
     });
   }
@@ -533,11 +555,13 @@ class GoogleAuthService {
 
   async disconnect() {
     if (!this.authCache) this.authCache = this._defaultAuthCache();
-    if (this.authCache?.tokens?.access_token) {
+    const revokeToken = this.authCache?.tokens?.refresh_token || this.authCache?.tokens?.access_token;
+    if (revokeToken) {
       try {
-        await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(this.authCache.tokens.access_token)}`, {
+        await fetch('https://oauth2.googleapis.com/revoke', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token: revokeToken }).toString(),
           signal: this._timeoutSignal()
         });
       } catch (err) {
@@ -548,8 +572,11 @@ class GoogleAuthService {
     // Conserver clientId et clientSecret pour simplifier une future reconnexion
     this.authCache.tokens = null;
     this.authCache.user = null;
+    this.authCache.selectedCalendarId = 'primary';
+    this.authCache.selectedCalendarSummary = 'Principal';
     this.authCache.syncToken = null;
     this.authCache.lastSyncAt = null;
+    this.authCache.lastFullRefreshAt = null;
 
     await this.saveAuthData();
     return this.getStatus();

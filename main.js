@@ -158,6 +158,26 @@ function loadDesktopPrefsSync() {
   return desktopPrefs;
 }
 
+let desktopPrefsSaveChain = Promise.resolve();
+let lastAuthorizedBackupDirs = new Set();
+
+function trackAuthorizedBackupDir(dirPath) {
+  if (typeof dirPath === 'string' && dirPath.trim()) {
+    lastAuthorizedBackupDirs.add(path.resolve(dirPath.trim()));
+  }
+}
+
+function isAuthorizedBackupDir(dirPath) {
+  if (typeof dirPath !== 'string' || !dirPath.trim()) return false;
+  const resolved = path.resolve(dirPath.trim());
+  const allowed = new Set([
+    path.resolve(getDefaultBackupDirectory()),
+    path.resolve(getActiveBackupDirectory()),
+    ...lastAuthorizedBackupDirs
+  ]);
+  return allowed.has(resolved);
+}
+
 async function saveDesktopPrefs(patch = {}) {
   desktopPrefs = {
     runInBackgroundOnClose: patch.runInBackgroundOnClose !== undefined ? (patch.runInBackgroundOnClose !== false) : (desktopPrefs.runInBackgroundOnClose !== false),
@@ -169,14 +189,24 @@ async function saveDesktopPrefs(patch = {}) {
     gpuCompatibilityMode: patch.gpuCompatibilityMode !== undefined ? !!patch.gpuCompatibilityMode : !!desktopPrefs.gpuCompatibilityMode,
     language: patch.language !== undefined ? i18n.normalizeLanguage(patch.language) : i18n.normalizeLanguage(desktopPrefs.language)
   };
-  try {
-    const prefsPath = getDesktopPrefsPath();
-    await fs.mkdir(path.dirname(prefsPath), { recursive: true });
-    await fs.writeFile(prefsPath, JSON.stringify(desktopPrefs, null, 2), 'utf8');
-  } catch (err) {
-    console.warn('[DesktopPrefs] Erreur écriture préférences bureau:', err.message);
+  if (desktopPrefs.backupDirectory) {
+    trackAuthorizedBackupDir(desktopPrefs.backupDirectory);
   }
-  return desktopPrefs;
+  const snapshot = JSON.stringify(desktopPrefs, null, 2);
+  const runWrite = async () => {
+    try {
+      const prefsPath = getDesktopPrefsPath();
+      const tmpPath = `${prefsPath}.${process.pid}.${Date.now()}.tmp`;
+      await fs.mkdir(path.dirname(prefsPath), { recursive: true });
+      await fs.writeFile(tmpPath, snapshot, 'utf8');
+      await fs.rename(tmpPath, prefsPath);
+    } catch (err) {
+      console.warn('[DesktopPrefs] Erreur écriture préférences bureau:', err.message);
+    }
+    return desktopPrefs;
+  };
+  desktopPrefsSaveChain = desktopPrefsSaveChain.then(runWrite, runWrite);
+  return desktopPrefsSaveChain;
 }
 
 function getDefaultBackupDirectory() {
@@ -650,18 +680,22 @@ function createWindow() {
     console.warn('[Spellcheck] Erreur configuration langue window session:', e.message);
   }
 
-  mainWindow.once('ready-to-show', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
-    }
-  });
-
-  // Sécurité d'affichage : garantit que la fenêtre s'affiche même si ready-to-show tarde
-  setTimeout(() => {
+  let showFallbackTimer = setTimeout(() => {
+    showFallbackTimer = null;
     if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
       mainWindow.show();
     }
   }, 1500);
+
+  mainWindow.once('ready-to-show', () => {
+    if (showFallbackTimer) {
+      clearTimeout(showFallbackTimer);
+      showFallbackTimer = null;
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+    }
+  });
 
   if (process.platform === 'win32') {
     try {
@@ -676,7 +710,26 @@ function createWindow() {
     }
   }
 
-  mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  const indexPathResolved = path.resolve(path.join(__dirname, 'index.html'));
+  mainWindow.loadFile(indexPathResolved);
+
+  if (mainWindow.webContents) {
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === 'file:') {
+          const filePath = path.resolve(decodeURIComponent(parsed.pathname.replace(/^\/([a-zA-Z]:)/, '$1')));
+          if (filePath === indexPathResolved) return;
+        }
+        event.preventDefault();
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          shell.openExternal(url).catch(() => {});
+        }
+      } catch (_) {
+        event.preventDefault();
+      }
+    });
+  }
 
   if (mainWindow.webContents && typeof mainWindow.webContents.setWindowOpenHandler === 'function') {
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -784,6 +837,10 @@ function createWindow() {
   });
 
   mainWindow.on('closed', () => {
+    if (showFallbackTimer) {
+      clearTimeout(showFallbackTimer);
+      showFallbackTimer = null;
+    }
     mainWindow = null;
   });
 }
@@ -836,6 +893,9 @@ ipcMain.handle('antigravite:read-backup', async (_event, filenameOrPath) => {
   } else {
     const safeName = path.basename(filenameOrPath);
     targetPath = path.join(activeDir, safeName);
+  }
+  if (!/^antigravite_backup_.*\.json$/i.test(path.basename(targetPath))) {
+    throw new Error(_t('Nom de fichier ou chemin de sauvegarde invalide.'));
   }
 
   const content = await fs.readFile(targetPath, 'utf8');
@@ -912,6 +972,8 @@ ipcMain.handle('antigravite:select-backup-directory', async () => {
     return { canceled: true, activeDir: previousDir, defaultDir: getDefaultBackupDirectory() };
   }
   const chosenDir = path.resolve(result.filePaths[0]);
+  trackAuthorizedBackupDir(previousDir);
+  trackAuthorizedBackupDir(chosenDir);
   await fs.mkdir(chosenDir, { recursive: true });
   await saveDesktopPrefs({ backupDirectory: chosenDir });
   return {
@@ -924,8 +986,10 @@ ipcMain.handle('antigravite:select-backup-directory', async () => {
 
 ipcMain.handle('antigravite:reset-backup-directory', async () => {
   const previousDir = getActiveBackupDirectory();
+  trackAuthorizedBackupDir(previousDir);
   await saveDesktopPrefs({ backupDirectory: null });
   const defaultDir = getDefaultBackupDirectory();
+  trackAuthorizedBackupDir(defaultDir);
   return {
     previousDir,
     activeDir: defaultDir,
@@ -946,6 +1010,9 @@ ipcMain.handle('antigravite:copy-backups-to-directory', async (_event, { fromDir
   }
   const srcResolved = path.resolve(fromDir);
   const dstResolved = path.resolve(toDir);
+  if (!isAuthorizedBackupDir(srcResolved) || !isAuthorizedBackupDir(dstResolved)) {
+    throw new Error(_t('Accès interdit en dehors du répertoire des sauvegardes.'));
+  }
   if (srcResolved === dstResolved) {
     return { copied: 0, skipped: 0 };
   }
@@ -1519,8 +1586,19 @@ ipcMain.handle('antigravite:get-desktop-prefs', () => {
 });
 
 ipcMain.handle('antigravite:set-desktop-prefs', async (_event, prefs = {}) => {
-  if (!prefs || typeof prefs !== 'object') return desktopPrefs;
-  const nextPatch = { ...prefs };
+  if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return desktopPrefs;
+  const nextPatch = {};
+  if (prefs.runInBackgroundOnClose !== undefined) nextPatch.runInBackgroundOnClose = prefs.runInBackgroundOnClose !== false;
+  if (prefs.gpuCompatibilityMode !== undefined) nextPatch.gpuCompatibilityMode = !!prefs.gpuCompatibilityMode;
+  if (prefs.language !== undefined) nextPatch.language = i18n.normalizeLanguage(prefs.language);
+  if (prefs.performanceMode !== undefined && ['normal', 'economy', 'potato'].includes(prefs.performanceMode)) {
+    nextPatch.performanceMode = prefs.performanceMode;
+  }
+  if (prefs.backupDirectory === null) {
+    nextPatch.backupDirectory = null;
+  } else if (typeof prefs.backupDirectory === 'string' && isAuthorizedBackupDir(prefs.backupDirectory)) {
+    nextPatch.backupDirectory = path.resolve(prefs.backupDirectory);
+  }
   if (prefs.launchOnStartup !== undefined && process.platform === 'win32') {
     try {
       const res = applyWindowsLoginItem(prefs.launchOnStartup);
@@ -1653,7 +1731,6 @@ ipcMain.handle('antigravite:updater-enable-mock', () => {
 });
 
 ipcMain.handle('antigravite:updater-install', async () => {
-  isQuitting = true;
   if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
     try {
       await Promise.race([
@@ -1662,8 +1739,14 @@ ipcMain.handle('antigravite:updater-install', async () => {
       ]);
     } catch (_) {}
   }
-  updateService.quitAndInstall(true, true);
-  return true;
+  isQuitting = true;
+  try {
+    updateService.quitAndInstall(true, true);
+    return true;
+  } catch (err) {
+    isQuitting = false;
+    throw err;
+  }
 });
 
 // =========================================================================

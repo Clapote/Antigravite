@@ -499,9 +499,13 @@ const App = {
       }
 
       // Requête non bloquante avec timeout strict de 2.5s maximum (rejet tardif capturé proprement)
-      const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 2500));
+      const CHECK_TIMEOUT = Symbol('update-check-timeout');
+      const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(CHECK_TIMEOUT), 2500));
       const checkPromise = Promise.resolve(window.AntigraviteAPI.updater.checkForUpdates()).catch(() => null);
       const res = await Promise.race([checkPromise, timeoutPromise]);
+      if (res === CHECK_TIMEOUT) {
+        return;
+      }
       if (res && res.updateInfo && this.isNewerVersion(res.updateInfo.version, this.APP_VERSION)) {
         this._availableUpdate = res.updateInfo;
       } else {
@@ -515,6 +519,10 @@ const App = {
 
   postponeUpdatePromptModal() {
     if (typeof document === 'undefined') return;
+    if (this._updatePromptErrorTimer) {
+      clearTimeout(this._updatePromptErrorTimer);
+      this._updatePromptErrorTimer = null;
+    }
     const modal = document.getElementById('modal-update-prompt');
     this._updatePostponed = true;
     this._promptDownloadInProgress = false;
@@ -533,6 +541,10 @@ const App = {
     }
     const modal = this.ensureTemplateElement('modal-update-prompt', 'tpl-modal-update-prompt');
     if (!modal) return;
+    if (this._updatePromptErrorTimer) {
+      clearTimeout(this._updatePromptErrorTimer);
+      this._updatePromptErrorTimer = null;
+    }
 
     const badge = document.getElementById('update-prompt-version-badge');
     if (badge && updateInfo && updateInfo.version) {
@@ -547,6 +559,17 @@ const App = {
     const btnCloseX = document.getElementById('btn-update-prompt-close-x');
     const btnLater = document.getElementById('btn-update-prompt-later');
     const btnNow = document.getElementById('btn-update-prompt-now');
+    const progressBox = document.getElementById('update-prompt-progress-box');
+    const actionsBox = document.getElementById('update-prompt-actions');
+    const progressBar = document.getElementById('update-prompt-progress-bar');
+    const progressLabel = document.getElementById('update-prompt-progress-label');
+
+    if (btnLater) btnLater.disabled = false;
+    if (btnNow) btnNow.disabled = false;
+    if (actionsBox) actionsBox.style.display = '';
+    if (progressBox) progressBox.style.display = 'none';
+    if (progressBar) progressBar.style.width = '0%';
+    if (progressLabel) progressLabel.textContent = _t('Téléchargement en cours...');
 
     const closeModal = () => this.postponeUpdatePromptModal();
 
@@ -565,10 +588,10 @@ const App = {
         if (btnLater) btnLater.disabled = true;
         if (btnNow) btnNow.disabled = true;
         this._promptDownloadInProgress = true;
-        const progressBox = document.getElementById('update-prompt-progress-box');
-        if (progressBox) progressBox.style.display = 'block';
-        const actionsBox = document.getElementById('update-prompt-actions');
-        if (actionsBox) actionsBox.style.display = 'none';
+        const pBox = document.getElementById('update-prompt-progress-box');
+        if (pBox) pBox.style.display = 'block';
+        const aBox = document.getElementById('update-prompt-actions');
+        if (aBox) aBox.style.display = 'none';
 
         try {
           await window.AntigraviteAPI.updater.downloadUpdate();
@@ -576,7 +599,11 @@ const App = {
           this._promptDownloadInProgress = false;
           const label = document.getElementById('update-prompt-progress-label');
           if (label) label.textContent = _t("Erreur de téléchargement. Réessayez depuis les paramètres.");
-          setTimeout(closeModal, 2500);
+          if (this._updatePromptErrorTimer) clearTimeout(this._updatePromptErrorTimer);
+          this._updatePromptErrorTimer = setTimeout(() => {
+            this._updatePromptErrorTimer = null;
+            closeModal();
+          }, 2500);
         }
       });
     }
@@ -1056,6 +1083,7 @@ const App = {
         customWallpaper = settings.customWallpapers.find(w => w.id === settings.backgroundImage);
       }
 
+      this._activeBlurredWpKey = null;
       if (perfMode !== 'potato' && settings.backgroundImage && settings.backgroundImage !== 'none') {
         const opacity = (settings.backgroundOpacity !== undefined ? settings.backgroundOpacity : 25) / 100;
         const blurPx = (customWallpaper && settings.backgroundBlur === undefined)
@@ -1076,13 +1104,14 @@ const App = {
             resolvedWp = StorageManager.getCustomWallpaperDataUrl() || '';
           }
           const presetBg = PRESET_WALLPAPERS[settings.backgroundImage];
+          const isSafeWpUrl = typeof resolvedWp === 'string' && /^(data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+|\.?\/?assets\/[^\s"'()<>\\]+)$/.test(resolvedWp.trim());
           if (presetBg) {
             wallpaperLayer.style.background = presetBg;
             wallpaperLayer.style.backgroundSize = 'cover';
             wallpaperLayer.style.backgroundPosition = 'center';
             wallpaperLayer.style.backgroundRepeat = 'no-repeat';
             wallpaperLayer.style.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
-          } else if (resolvedWp) {
+          } else if (isSafeWpUrl) {
             if (blurPx > 0 && typeof this._applyPreBlurredWallpaper === 'function') {
               this._applyPreBlurredWallpaper(wallpaperLayer, resolvedWp, blurPx);
             } else {
@@ -1738,8 +1767,13 @@ const App = {
       durStr = dh > 0 ? (dm > 0 ? `${dh}h${String(dm).padStart(2, '0')}` : `${dh}h`) : `${dm}m`;
     }
 
-    const accentColor = item.color || '#38bdf8';
+    const accentColor = this._sanitizeCssColor(item.color, '#38bdf8');
     const projectName = item.projectTitle || _t('Agenda');
+
+    if (this._timelineTooltipHideTimer) {
+      clearTimeout(this._timelineTooltipHideTimer);
+      this._timelineTooltipHideTimer = null;
+    }
 
     if (tooltip.style) {
       tooltip.style.borderLeftColor = accentColor;
@@ -1820,12 +1854,17 @@ const App = {
   // Masquer la fenêtre d'information flottante
   hideTimelineTooltip() {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+    if (this._timelineTooltipHideTimer) {
+      clearTimeout(this._timelineTooltipHideTimer);
+      this._timelineTooltipHideTimer = null;
+    }
     const tooltip = document.getElementById('sidebar-day-event-tooltip');
     if (tooltip) {
       if (tooltip.classList && typeof tooltip.classList.remove === 'function') {
         tooltip.classList.remove('visible');
       }
-      setTimeout(() => {
+      this._timelineTooltipHideTimer = setTimeout(() => {
+        this._timelineTooltipHideTimer = null;
         if (tooltip.classList && !tooltip.classList.contains('visible') && tooltip.style) {
           tooltip.style.display = 'none';
         }
@@ -2175,16 +2214,15 @@ const App = {
       });
     }
 
-    // Fermeture des modales par clic sur le fond
-    document.querySelectorAll('.modal-overlay').forEach(overlay => {
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-          if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.wasRecentlyDismissed === 'function' && DateTimePickerManager.wasRecentlyDismissed()) {
-            return;
-          }
-          closeModalOverlay(overlay);
+    // Fermeture des modales par clic sur le fond (délégation incluant les modales <template> instanciées à la demande)
+    document.addEventListener('click', (e) => {
+      const overlay = e.target && e.target.classList && e.target.classList.contains('modal-overlay') ? e.target : null;
+      if (overlay) {
+        if (typeof DateTimePickerManager !== 'undefined' && typeof DateTimePickerManager.wasRecentlyDismissed === 'function' && DateTimePickerManager.wasRecentlyDismissed()) {
+          return;
         }
-      });
+        closeModalOverlay(overlay);
+      }
     });
 
 
@@ -2341,6 +2379,10 @@ const App = {
         return resolve(fallback);
       }
 
+      if (typeof modal._dialogCancelHandler === 'function') {
+        try { modal._dialogCancelHandler(); } catch (_) {}
+      }
+
       if (titleEl) titleEl.textContent = title;
       if (msgEl) msgEl.textContent = message;
       if (iconEl) iconEl.innerHTML = icon;
@@ -2369,7 +2411,9 @@ const App = {
           cleanup(false);
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          cleanup(true);
+          const active = typeof document !== 'undefined' ? document.activeElement : null;
+          const isCancelFocus = active && (active === btnCancel || active === btnClose);
+          cleanup(!isCancelFocus);
         }
       };
 
@@ -2417,6 +2461,10 @@ const App = {
       if (!modal || !btnConfirm) {
         if (typeof alert === 'function') alert(message);
         return resolve();
+      }
+
+      if (typeof modal._dialogCancelHandler === 'function') {
+        try { modal._dialogCancelHandler(); } catch (_) {}
       }
 
       if (titleEl) titleEl.textContent = title;
@@ -2486,6 +2534,10 @@ const App = {
       if (!modal || !btnConfirm || !btnCancel) {
         const fallback = typeof prompt === 'function' ? prompt(message, defaultValue) : defaultValue;
         return resolve(fallback);
+      }
+
+      if (typeof modal._dialogCancelHandler === 'function') {
+        try { modal._dialogCancelHandler(); } catch (_) {}
       }
 
       if (!inputEl) {
@@ -2948,12 +3000,6 @@ const App = {
       if (popover.style.display !== 'none' &&
           !popover.contains(e.target) &&
           (!this._activeColorPicker || !this._activeColorPicker.targetElement || !this._activeColorPicker.targetElement.contains(e.target))) {
-        this.closeColorPicker(true);
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && popover.style.display !== 'none') {
         this.closeColorPicker(true);
       }
     });
@@ -3919,6 +3965,8 @@ const App = {
     const events = StorageManager.getEvents();
     const notes = StorageManager.getNotes();
     const projectById = new Map((projects || []).map(p => [p.id, p]));
+    const eventById = new Map((events || []).filter(e => e && e.id).map(e => [e.id, e]));
+    const eventByNoteId = new Map((events || []).filter(e => e && e.noteId).map(e => [e.noteId, e]));
     const archivedProjectIds = new Set((projects || []).filter(p => p.archived).map(p => p.id));
 
     const todayStr = this.formatLocalYMD(new Date());
@@ -4162,7 +4210,7 @@ const App = {
           const safeProjColor = (proj && proj.color) ? this._sanitizeCssColor(proj.color, '#6366f1') : '';
           const safeProjIdJs = proj ? this.escapeHtml(this._escapeJsSingleQuote(proj.id)) : '';
           const safeNoteIdJs = this.escapeHtml(this._escapeJsSingleQuote(n.id));
-          const linkedEvt = n.linkedEventId ? eventById.get(n.linkedEventId) : (events.find(e => e && e.noteId === n.id) || null);
+          const linkedEvt = n.linkedEventId ? eventById.get(n.linkedEventId) : (eventByNoteId.get(n.id) || null);
           const effectiveEvtId = linkedEvt ? linkedEvt.id : (n.linkedEventId || '');
           const safeLinkedEventIdJs = effectiveEvtId ? this.escapeHtml(this._escapeJsSingleQuote(effectiveEvtId)) : '';
           const projectBorder = safeProjColor ? `border-left: 3.5px solid ${safeProjColor};` : '';

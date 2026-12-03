@@ -158,7 +158,8 @@ class UpdateService extends EventEmitter {
     }
 
     // 4. Enregistrement des événements sur autoUpdater
-    if (!this.isInitialized && typeof updater.on === 'function') {
+    if ((!this.isInitialized || this._boundUpdater !== updater) && typeof updater.on === 'function') {
+      this._boundUpdater = updater;
       updater.on('checking-for-update', () => {
         this._setStatus('checking');
         this.emit('checking-for-update');
@@ -249,6 +250,9 @@ class UpdateService extends EventEmitter {
   }
 
   async checkForUpdates(force = false) {
+    if (this.status === 'downloading') {
+      return { success: false, reason: 'downloading', message: this._t('Téléchargement en cours...') };
+    }
     if (this.isMockMode) {
       this._setStatus('checking');
       await new Promise(r => setTimeout(r, 400));
@@ -335,6 +339,9 @@ class UpdateService extends EventEmitter {
    */
   async downloadUpdate() {
     const currentVersion = this._getCurrentVersion();
+    if (this.status === 'downloading') {
+      return { success: false, reason: 'downloading' };
+    }
     if (this.status === 'not-available' || (this.updateInfo && this.updateInfo.version && !this.isNewerVersion(this.updateInfo.version, currentVersion))) {
       throw new Error(this._t("Aucune mise à jour plus récente disponible (version actuelle : {version}).", { version: currentVersion }));
     }

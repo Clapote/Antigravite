@@ -1108,6 +1108,15 @@ const DateTimePickerManager = {
         this.positionPopover(popover, this._activeState.triggerEl);
       });
     }
+
+    document.addEventListener('scroll', (e) => {
+      if (!this.isOpen() || !this._activeState) return;
+      const popover = document.getElementById('ag-datetime-popover');
+      if (popover && e && e.target && (e.target === popover || (typeof popover.contains === 'function' && popover.contains(e.target)))) {
+        return;
+      }
+      this.positionPopover(popover, this._activeState.triggerEl);
+    }, true);
   },
 
   escapeHtml(str) {

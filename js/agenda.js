@@ -19,6 +19,13 @@ const AgendaManager = {
   slotHeight: 50,   // ~50px par heure pour un focus confortable sur 07:00-23:00
   _lastScrollTop: null,
   _preserveScrollTop: null,
+  _idSeq: 0,
+
+  /** Generate a collision-free identifier even across sub-millisecond calls. */
+  _nextId(prefix) {
+    this._idSeq = (this._idSeq || 0) + 1;
+    return `${prefix}-${Date.now()}-${this._idSeq}-${Math.random().toString(36).slice(2, 6)}`;
+  },
 
   getSvgIcon(name, size = 14, extraClass = '') {
     if (typeof App !== 'undefined' && typeof App.getSvgIcon === 'function') {
@@ -606,7 +613,7 @@ const AgendaManager = {
     }
 
     const newEvent = {
-      id: 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      id: this._nextId('evt'),
       title: eventData.title.trim(),
       description: eventData.description ? eventData.description.trim() : '',
       location: eventData.location ? eventData.location.trim() : '',
@@ -2222,7 +2229,7 @@ const AgendaManager = {
         : (inputProject && inputProject.value ? inputProject.value : null);
 
       const newNote = {
-        id: 'note-' + Date.now(),
+        id: this._nextId('note'),
         title: title,
         folder: 'Général',
         tags: [],
@@ -3258,7 +3265,7 @@ const AgendaManager = {
         }
 
         const newNote = {
-          id: 'note-' + Date.now(),
+          id: this._nextId('note'),
           title: title,
           folder: 'Général',
           tags: [],
@@ -3484,12 +3491,14 @@ const AgendaManager = {
     const eventRect = eventEl.getBoundingClientRect();
     const grabOffsetY = e.clientY - eventRect.top;
 
-    // Précaculer et mettre en cache les rectangles des colonnes pour éviter tout reflow synchrone (forced reflow) pendant le glissement
+    // Précaculer et mettre en cache les rectangles des colonnes pour éviter tout reflow synchrone (forced reflow) pendant le glissement et redimensionnement
     const columnsCache = Array.from(document.querySelectorAll('.day-column')).map(col => ({
       el: col,
       rect: col.getBoundingClientRect(),
       date: col.dataset.date || initialDateStr
     }));
+    const cachedResizeCol = columnsCache.find(c => c.el === dayCol);
+    const resizeColRect = cachedResizeCol ? cachedResizeCol.rect : dayCol.getBoundingClientRect();
 
     this.dragSession = {
       eventId,
@@ -3508,7 +3517,8 @@ const AgendaManager = {
       isMultiDay,
       daySpanDays,
       grabOffsetY,
-      columns: columnsCache
+      columns: columnsCache,
+      resizeColRect
     };
   },
 
@@ -3591,9 +3601,12 @@ const AgendaManager = {
         targetCol.appendChild(s.eventEl);
       }
     } else if (s.mode === 'resize-bottom') {
-      const parentCol = (s.eventEl && s.eventEl.closest && s.eventEl.closest('.day-column')) || (s.columns && s.columns.find(c => c.date === s.currentDateStr)?.el) || (s.eventEl && s.eventEl.parentElement);
-      if (!parentCol || typeof parentCol.getBoundingClientRect !== 'function') return;
-      const colRect = parentCol.getBoundingClientRect();
+      let colRect = s.resizeColRect;
+      if (!colRect) {
+        const parentCol = (s.eventEl && s.eventEl.closest && s.eventEl.closest('.day-column')) || (s.columns && s.columns.find(c => c.date === s.currentDateStr)?.el) || (s.eventEl && s.eventEl.parentElement);
+        if (!parentCol || typeof parentCol.getBoundingClientRect !== 'function') return;
+        colRect = parentCol.getBoundingClientRect();
+      }
       const relY = Math.max(0, e.clientY - colRect.top);
       const rawEnd = this.dayHoursStart + (relY / this.slotHeight);
       const snappedEnd = Math.round(rawEnd * 4) / 4;
@@ -3612,9 +3625,12 @@ const AgendaManager = {
         timePill.textContent = `${this.formatHourDecimal(s.currentStartH)} - ${this.formatHourDecimal(s.currentEndH)}`;
       }
     } else if (s.mode === 'resize-top') {
-      const parentCol = (s.eventEl && s.eventEl.closest && s.eventEl.closest('.day-column')) || (s.columns && s.columns.find(c => c.date === s.currentDateStr)?.el) || (s.eventEl && s.eventEl.parentElement);
-      if (!parentCol || typeof parentCol.getBoundingClientRect !== 'function') return;
-      const colRect = parentCol.getBoundingClientRect();
+      let colRect = s.resizeColRect;
+      if (!colRect) {
+        const parentCol = (s.eventEl && s.eventEl.closest && s.eventEl.closest('.day-column')) || (s.columns && s.columns.find(c => c.date === s.currentDateStr)?.el) || (s.eventEl && s.eventEl.parentElement);
+        if (!parentCol || typeof parentCol.getBoundingClientRect !== 'function') return;
+        colRect = parentCol.getBoundingClientRect();
+      }
       const relY = Math.max(0, e.clientY - colRect.top);
       const rawStart = this.dayHoursStart + (relY / this.slotHeight);
       const snappedStart = Math.round(rawStart * 4) / 4;

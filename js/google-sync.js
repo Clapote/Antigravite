@@ -143,6 +143,9 @@ const GoogleSyncManager = {
         e.preventDefault();
         if (window.App && typeof window.App.navigate === 'function') {
           window.App.navigate('settings');
+          if (window.SettingsManager && typeof window.SettingsManager.switchTab === 'function') {
+            window.SettingsManager.switchTab('sync-updates');
+          }
           setTimeout(() => {
             const googleSec = document.getElementById('settings-section-google');
             if (googleSec) googleSec.scrollIntoView({ behavior: 'smooth' });
